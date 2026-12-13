@@ -23,6 +23,7 @@ public class KiwigramSettingsActivity extends BaseFragment {
     private static final int ID_APPEARANCE = 1;
     private static final int ID_CHANNEL_FEED = 2;
     private static final int ID_BADGES_INFO = 3;
+    private static final int ID_PLUGINS = 4;
 
     private UniversalRecyclerView listView;
 
@@ -54,8 +55,9 @@ public class KiwigramSettingsActivity extends BaseFragment {
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader("Разделы Kiwigram"));
-        items.add(UItem.asButton(ID_APPEARANCE, "Внешний вид", "Цвета, обои, пузырьки и текст"));
+        items.add(UItem.asButton(ID_APPEARANCE, "Внешний вид", "AMOLED чёрная тема, цвета, обои, пузырьки"));
         items.add(UItem.asButton(ID_CHANNEL_FEED, "Лента каналов", "Все посты каналов в одной вкладке"));
+        items.add(UItem.asButton(ID_PLUGINS, "Плагины (.kiwi)", "Простой язык плагинов KiwiScript"));
         items.add(UItem.asShadow("Управляйте оформлением Kiwigram и читайте все каналы в одной ленте."));
 
         items.add(UItem.asHeader("Значки Kiwigram"));
@@ -74,6 +76,9 @@ public class KiwigramSettingsActivity extends BaseFragment {
                 break;
             case ID_CHANNEL_FEED:
                 presentFragment(new KiwigramChannelFeedActivity());
+                break;
+            case ID_PLUGINS:
+                presentFragment(new KiwigramPluginsActivity());
                 break;
         }
     }

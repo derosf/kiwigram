@@ -11,8 +11,8 @@ import org.telegram.messenger.NotificationCenter;
 
 /**
  * Persists and supplies Kiwigram Material You dynamic wallpaper color,
- * auto theme accent sync, custom accent, message bubble/text colors,
- * bubble tail toggle, and badge visibility.
+ * Komet-style AMOLED pure black dark mode, auto theme accent sync,
+ * custom accent, message bubble/text colors, and bubble tail toggle.
  */
 public class KiwigramThemeConfig {
 
@@ -23,18 +23,18 @@ public class KiwigramThemeConfig {
     private static final String KEY_OUT_TEXT = "out_text_color";
     private static final String KEY_IN_TEXT = "in_text_color";
     private static final String KEY_HIDE_TAIL = "hide_message_tail";
-    private static final String KEY_SHOW_BADGES = "show_kiwigram_badges";
     private static final String KEY_AUTO_ACCENT = "auto_theme_accent";
     private static final String KEY_WALLPAPER_COLORS = "use_wallpaper_colors";
+    private static final String KEY_AMOLED_DARK = "amoled_dark_mode";
 
     public static final int DEFAULT_ACCENT = 0xFF4F8A24;
 
     private static boolean loaded = false;
     private static boolean hasAnyOverride = false;
     private static boolean hideMessageTail = false;
-    private static boolean showBadges = true;
     private static boolean autoThemeAccent = true;
     private static boolean useWallpaperColors = false;
+    private static boolean amoledDark = true;
 
     private static boolean hasAccent;
     private static int accentColor = DEFAULT_ACCENT;
@@ -87,9 +87,9 @@ public class KiwigramThemeConfig {
         inTextColor = prefs.getInt(KEY_IN_TEXT, 0xFF1A1D21);
 
         hideMessageTail = prefs.getBoolean(KEY_HIDE_TAIL, false);
-        showBadges = prefs.getBoolean(KEY_SHOW_BADGES, true);
         autoThemeAccent = prefs.getBoolean(KEY_AUTO_ACCENT, true);
         useWallpaperColors = prefs.getBoolean(KEY_WALLPAPER_COLORS, false);
+        amoledDark = prefs.getBoolean(KEY_AMOLED_DARK, true);
 
         updateHasAny();
     }
@@ -101,7 +101,7 @@ public class KiwigramThemeConfig {
 
     private static void updateHasAny() {
         hasAnyOverride = hasAccent || hasOutBubble || hasInBubble || hasOutText || hasInText
-                || autoThemeAccent || useWallpaperColors;
+                || autoThemeAccent || useWallpaperColors || amoledDark;
     }
 
     public static int darkenColor(int color, float factor) {
@@ -117,6 +117,22 @@ public class KiwigramThemeConfig {
         hsv[1] = Math.max(0f, hsv[1] * (1f - amount * 0.5f));
         hsv[2] = Math.max(0f, Math.min(1f, hsv[2] + (1f - hsv[2]) * amount));
         return Color.HSVToColor(Color.alpha(color), hsv);
+    }
+
+    public static boolean isAmoledDark() {
+        ensureLoaded();
+        return amoledDark;
+    }
+
+    public static void setAmoledDark(boolean enabled) {
+        ensureLoaded();
+        amoledDark = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putBoolean(KEY_AMOLED_DARK, enabled).apply();
+        }
+        updateHasAny();
+        notifyThemeChanged();
     }
 
     public static boolean isWallpaperColorsSupported() {
@@ -146,7 +162,7 @@ public class KiwigramThemeConfig {
                 return ctx.getColor(res) | 0xFF000000;
             } catch (Throwable ignored) {}
         }
-        return dark ? 0xFF101316 : 0xFFEEF3E7;
+        return dark ? 0xFF000000 : 0xFFF0F4EB;
     }
 
     public static void setUseWallpaperColors(boolean enabled) {
@@ -327,21 +343,6 @@ public class KiwigramThemeConfig {
         notifyThemeChanged();
     }
 
-    public static boolean isShowBadges() {
-        ensureLoaded();
-        return showBadges;
-    }
-
-    public static void setShowBadges(boolean show) {
-        ensureLoaded();
-        showBadges = show;
-        SharedPreferences prefs = getPrefs();
-        if (prefs != null) {
-            prefs.edit().putBoolean(KEY_SHOW_BADGES, show).apply();
-        }
-        notifyThemeChanged();
-    }
-
     public static boolean isAutoThemeAccent() {
         ensureLoaded();
         return autoThemeAccent;
@@ -375,6 +376,7 @@ public class KiwigramThemeConfig {
         hideMessageTail = false;
         autoThemeAccent = true;
         useWallpaperColors = false;
+        amoledDark = true;
         hasAnyOverride = true;
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {
@@ -405,12 +407,51 @@ public class KiwigramThemeConfig {
             return null;
         }
 
-        // Dynamic Material You wallpaper surface
-        if (useWallpaperColors && isWallpaperColorsSupported()
+        Theme.ThemeInfo currentTheme = Theme.getCurrentTheme();
+        boolean isDark = currentTheme != null && currentTheme.isDark();
+
+        // Komet / exteraGram pure AMOLED black dark mode (zero blue-gray tint)
+        if (amoledDark && isDark) {
+            if (key == Theme.key_windowBackgroundGray
+                    || key == Theme.key_dialogBackgroundGray
+                    || key == Theme.key_actionBarDefault
+                    || key == Theme.key_actionBarDefaultArchived
+                    || key == Theme.key_chat_messagePanelBackground) {
+                return 0xFF000000;
+            }
+            if (key == Theme.key_windowBackgroundWhite
+                    || key == Theme.key_dialogBackground) {
+                return 0xFF141414;
+            }
+            if (key == Theme.key_chats_pinnedOverlay) {
+                return 0xFF1C1C1C;
+            }
+            if (key == Theme.key_chat_inBubble && !hasInBubble) {
+                return 0xFF161616;
+            }
+            if (key == Theme.key_chat_inBubbleSelected && !hasInBubble) {
+                return 0xFF222222;
+            }
+            if (key == Theme.key_divider) {
+                return 0xFF1E1E1E;
+            }
+            if (key == Theme.key_windowBackgroundWhiteBlackText
+                    || key == Theme.key_actionBarDefaultTitle
+                    || key == Theme.key_chats_name) {
+                return 0xFFFFFFFF;
+            }
+            if (key == Theme.key_windowBackgroundWhiteGrayText
+                    || key == Theme.key_windowBackgroundWhiteGrayText2
+                    || key == Theme.key_chats_message
+                    || key == Theme.key_chats_date) {
+                return 0xFF9E9E9E;
+            }
+        }
+
+        // Dynamic Material You wallpaper surface (light mode when AMOLED isn't overriding dark)
+        if (useWallpaperColors && isWallpaperColorsSupported() && !isDark
                 && (key == Theme.key_windowBackgroundGray || key == Theme.key_dialogBackgroundGray)) {
-            Theme.ThemeInfo ct = Theme.getCurrentTheme();
-            boolean dark = ct != null && ct.isDark();
-            return getSystemWallpaperSurface(dark);
+            return getSystemWallpaperSurface(false);
         }
 
         // Active accent priority:
@@ -429,16 +470,13 @@ public class KiwigramThemeConfig {
             effAccent = getSystemWallpaperAccent();
             effDark = darkenColor(effAccent, 0.85f);
             effLight = lightenColor(effAccent, 0.16f);
-        } else if (autoThemeAccent) {
-            Theme.ThemeInfo currentTheme = Theme.getCurrentTheme();
-            if (currentTheme != null) {
-                Theme.ThemeAccent accent = currentTheme.getAccent(false);
-                if (accent != null && accent.accentColor != 0) {
-                    applyAccent = true;
-                    effAccent = accent.accentColor | 0xFF000000;
-                    effDark = darkenColor(effAccent, 0.85f);
-                    effLight = lightenColor(effAccent, 0.16f);
-                }
+        } else if (autoThemeAccent && currentTheme != null) {
+            Theme.ThemeAccent accent = currentTheme.getAccent(false);
+            if (accent != null && accent.accentColor != 0) {
+                applyAccent = true;
+                effAccent = accent.accentColor | 0xFF000000;
+                effDark = darkenColor(effAccent, 0.85f);
+                effLight = lightenColor(effAccent, 0.16f);
             }
         }
 

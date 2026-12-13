@@ -45,6 +45,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
     private static final int ID_IN_TEXT = 7;
     private static final int ID_HIDE_TAIL = 8;
     private static final int ID_RESET_ALL = 9;
+    private static final int ID_AMOLED_DARK = 10;
 
     private static final int[] PRESET_COLORS = new int[]{
             0xFF4F8A24, // Kiwi Green
@@ -91,6 +92,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader("Акцентный цвет (Material You)"));
+        items.add(UItem.asCheck(ID_AMOLED_DARK, "AMOLED чёрная тема (как Komet)").setChecked(KiwigramThemeConfig.isAmoledDark()));
         items.add(UItem.asCheck(ID_WALLPAPER_COLORS, "Цвета под обои").setChecked(KiwigramThemeConfig.isUseWallpaperColors()));
         items.add(UItem.asCheck(ID_AUTO_ACCENT, "Кнопки под цвет темы").setChecked(KiwigramThemeConfig.isAutoThemeAccent()));
         String accentSummary;
@@ -148,6 +150,10 @@ public class KiwigramAppearanceActivity extends BaseFragment {
     private void onClick(UItem item, View view, int position, float x, float y) {
         if (item == null) return;
         switch (item.id) {
+            case ID_AMOLED_DARK:
+                KiwigramThemeConfig.setAmoledDark(!KiwigramThemeConfig.isAmoledDark());
+                refreshUi();
+                break;
             case ID_WALLPAPER_COLORS:
                 if (!KiwigramThemeConfig.isWallpaperColorsSupported()) {
                     if (getParentActivity() != null) {

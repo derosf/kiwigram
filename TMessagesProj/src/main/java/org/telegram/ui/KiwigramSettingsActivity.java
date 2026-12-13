@@ -60,7 +60,8 @@ public class KiwigramSettingsActivity extends BaseFragment {
 
         items.add(UItem.asHeader("Значки Kiwigram"));
         items.add(UItem.asButton(ID_BADGES_INFO, "Создатель Kiwigram", "@derosf"));
-        items.add(UItem.asShadow("Значок в виде логотипа киви без фона автоматически подстраивается под ваш акцентный цвет и всегда включён."));
+        items.add(UItem.asButton(ID_BADGES_INFO, "Официальные каналы", "@kiwigramoffical, @kiwigramtest"));
+        items.add(UItem.asShadow("Значок в виде логотипа киви без фона автоматически подстраивается под ваш акцентный цвет и отображается везде."));
 
         items.add(UItem.asShadow("Kiwigram • Material You"));
     }

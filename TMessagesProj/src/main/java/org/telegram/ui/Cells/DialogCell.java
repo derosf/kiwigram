@@ -1554,7 +1554,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             emojiStatus.set(DialogObject.getEmojiStatusDocumentId(chat.emoji_status), false);
                             emojiStatus.setParticles(DialogObject.isEmojiStatusCollectible(chat.emoji_status), false);
                         } else {
-                            drawVerified = !forbidVerified && chat.verified;
+                            drawKiwigramBadge = !forbidVerified && org.telegram.messenger.KiwigramBadges.hasBadge(chat);
+                drawVerified = !forbidVerified && (chat.verified || drawKiwigramBadge);
                             drawBotVerified = !forbidVerified && chat.bot_verification_icon != 0;
                         }
                     } else if (user != null) {

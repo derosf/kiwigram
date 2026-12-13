@@ -970,6 +970,15 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                 rightDrawable2ContentDescription = getString(type == ScamDrawable.TYPE_SPAM ? R.string.SpamBadge : R.string.ScamMessage);
                 rightDrawableIsScamOrVerified = true;
             }
+        } else if (parentFragment != null && (org.telegram.messenger.KiwigramBadges.hasBadge(parentFragment.getCurrentUser())
+                || org.telegram.messenger.KiwigramBadges.hasBadge(parentFragment.getCurrentChat()))) {
+            Drawable kiwiDrawable = org.telegram.messenger.KiwigramBadges.createBadgeDrawable(getContext(), resourcesProvider);
+            titleTextView.setRightDrawable2(kiwiDrawable);
+            rightDrawableIsScamOrVerified = true;
+            String kiwiLabel = parentFragment.getCurrentUser() != null
+                    ? org.telegram.messenger.KiwigramBadges.getBadgeLabel(parentFragment.getCurrentUser())
+                    : org.telegram.messenger.KiwigramBadges.getBadgeLabel(parentFragment.getCurrentChat());
+            rightDrawable2ContentDescription = kiwiLabel != null ? kiwiLabel : getString(R.string.AccDescrVerified);
         } else if (verified) {
             verifiedBackground = getResources().getDrawable(R.drawable.verified_area).mutate();
             ThemeBind.drawableColorFilter(this, verifiedBackground, Theme.key_profile_verifiedBackground, resourcesProvider, PorterDuff.Mode.MULTIPLY);

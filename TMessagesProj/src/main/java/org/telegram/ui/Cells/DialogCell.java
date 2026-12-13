@@ -4583,9 +4583,16 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         org.telegram.messenger.KiwigramBadges.tintBadgeDrawable(kiwigramBadgeDrawable, resourcesProvider);
                     }
                     if (kiwigramBadgeDrawable != null) {
-                        int sz = dp(17);
+                        int sz = dp(16);
                         int bx = nameMuteLeft - dp(1);
-                        int by = (int) y;
+                        int textTop = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 10 : 14);
+                        if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
+                            textTop -= dp(9);
+                        }
+                        int lineHeight = nameLayout != null && nameLayout.getLineCount() > 0
+                                ? nameLayout.getLineBottom(0) - nameLayout.getLineTop(0)
+                                : dp(20);
+                        int by = textTop + (lineHeight - sz) / 2;
                         kiwigramBadgeDrawable.setBounds(bx, by, bx + sz, by + sz);
                         kiwigramBadgeDrawable.draw(canvas);
                     }

@@ -3502,10 +3502,12 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     public void setSections() {
-        setSections(dp(16), dp(28), false);
+        boolean classic = org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout();
+        setSections(classic ? 0 : dp(16), classic ? 0 : dp(28), false);
     }
     public void setSections(boolean topPadding) {
-        setSections(dp(16), dp(28), topPadding);
+        boolean classic = org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout();
+        setSections(classic ? 0 : dp(16), classic ? 0 : dp(28), topPadding);
     }
     public void setSections(int padding, float roundRadius, boolean topPadding) {
         final Utilities.CallbackReturn<View, Boolean> isSectionView =

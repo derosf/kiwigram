@@ -26,6 +26,7 @@ public class KiwigramThemeConfig {
     private static final String KEY_AUTO_ACCENT = "auto_theme_accent";
     private static final String KEY_WALLPAPER_COLORS = "use_wallpaper_colors";
     private static final String KEY_AMOLED_DARK = "amoled_dark_mode";
+    private static final String KEY_CLASSIC_SETTINGS = "classic_settings_layout";
 
     public static final int DEFAULT_ACCENT = 0xFF4F8A24;
 
@@ -35,6 +36,7 @@ public class KiwigramThemeConfig {
     private static boolean autoThemeAccent = true;
     private static boolean useWallpaperColors = false;
     private static boolean amoledDark = true;
+    private static boolean classicSettingsLayout = false;
 
     private static boolean hasAccent;
     private static int accentColor = DEFAULT_ACCENT;
@@ -90,6 +92,7 @@ public class KiwigramThemeConfig {
         autoThemeAccent = prefs.getBoolean(KEY_AUTO_ACCENT, true);
         useWallpaperColors = prefs.getBoolean(KEY_WALLPAPER_COLORS, false);
         amoledDark = prefs.getBoolean(KEY_AMOLED_DARK, true);
+        classicSettingsLayout = prefs.getBoolean(KEY_CLASSIC_SETTINGS, false);
 
         updateHasAny();
     }
@@ -365,6 +368,21 @@ public class KiwigramThemeConfig {
         notifyThemeChanged();
     }
 
+    public static boolean isClassicSettingsLayout() {
+        ensureLoaded();
+        return classicSettingsLayout;
+    }
+
+    public static void setClassicSettingsLayout(boolean classic) {
+        ensureLoaded();
+        classicSettingsLayout = classic;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putBoolean(KEY_CLASSIC_SETTINGS, classic).apply();
+        }
+        notifyThemeChanged();
+    }
+
     public static void resetAll() {
         hasAccent = false;
         accentColor = DEFAULT_ACCENT;
@@ -377,6 +395,7 @@ public class KiwigramThemeConfig {
         autoThemeAccent = true;
         useWallpaperColors = false;
         amoledDark = true;
+        classicSettingsLayout = false;
         hasAnyOverride = true;
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {

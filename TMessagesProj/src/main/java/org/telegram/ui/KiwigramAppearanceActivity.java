@@ -48,6 +48,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
     private static final int ID_AMOLED_DARK = 10;
     private static final int ID_EXPORT_CONFIG = 11;
     private static final int ID_IMPORT_CONFIG = 12;
+    private static final int ID_CLASSIC_SETTINGS = 13;
 
     private static final int[] PRESET_COLORS = new int[]{
             0xFF4F8A24, // Kiwi Green
@@ -143,7 +144,8 @@ public class KiwigramAppearanceActivity extends BaseFragment {
 
         items.add(UItem.asHeader("Пузырьки сообщений"));
         items.add(UItem.asCheck(ID_HIDE_TAIL, "Убрать хвостик у сообщений").setChecked(KiwigramThemeConfig.isHideMessageTail()));
-        items.add(UItem.asShadow("Все сообщения будут со скруглёнными углами без хвостика."));
+        items.add(UItem.asCheck(ID_CLASSIC_SETTINGS, "Старый вид настроек (без плиток)").setChecked(KiwigramThemeConfig.isClassicSettingsLayout()));
+        items.add(UItem.asShadow("Переключает настройки между современными плитками Pixel OS (28dp) и классическим плоским списком."));
 
         items.add(UItem.asHeader("Конфиг цветов (.kiwi)"));
         items.add(UItem.asButton(ID_EXPORT_CONFIG, "Поделиться конфигом", "Сохранить и отправить файл .kiwi"));
@@ -233,6 +235,10 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 KiwigramThemeConfig.setHideMessageTail(!KiwigramThemeConfig.isHideMessageTail());
                 refreshUi();
                 break;
+            case ID_CLASSIC_SETTINGS:
+                KiwigramThemeConfig.setClassicSettingsLayout(!KiwigramThemeConfig.isClassicSettingsLayout());
+                refreshUi();
+                break;
             case ID_EXPORT_CONFIG:
                 exportConfig();
                 break;
@@ -254,6 +260,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
         }
         if (listView != null && listView.adapter != null) {
+            listView.setSections();
             listView.adapter.update(true);
             listView.invalidateItemDecorations();
             listView.invalidate();

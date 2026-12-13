@@ -795,6 +795,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
+        items.add(SettingCell.Factory.of(99, 0, 0, R.drawable.settings_kiwigram, "Настройки Kiwigram", "Внешний вид, лента каналов и бейджики"));
+        items.add(UItem.asShadow(null));
+
         items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
         items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat), getString(R.string.SettingsChatInfo)));
         items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
@@ -1000,6 +1003,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             }
             case 27: {
                 presentFragment(new HeaderSettingsActivity());
+                break;
+            }
+            case 99: {
+                presentSettingFragment(new KiwigramSettingsActivity());
                 break;
             }
         }
@@ -1359,6 +1366,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             subtitleView.setTranslationX(icon == 0 ? dp(2) : 0);
 
             iconBackground.setColor(iconColorTop, iconColorBottom);
+            int iconSize = icon == R.drawable.settings_kiwigram ? dp(28) : dp(24);
+            if (iconView.getLayoutParams() != null && (iconView.getLayoutParams().width != iconSize || iconView.getLayoutParams().height != iconSize)) {
+                iconView.getLayoutParams().width = iconSize;
+                iconView.getLayoutParams().height = iconSize;
+                iconView.requestLayout();
+            }
             iconView.setImageResource(icon);
             titleView.setText(title);
             subtitleView.setVisibility((twoLines = !TextUtils.isEmpty(subtitle)) ? View.VISIBLE : View.GONE);

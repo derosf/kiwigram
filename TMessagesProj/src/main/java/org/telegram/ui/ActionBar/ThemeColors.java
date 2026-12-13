@@ -11,8 +11,8 @@ import java.util.HashMap;
 
 public class ThemeColors {
 
-    public static final int TELEGRAM_COLOR = 0xFF229AF0;        // -14509328
-    public static final int TELEGRAM_COLOR_TEXT = 0xFF298ACF;   // -14054705
+    public static final int TELEGRAM_COLOR = 0xFF4F8A24;        // Kiwigram Material You primary
+    public static final int TELEGRAM_COLOR_TEXT = 0xFF3E751A;   // Kiwigram Material You primary text
     public static final int DEFAULT_BLACK_TEXT = 0xFF1A1D21;   // -15065823
 
     private static SparseArray<String> colorKeysMap;
@@ -22,14 +22,14 @@ public class ThemeColors {
 
         defaultColors[key_wallpaperFileOffset] = 0;
         defaultColors[key_dialogBackground] = 0xffffffff;
-        defaultColors[key_dialogBackgroundGray] = 0xfff0f0f0;
+        defaultColors[key_dialogBackgroundGray] = 0xFFF0F4EB;
         defaultColors[key_dialogTextBlack] = DEFAULT_BLACK_TEXT;
-        defaultColors[key_dialogTextLink] = 0xff2678b6;
-        defaultColors[key_dialogLinkSelection] = 0x3362a9e3;
-        defaultColors[key_dialogTextBlue] = 0xff2f8cc9;
-        defaultColors[key_dialogTextBlue2] = 0xff3a95d5;
-        defaultColors[key_dialogTextBlue4] = 0xff19a7e8;
-        defaultColors[key_dialogTextGray] = 0xff348bc1;
+        defaultColors[key_dialogTextLink] = 0xFF3E751A;
+        defaultColors[key_dialogLinkSelection] = 0x336AA836;
+        defaultColors[key_dialogTextBlue] = 0xFF3E751A;
+        defaultColors[key_dialogTextBlue2] = 0xFF4F8A24;
+        defaultColors[key_dialogTextBlue4] = 0xFF6AA836;
+        defaultColors[key_dialogTextGray] = 0xFF4E6340;
         defaultColors[key_dialogTextGray2] = 0xff757575;
         defaultColors[key_dialogTextGray3] = 0xff999999;
         defaultColors[key_dialogTextGray4] = 0xffb3b3b3;
@@ -82,15 +82,15 @@ public class ThemeColors {
         defaultColors[key_windowBackgroundCheckText] = 0xffffffff;
         defaultColors[key_progressCircle] = 0xff1c93e3;
         defaultColors[key_windowBackgroundWhiteGrayIcon] = 0xff1a1d21;
-        defaultColors[key_windowBackgroundWhiteBlueText] = 0xff4092cd;
-        defaultColors[key_windowBackgroundWhiteBlueText2] = 0xff3a95d5;
-        defaultColors[key_windowBackgroundWhiteBlueText3] = 0xff2678b6;
-        defaultColors[key_windowBackgroundWhiteBlueText4] = 0xff1c93e3;
-        defaultColors[key_windowBackgroundWhiteBlueText5] = 0xff4c8eca;
-        defaultColors[key_windowBackgroundWhiteBlueText6] = 0xff3a8ccf;
-        defaultColors[key_windowBackgroundWhiteBlueText7] = 0xff377aae;
-        defaultColors[key_windowBackgroundWhiteBlueButton] = 0xff1e88d3;
-        defaultColors[key_windowBackgroundWhiteBlueIcon] = 0xff379de5;
+        defaultColors[key_windowBackgroundWhiteBlueText] = TELEGRAM_COLOR_TEXT;
+        defaultColors[key_windowBackgroundWhiteBlueText2] = TELEGRAM_COLOR;
+        defaultColors[key_windowBackgroundWhiteBlueText3] = TELEGRAM_COLOR_TEXT;
+        defaultColors[key_windowBackgroundWhiteBlueText4] = TELEGRAM_COLOR;
+        defaultColors[key_windowBackgroundWhiteBlueText5] = TELEGRAM_COLOR_TEXT;
+        defaultColors[key_windowBackgroundWhiteBlueText6] = TELEGRAM_COLOR;
+        defaultColors[key_windowBackgroundWhiteBlueText7] = TELEGRAM_COLOR_TEXT;
+        defaultColors[key_windowBackgroundWhiteBlueButton] = TELEGRAM_COLOR_TEXT;
+        defaultColors[key_windowBackgroundWhiteBlueIcon] = TELEGRAM_COLOR;
         defaultColors[key_windowBackgroundWhiteGreenText] = 0xff26972c;
         defaultColors[key_windowBackgroundWhiteGreenText2] = 0xff37a818;
         defaultColors[key_text_RedRegular] = 0xffcc2929;
@@ -130,7 +130,7 @@ public class ThemeColors {
         defaultColors[key_settings_listSelector] = 0x1d000010;
         defaultColors[key_radioBackground] = 0xffb3b3b3;
         defaultColors[key_radioBackgroundChecked] = TELEGRAM_COLOR;
-        defaultColors[key_windowBackgroundGray] = 0xffF1F1F3;
+        defaultColors[key_windowBackgroundGray] = 0xFFF0F4EB;
         defaultColors[key_windowBackgroundGrayShadow] = 0xff000000;
         defaultColors[key_emptyListPlaceholder] = 0xff73787b;
         defaultColors[key_divider] = 0xffd9d9d9;
@@ -211,7 +211,7 @@ public class ThemeColors {
         defaultColors[key_actionBarTabActiveText] = TELEGRAM_COLOR_TEXT;
         defaultColors[key_actionBarTabUnactiveText] = 0xff777c7f;
         defaultColors[key_actionBarTabLine] = TELEGRAM_COLOR_TEXT;
-        defaultColors[key_chats_tabUnreadActiveBackground] = 0xFF66ade1; //TELEGRAM_COLOR_TEXT;
+        defaultColors[key_chats_tabUnreadActiveBackground] = 0xFF5FA02E; //TELEGRAM_COLOR_TEXT;
         defaultColors[key_chats_tabUnreadUnactiveBackground] = 0xffc5c9cc;
         defaultColors[key_actionBarTabSelector] = 0x121a1d21;
         defaultColors[key_actionBarBrowser] = 0xffffffff;
@@ -270,8 +270,8 @@ public class ThemeColors {
         defaultColors[key_chats_menuPhone] = 0xffffffff;
         defaultColors[key_chats_menuPhoneCats] = 0xffc2e5ff;
         defaultColors[key_chats_actionIcon] = 0xffffffff;
-        defaultColors[key_chats_actionBackground] = 0xff65a9e0;
-        defaultColors[key_chats_actionPressedBackground] = 0xff569dd6;
+        defaultColors[key_chats_actionBackground] = TELEGRAM_COLOR;
+        defaultColors[key_chats_actionPressedBackground] = TELEGRAM_COLOR_TEXT;
         defaultColors[key_chats_menuTopBackgroundCats] = 0xff598fba;
         defaultColors[key_chats_archivePullDownBackground] = 0xffc6c9cc;
         defaultColors[key_chats_archivePullDownBackgroundActive] = TELEGRAM_COLOR;
@@ -279,7 +279,7 @@ public class ThemeColors {
         defaultColors[key_chat_attachCheckBoxCheck] = 0xffffffff;
         defaultColors[key_chat_attachCheckBoxBackground] = TELEGRAM_COLOR;
         defaultColors[key_chat_attachPhotoBackground] = 0x0c000000;
-        defaultColors[key_chat_attachActiveTab] = 0xff33a7f5;
+        defaultColors[key_chat_attachActiveTab] = TELEGRAM_COLOR;
         defaultColors[key_chat_attachUnactiveTab] = 0xff92999e;
         defaultColors[key_chat_attachPermissionImage] = 0xff333333;
         defaultColors[key_chat_attachPermissionMark] = 0xffe25050;
@@ -632,7 +632,7 @@ public class ThemeColors {
         defaultColors[key_location_actionBackground] = 0xffffffff;
         defaultColors[key_location_actionPressedBackground] = 0xfff2f2f2;
 
-        defaultColors[key_dialog_liveLocationProgress] = 0xff359fe5;
+        defaultColors[key_dialog_liveLocationProgress] = TELEGRAM_COLOR;
 
         defaultColors[key_calls_callReceivedGreenIcon] = 0xff00c853;
         defaultColors[key_calls_callReceivedRedIcon] = 0xffff4848;
@@ -640,11 +640,11 @@ public class ThemeColors {
         defaultColors[key_featuredStickers_addedIcon] = TELEGRAM_COLOR;
         defaultColors[key_featuredStickers_buttonProgress] = 0xffffffff;
         defaultColors[key_featuredStickers_addButton] = TELEGRAM_COLOR;
-        defaultColors[key_featuredStickers_addButton2] = 0xFF56baf0;
-        defaultColors[key_featuredStickers_addButtonPressed] = 0xff2288d1;
-        defaultColors[key_featuredStickers_removeButtonText] = 0xff5093d3;
+        defaultColors[key_featuredStickers_addButton2] = 0xFF6AA836;
+        defaultColors[key_featuredStickers_addButtonPressed] = TELEGRAM_COLOR_TEXT;
+        defaultColors[key_featuredStickers_removeButtonText] = TELEGRAM_COLOR_TEXT;
         defaultColors[key_featuredStickers_buttonText] = 0xffffffff;
-        defaultColors[key_featuredStickers_unread] = 0xff4da6ea;
+        defaultColors[key_featuredStickers_unread] = 0xFF5FA02E;
         defaultColors[key_buttonNeutral] = 0xFFE4E4E4;
         defaultColors[key_buttonNeutralText] = DEFAULT_BLACK_TEXT;
 
@@ -654,11 +654,11 @@ public class ThemeColors {
         defaultColors[key_inappPlayerPlayPause] = TELEGRAM_COLOR;
         defaultColors[key_inappPlayerClose] = 0xff898b86;
 
-        defaultColors[key_returnToCallBackground] = 0xff44a1e3;
+        defaultColors[key_returnToCallBackground] = TELEGRAM_COLOR;
         defaultColors[key_returnToCallMutedBackground] = 0xff9DA7B1;
         defaultColors[key_returnToCallText] = 0xffffffff;
 
-        defaultColors[key_sharedMedia_startStopLoadIcon] = 0xff36a2ee;
+        defaultColors[key_sharedMedia_startStopLoadIcon] = TELEGRAM_COLOR;
         defaultColors[key_sharedMedia_linkPlaceholder] = 0xfff0f3f5;
         defaultColors[key_sharedMedia_linkPlaceholderText] = 0xffb7bec3;
         defaultColors[key_sharedMedia_photoPlaceholder] = 0xffedf3f7;

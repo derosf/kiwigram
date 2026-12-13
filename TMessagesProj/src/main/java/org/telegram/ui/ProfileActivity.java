@@ -11843,9 +11843,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (user.scam || user.fake) {
                     nameTextView.setRightDrawable2(getScamDrawable(user.scam ? 0 : 1));
                     nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.ScamMessage);
-                } else if (user.verified) {
+                } else if (user.verified || org.telegram.messenger.KiwigramBadges.hasBadge(user)) {
                     nameTextView.setRightDrawable2(getVerifiedCrossfadeDrawable());
-                    nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.AccDescrVerified);
+                    String kiwiLabel = org.telegram.messenger.KiwigramBadges.getBadgeLabel(user);
+                    nameTextViewRightDrawable2ContentDescription = kiwiLabel != null ? kiwiLabel : LocaleController.getString(R.string.AccDescrVerified);
                 } else {
                     nameTextView.setRightDrawable2(null);
                     nameTextViewRightDrawable2ContentDescription = null;

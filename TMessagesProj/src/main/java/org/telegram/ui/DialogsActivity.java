@@ -3458,13 +3458,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             } else {
                 statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
                 statusDrawable.center = true;
-                logoDrawable = context.getResources().getDrawable(R.drawable.telegram_logo_2).mutate();
-                logoDrawable.setBounds(0, dp(2), logoDrawable.getIntrinsicWidth(), dp(2) + logoDrawable.getIntrinsicHeight());
-                // a new drawable (also when the view is recreated after a theme switch made elsewhere): remember its tint, the
-                // theme hook only recolors when the color differs from the last one applied
-                logoDrawable.setColorFilter(lastLogoDrawableColor = getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
-                SpannableStringBuilder ssb = new SpannableStringBuilder(getString(R.string.AppName));
-                ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                SpannableStringBuilder ssb = new SpannableStringBuilder("Kiwigram");
                 actionBar.setTitle(ssb, statusDrawable);
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
             }
@@ -4025,9 +4019,40 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             viewPage.listView.setAnimateEmptyView(true, RecyclerListView.EMPTY_VIEW_ANIMATION_TYPE_ALPHA);
             viewPage.listView.setClipToPadding(false);
             viewPage.listView.setPivotY(0);
-            if (initialDialogsType == DIALOGS_TYPE_BOT_REQUEST_PEER) {
-                ThemeBind.backgroundColor(viewPage.listView, Theme.key_windowBackgroundGray, getResourceProvider());
-            }
+            ThemeBind.backgroundColor(viewPage.listView, Theme.key_windowBackgroundGray, getResourceProvider());
+            viewPage.listView.addItemDecoration(new RecyclerView.ItemDecoration() {
+                private final Paint tilePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                private final RectF tileRect = new RectF();
+
+                @Override
+                public void onDraw(@NonNull Canvas c, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
+                    tilePaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider()));
+                    final float marginX = dp(10);
+                    final float marginY = dp(3f);
+                    final float radius = dp(26);
+                    for (int i = 0, count = parent.getChildCount(); i < count; i++) {
+                        View child = parent.getChildAt(i);
+                        if (!(child instanceof DialogCell)) {
+                            continue;
+                        }
+                        if (child.getHeight() <= dp(8) || child.getAlpha() <= 0f) {
+                            continue;
+                        }
+                        float top = child.getTop() + child.getTranslationY() + marginY;
+                        float bottom = child.getBottom() + child.getTranslationY() - marginY;
+                        if (bottom <= top) {
+                            continue;
+                        }
+                        tileRect.set(marginX + child.getTranslationX(), top, parent.getWidth() - marginX + child.getTranslationX(), bottom);
+                        int prevAlpha = tilePaint.getAlpha();
+                        if (child.getAlpha() < 1f) {
+                            tilePaint.setAlpha((int) (prevAlpha * child.getAlpha()));
+                        }
+                        c.drawRoundRect(tileRect, radius, radius, tilePaint);
+                        tilePaint.setAlpha(prevAlpha);
+                    }
+                }
+            });
             viewPage.dialogsItemAnimator = new DialogsItemAnimator(viewPage.listView) {
                 @Override
                 public void onRemoveStarting(RecyclerView.ViewHolder item) {

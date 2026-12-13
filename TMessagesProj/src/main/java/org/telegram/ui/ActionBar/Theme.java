@@ -8751,6 +8751,13 @@ public class Theme {
     }
 
     public static int getColor(int key, boolean[] isDefault, boolean ignoreAnimation) {
+        final Integer kiwiOverride = KiwigramThemeConfig.getOverrideColor(key);
+        if (kiwiOverride != null) {
+            if (isDefault != null) {
+                isDefault[0] = false;
+            }
+            return kiwiOverride;
+        }
         if (SharedConfig.compactMode) {
             // compact mode swaps some message colors for its own keys, see getCompactColor
             final Integer compactColor = getCompactColor(key, null);

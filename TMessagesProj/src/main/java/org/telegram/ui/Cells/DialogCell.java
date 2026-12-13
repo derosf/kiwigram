@@ -682,6 +682,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private StaticLayout mentionLayout;
 
     private boolean drawVerified;
+    private boolean drawKiwigramBadge;
+    private Drawable kiwigramBadgeDrawable;
     private boolean drawBotVerified;
     private boolean drawPremium;
     private final View emojiStatusView;
@@ -1350,6 +1352,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
         drawNameLock = false;
         drawVerified = false;
+        drawKiwigramBadge = false;
         drawBotVerified = false;
         drawPremium = false;
         drawForwardIcon = false;
@@ -1566,7 +1569,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             drawScam = DRAW_SCAM_SPAM;
                             Theme.dialogs_spamDrawable.checkText();
                         } else {
-                            drawVerified = !forbidVerified && (user.verified || org.telegram.messenger.KiwigramBadges.hasBadge(user));
+                            drawKiwigramBadge = !forbidVerified && org.telegram.messenger.KiwigramBadges.hasBadge(user);
+                drawVerified = !forbidVerified && (user.verified || drawKiwigramBadge);
                             drawBotVerified = !forbidVerified && !UserObject.isUserSelf(user) && user.bot_verification_icon != 0;
                         }
                         drawPremium = drawScam != DRAW_SCAM_SPAM && MessagesController.getInstance(currentAccount).isPremiumUser(user) && UserConfig.getInstance(currentAccount).clientUserId != user.id && user.id != 0;
@@ -4571,10 +4575,25 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
                     y -= dp(9);
                 }
-                setDrawableBounds(Theme.dialogs_verifiedDrawable, nameMuteLeft - dp(1), y);
-                setDrawableBounds(Theme.dialogs_verifiedCheckDrawable, nameMuteLeft - dp(1), y);
-                Theme.dialogs_verifiedDrawable.draw(canvas);
-                Theme.dialogs_verifiedCheckDrawable.draw(canvas);
+                if (drawKiwigramBadge) {
+                    if (kiwigramBadgeDrawable == null) {
+                        kiwigramBadgeDrawable = org.telegram.messenger.KiwigramBadges.createBadgeDrawable(getContext(), resourcesProvider);
+                    } else {
+                        org.telegram.messenger.KiwigramBadges.tintBadgeDrawable(kiwigramBadgeDrawable, resourcesProvider);
+                    }
+                    if (kiwigramBadgeDrawable != null) {
+                        int sz = dp(17);
+                        int bx = nameMuteLeft - dp(1);
+                        int by = (int) y;
+                        kiwigramBadgeDrawable.setBounds(bx, by, bx + sz, by + sz);
+                        kiwigramBadgeDrawable.draw(canvas);
+                    }
+                } else {
+                    setDrawableBounds(Theme.dialogs_verifiedDrawable, nameMuteLeft - dp(1), y);
+                    setDrawableBounds(Theme.dialogs_verifiedCheckDrawable, nameMuteLeft - dp(1), y);
+                    Theme.dialogs_verifiedDrawable.draw(canvas);
+                    Theme.dialogs_verifiedCheckDrawable.draw(canvas);
+                }
             } else if (drawPremium) {
                 int y = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 12.5f : 15.5f);
                 if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {

@@ -1,16 +1,22 @@
 package org.telegram.messenger;
 
+import android.content.Context;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 
+import androidx.core.content.ContextCompat;
+
 import org.telegram.tgnet.TLRPC;
-import org.telegram.ui.ActionBar.KiwigramThemeConfig;
+import org.telegram.ui.ActionBar.Theme;
 
 import java.util.HashSet;
 import java.util.Locale;
 
 /**
- * Kiwigram badge system.
- * Recognizes Kiwigram creators, developers, and beta testers by username.
+ * Kiwigram badge system (always enabled).
+ * Renders a background-free kiwi slice logo tinted to the active accent color.
  */
 public class KiwigramBadges {
 
@@ -23,24 +29,15 @@ public class KiwigramBadges {
     }
 
     public static boolean isCreator(TLRPC.User user) {
-        if (user == null || !KiwigramThemeConfig.isShowBadges()) {
-            return false;
-        }
-        return matchesSet(user, CREATORS);
+        return user != null && matchesSet(user, CREATORS);
     }
 
     public static boolean isDeveloper(TLRPC.User user) {
-        if (user == null || !KiwigramThemeConfig.isShowBadges()) {
-            return false;
-        }
-        return matchesSet(user, DEVELOPERS);
+        return user != null && matchesSet(user, DEVELOPERS);
     }
 
     public static boolean isTester(TLRPC.User user) {
-        if (user == null || !KiwigramThemeConfig.isShowBadges()) {
-            return false;
-        }
-        return matchesSet(user, TESTERS);
+        return user != null && matchesSet(user, TESTERS);
     }
 
     public static boolean hasBadge(TLRPC.User user) {
@@ -58,6 +55,29 @@ public class KiwigramBadges {
             return "Тестер Kiwigram";
         }
         return null;
+    }
+
+    public static Drawable createBadgeDrawable(Context context, Theme.ResourcesProvider resourcesProvider) {
+        Context ctx = context != null ? context : ApplicationLoader.applicationContext;
+        if (ctx == null) {
+            return null;
+        }
+        Drawable d = ContextCompat.getDrawable(ctx, R.drawable.kiwigram_badge);
+        if (d == null) {
+            return null;
+        }
+        Drawable mutated = d.mutate();
+        int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+        mutated.setColorFilter(new PorterDuffColorFilter(accent, PorterDuff.Mode.SRC_IN));
+        return mutated;
+    }
+
+    public static void tintBadgeDrawable(Drawable d, Theme.ResourcesProvider resourcesProvider) {
+        if (d == null) {
+            return;
+        }
+        int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+        d.setColorFilter(new PorterDuffColorFilter(accent, PorterDuff.Mode.SRC_IN));
     }
 
     private static boolean matchesSet(TLRPC.User user, HashSet<String> set) {

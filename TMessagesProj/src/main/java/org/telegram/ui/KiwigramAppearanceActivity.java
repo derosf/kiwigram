@@ -46,6 +46,8 @@ public class KiwigramAppearanceActivity extends BaseFragment {
     private static final int ID_HIDE_TAIL = 8;
     private static final int ID_RESET_ALL = 9;
     private static final int ID_AMOLED_DARK = 10;
+    private static final int ID_EXPORT_CONFIG = 11;
+    private static final int ID_IMPORT_CONFIG = 12;
 
     private static final int[] PRESET_COLORS = new int[]{
             0xFF4F8A24, // Kiwi Green
@@ -92,7 +94,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader("Акцентный цвет (Material You)"));
-        items.add(UItem.asCheck(ID_AMOLED_DARK, "AMOLED чёрная тема (как Komet)").setChecked(KiwigramThemeConfig.isAmoledDark()));
+        items.add(UItem.asCheck(ID_AMOLED_DARK, "AMOLED чёрная тема").setChecked(KiwigramThemeConfig.isAmoledDark()));
         items.add(UItem.asCheck(ID_WALLPAPER_COLORS, "Цвета под обои").setChecked(KiwigramThemeConfig.isUseWallpaperColors()));
         items.add(UItem.asCheck(ID_AUTO_ACCENT, "Кнопки под цвет темы").setChecked(KiwigramThemeConfig.isAutoThemeAccent()));
         String accentSummary;
@@ -142,6 +144,11 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         items.add(UItem.asHeader("Пузырьки сообщений"));
         items.add(UItem.asCheck(ID_HIDE_TAIL, "Убрать хвостик у сообщений").setChecked(KiwigramThemeConfig.isHideMessageTail()));
         items.add(UItem.asShadow("Все сообщения будут со скруглёнными углами без хвостика."));
+
+        items.add(UItem.asHeader("Конфиг цветов (.kiwi)"));
+        items.add(UItem.asButton(ID_EXPORT_CONFIG, "Поделиться конфигом", "Сохранить и отправить файл .kiwi"));
+        items.add(UItem.asButton(ID_IMPORT_CONFIG, "Загрузить конфиг", "Вставить текст .kiwi от друзей"));
+        items.add(UItem.asShadow("Можно сохранить свои цвета в файл .kiwi и поделиться с друзьями."));
 
         items.add(UItem.asButton(ID_RESET_ALL, "Сбросить все цвета Kiwigram"));
         items.add(UItem.asShadow("Kiwigram • Material You"));
@@ -226,6 +233,12 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 KiwigramThemeConfig.setHideMessageTail(!KiwigramThemeConfig.isHideMessageTail());
                 refreshUi();
                 break;
+            case ID_EXPORT_CONFIG:
+                exportConfig();
+                break;
+            case ID_IMPORT_CONFIG:
+                showImportConfigDialog();
+                break;
             case ID_RESET_ALL:
                 KiwigramThemeConfig.resetAll();
                 refreshUi();
@@ -248,6 +261,65 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         if (actionBar != null) {
             actionBar.updateColors();
         }
+    }
+
+    private void exportConfig() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        String script = KiwigramThemeConfig.exportAsKiwiScript();
+        try {
+            java.io.File outFile = new java.io.File(context.getCacheDir(), "kiwigram_config.kiwi");
+            java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile);
+            fos.write(script.getBytes("UTF-8"));
+            fos.close();
+
+            android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
+                    context,
+                    context.getPackageName() + ".provider",
+                    outFile
+            );
+            android.content.Intent share = new android.content.Intent(android.content.Intent.ACTION_SEND);
+            share.setType("text/plain");
+            share.putExtra(android.content.Intent.EXTRA_STREAM, uri);
+            share.putExtra(android.content.Intent.EXTRA_TEXT, script);
+            share.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            context.startActivity(android.content.Intent.createChooser(share, "Сохранить / отправить конфиг .kiwi"));
+        } catch (Exception e) {
+            android.content.Intent share = new android.content.Intent(android.content.Intent.ACTION_SEND);
+            share.setType("text/plain");
+            share.putExtra(android.content.Intent.EXTRA_TEXT, script);
+            context.startActivity(android.content.Intent.createChooser(share, "Отправить конфиг .kiwi"));
+        }
+    }
+
+    private void showImportConfigDialog() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(18), dp(10), dp(18), dp(6));
+
+        EditText editor = new EditText(context);
+        editor.setHint("Вставьте сюда текст конфига .kiwi...");
+        editor.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        editor.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        editor.setHintTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText));
+        editor.setMinLines(6);
+        editor.setMaxLines(12);
+        root.addView(editor, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        AlertDialog.Builder b = new AlertDialog.Builder(context);
+        b.setTitle("Загрузить конфиг (.kiwi)");
+        b.setView(root);
+        b.setPositiveButton("Применить", (d, w) -> {
+            String src = editor.getText().toString();
+            org.telegram.messenger.KiwigramPluginEngine.KiwiPlugin p =
+                    org.telegram.messenger.KiwigramPluginEngine.parseMetadata(src);
+            org.telegram.messenger.KiwigramPluginEngine.applyPlugin(context, p);
+            refreshUi();
+        });
+        b.setNegativeButton("Отмена", null);
+        showDialog(b.create());
     }
 
     private interface ColorCallback {

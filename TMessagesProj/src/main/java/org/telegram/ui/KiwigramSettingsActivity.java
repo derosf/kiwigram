@@ -4,6 +4,7 @@ import android.content.Context;
 import android.view.View;
 import android.widget.FrameLayout;
 
+import org.telegram.messenger.MessagesController;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -15,15 +16,15 @@ import org.telegram.ui.Components.UniversalRecyclerView;
 import java.util.ArrayList;
 
 /**
- * Kiwigram Settings hub: opens Appearance (colors/wallpaper/bubbles),
- * Channel Feed, and displays the permanent Kiwigram badge info.
+ * Kiwigram Settings hub: Appearance, KiwiScript Plugins,
+ * and clickable Creator (@derosf) & Official Channel (@kiwigramoffical).
  */
 public class KiwigramSettingsActivity extends BaseFragment {
 
     private static final int ID_APPEARANCE = 1;
-    private static final int ID_CHANNEL_FEED = 2;
-    private static final int ID_BADGES_INFO = 3;
-    private static final int ID_PLUGINS = 4;
+    private static final int ID_PLUGINS = 2;
+    private static final int ID_CREATOR = 3;
+    private static final int ID_CHANNEL = 4;
 
     private UniversalRecyclerView listView;
 
@@ -55,16 +56,13 @@ public class KiwigramSettingsActivity extends BaseFragment {
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader("Разделы Kiwigram"));
-        items.add(UItem.asButton(ID_APPEARANCE, "Внешний вид", "AMOLED чёрная тема, цвета, обои, пузырьки"));
-        items.add(UItem.asButton(ID_CHANNEL_FEED, "Лента каналов", "Все посты каналов в одной вкладке"));
+        items.add(UItem.asButton(ID_APPEARANCE, "Внешний вид", "AMOLED тема, цвета, обои, конфиги .kiwi"));
         items.add(UItem.asButton(ID_PLUGINS, "Плагины (.kiwi)", "Простой язык плагинов KiwiScript"));
-        items.add(UItem.asShadow("Управляйте оформлением Kiwigram и читайте все каналы в одной ленте."));
+        items.add(UItem.asShadow("Лента каналов перенесена в меню (⋮) на главном экране."));
 
-        items.add(UItem.asHeader("Значки Kiwigram"));
-        items.add(UItem.asButton(ID_BADGES_INFO, "Создатель Kiwigram", "@derosf"));
-        items.add(UItem.asButton(ID_BADGES_INFO, "Официальные каналы", "@kiwigramoffical, @kiwigramtest"));
-        items.add(UItem.asShadow("Значок в виде логотипа киви без фона автоматически подстраивается под ваш акцентный цвет и отображается везде."));
-
+        items.add(UItem.asHeader("О Kiwigram"));
+        items.add(UItem.asButton(ID_CREATOR, "Создатель", "@derosf"));
+        items.add(UItem.asButton(ID_CHANNEL, "Официальный канал", "@kiwigramoffical"));
         items.add(UItem.asShadow("Kiwigram • Material You"));
     }
 
@@ -74,11 +72,14 @@ public class KiwigramSettingsActivity extends BaseFragment {
             case ID_APPEARANCE:
                 presentFragment(new KiwigramAppearanceActivity());
                 break;
-            case ID_CHANNEL_FEED:
-                presentFragment(new KiwigramChannelFeedActivity());
-                break;
             case ID_PLUGINS:
                 presentFragment(new KiwigramPluginsActivity());
+                break;
+            case ID_CREATOR:
+                MessagesController.getInstance(currentAccount).openByUserName("derosf", this, 0);
+                break;
+            case ID_CHANNEL:
+                MessagesController.getInstance(currentAccount).openByUserName("kiwigramoffical", this, 0);
                 break;
         }
     }

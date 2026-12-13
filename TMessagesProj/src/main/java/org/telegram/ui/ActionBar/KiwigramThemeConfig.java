@@ -385,6 +385,34 @@ public class KiwigramThemeConfig {
         notifyThemeChanged();
     }
 
+    /**
+     * Generates a shareable KiwiScript (.kiwi) config containing the current colors.
+     */
+    public static String exportAsKiwiScript() {
+        ensureLoaded();
+        StringBuilder sb = new StringBuilder();
+        sb.append("<plugin name=\"Мой конфиг Kiwigram\" author=\"@derosf\" version=\"1.0\">\n");
+        sb.append("  <amoled enabled=\"").append(amoledDark).append("\" />\n");
+        sb.append("  <wallpaper enabled=\"").append(useWallpaperColors).append("\" />\n");
+        if (hasAccent) {
+            sb.append("  <accent color=\"").append(toHex(accentColor)).append("\" />\n");
+        } else if (useWallpaperColors && isWallpaperColorsSupported()) {
+            sb.append("  <accent color=\"").append(toHex(getSystemWallpaperAccent())).append("\" />\n");
+        } else {
+            sb.append("  <accent color=\"").append(toHex(DEFAULT_ACCENT)).append("\" />\n");
+        }
+        sb.append("  <bubble");
+        if (hasOutBubble) sb.append(" out=\"").append(toHex(outBubbleColor)).append("\"");
+        if (hasInBubble) sb.append(" in=\"").append(toHex(inBubbleColor)).append("\"");
+        if (hasOutText) sb.append(" text-out=\"").append(toHex(outTextColor)).append("\"");
+        if (hasInText) sb.append(" text-in=\"").append(toHex(inTextColor)).append("\"");
+        sb.append(" />\n");
+        sb.append("  <tail hidden=\"").append(hideMessageTail).append("\" />\n");
+        sb.append("  <toast text=\"Конфиг Kiwigram применён!\" />\n");
+        sb.append("</plugin>");
+        return sb.toString();
+    }
+
     public static void notifyThemeChanged() {
         AndroidUtilities.runOnUIThread(() -> {
             Theme.applyCommonTheme();
@@ -410,7 +438,7 @@ public class KiwigramThemeConfig {
         Theme.ThemeInfo currentTheme = Theme.getCurrentTheme();
         boolean isDark = currentTheme != null && currentTheme.isDark();
 
-        // Komet / exteraGram pure AMOLED black dark mode (zero blue-gray tint)
+        // AMOLED pure black background surfaces (does not touch accent colors)
         if (amoledDark && isDark) {
             if (key == Theme.key_windowBackgroundGray
                     || key == Theme.key_dialogBackgroundGray
@@ -435,17 +463,6 @@ public class KiwigramThemeConfig {
             if (key == Theme.key_divider) {
                 return 0xFF1E1E1E;
             }
-            if (key == Theme.key_windowBackgroundWhiteBlackText
-                    || key == Theme.key_actionBarDefaultTitle
-                    || key == Theme.key_chats_name) {
-                return 0xFFFFFFFF;
-            }
-            if (key == Theme.key_windowBackgroundWhiteGrayText
-                    || key == Theme.key_windowBackgroundWhiteGrayText2
-                    || key == Theme.key_chats_message
-                    || key == Theme.key_chats_date) {
-                return 0xFF9E9E9E;
-            }
         }
 
         // Dynamic Material You wallpaper surface (light mode when AMOLED isn't overriding dark)
@@ -457,7 +474,7 @@ public class KiwigramThemeConfig {
         // Active accent priority:
         // 1. Custom manually picked color
         // 2. Dynamic wallpaper color (Android 12+)
-        // 3. Active Telegram theme accent (auto sync)
+        // 3. Active Telegram theme accent (auto sync, guarded against near-black colors)
         boolean applyAccent = false;
         int effAccent = accentColor;
         int effDark = accentDarkColor;
@@ -468,14 +485,20 @@ public class KiwigramThemeConfig {
         } else if (useWallpaperColors && isWallpaperColorsSupported()) {
             applyAccent = true;
             effAccent = getSystemWallpaperAccent();
-            effDark = darkenColor(effAccent, 0.85f);
+            effDark = isDark ? lightenColor(effAccent, 0.22f) : darkenColor(effAccent, 0.85f);
             effLight = lightenColor(effAccent, 0.16f);
         } else if (autoThemeAccent && currentTheme != null) {
             Theme.ThemeAccent accent = currentTheme.getAccent(false);
             if (accent != null && accent.accentColor != 0) {
+                int candidate = accent.accentColor | 0xFF000000;
+                float[] hsv = new float[3];
+                Color.colorToHSV(candidate, hsv);
+                if (isDark && hsv[2] < 0.35f) {
+                    candidate = DEFAULT_ACCENT;
+                }
                 applyAccent = true;
-                effAccent = accent.accentColor | 0xFF000000;
-                effDark = darkenColor(effAccent, 0.85f);
+                effAccent = candidate;
+                effDark = isDark ? lightenColor(effAccent, 0.22f) : darkenColor(effAccent, 0.85f);
                 effLight = lightenColor(effAccent, 0.16f);
             }
         }

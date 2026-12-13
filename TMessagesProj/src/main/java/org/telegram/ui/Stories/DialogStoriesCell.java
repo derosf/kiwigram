@@ -334,13 +334,26 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         addView(titleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         telegramLogoView = new ImageView(context);
-        telegramLogoView.setContentDescription(getString(R.string.AppName));
+        telegramLogoView.setContentDescription("Kiwigram");
         telegramLogoView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        telegramLogoView.setImageResource(R.drawable.telegram_logo_2);
+        {
+            android.graphics.Paint lp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            lp.setColor(0xFFFFFFFF);
+            lp.setTextSize(dp(20));
+            lp.setTypeface(AndroidUtilities.bold());
+            String kiwiText = "Kiwigram";
+            int tw = Math.max(1, (int) Math.ceil(lp.measureText(kiwiText)) + dp(2));
+            int th = dp(24);
+            android.graphics.Bitmap lbm = android.graphics.Bitmap.createBitmap(tw, th, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas lc = new android.graphics.Canvas(lbm);
+            android.graphics.Paint.FontMetrics fm = lp.getFontMetrics();
+            lc.drawText(kiwiText, 0, th / 2f - (fm.ascent + fm.descent) / 2f, lp);
+            telegramLogoView.setImageBitmap(lbm);
+        }
         telegramLogoView.setColorFilter(getTextLogoColor(), PorterDuff.Mode.MULTIPLY);
         telegramLogoView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         telegramLogoView.setFocusableInTouchMode(true);
-        addView(telegramLogoView, LayoutHelper.createFrame(90, 22));
+        addView(telegramLogoView, LayoutHelper.createFrame(96, 24));
 
         statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
         statusDrawable.center = true;

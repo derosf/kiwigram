@@ -3,9 +3,11 @@ package org.telegram.ui;
 import android.content.Context;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 
 import org.telegram.messenger.MessagesController;
 import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
@@ -16,15 +18,18 @@ import org.telegram.ui.Components.UniversalRecyclerView;
 import java.util.ArrayList;
 
 /**
- * Kiwigram Settings hub: Appearance, KiwiScript Plugins,
- * and clickable Creator (@derosf) & Official Channel (@kiwigramoffical).
+ * Kiwigram Settings hub with clean logical separation:
+ * 1. Оформление и иконка
+ * 2. Расширения (плагины)
+ * 3. О проекте (создатель и официальный канал)
  */
 public class KiwigramSettingsActivity extends BaseFragment {
 
     private static final int ID_APPEARANCE = 1;
-    private static final int ID_PLUGINS = 2;
-    private static final int ID_CREATOR = 3;
-    private static final int ID_CHANNEL = 4;
+    private static final int ID_APP_ICON = 2;
+    private static final int ID_PLUGINS = 3;
+    private static final int ID_CREATOR = 4;
+    private static final int ID_CHANNEL = 5;
 
     private UniversalRecyclerView listView;
 
@@ -54,16 +59,30 @@ public class KiwigramSettingsActivity extends BaseFragment {
         return fragmentView;
     }
 
+    private String getCurrentIconName() {
+        if (LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.AQUA)) {
+            return "Синий неон";
+        }
+        if (LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.NOX)) {
+            return "Тёмный монохром";
+        }
+        return "Kiwi Зелёная";
+    }
+
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        items.add(UItem.asHeader("Разделы Kiwigram"));
-        items.add(UItem.asButton(ID_APPEARANCE, "Внешний вид", "AMOLED тема, цвета, обои, конфиги .kiwi"));
-        items.add(UItem.asButton(ID_PLUGINS, "Плагины (.kiwi)", "Простой язык плагинов KiwiScript"));
-        items.add(UItem.asShadow("Лента каналов перенесена в меню (⋮) на главном экране."));
+        items.add(UItem.asHeader("Оформление"));
+        items.add(UItem.asButton(ID_APPEARANCE, "Внешний вид", "Тема, акцент, обои и цвета чата"));
+        items.add(UItem.asButton(ID_APP_ICON, "Иконка приложения", getCurrentIconName()));
+        items.add(UItem.asShadow("Настройте цвета интерфейса, пузырьки сообщений и иконку на рабочем столе."));
+
+        items.add(UItem.asHeader("Расширения"));
+        items.add(UItem.asButton(ID_PLUGINS, "Плагины (.kiwi)", "Язык плагинов KiwiScript"));
+        items.add(UItem.asShadow("Лента каналов доступна в меню (⋮) на главном экране."));
 
         items.add(UItem.asHeader("О Kiwigram"));
         items.add(UItem.asButton(ID_CREATOR, "Создатель", "@derosf"));
         items.add(UItem.asButton(ID_CHANNEL, "Официальный канал", "@kiwigramoffical"));
-        items.add(UItem.asShadow("Kiwigram • Material You"));
+        items.add(UItem.asShadow("Значки обновляются автоматически из репозитория GitHub (badges.json)."));
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {
@@ -71,6 +90,9 @@ public class KiwigramSettingsActivity extends BaseFragment {
         switch (item.id) {
             case ID_APPEARANCE:
                 presentFragment(new KiwigramAppearanceActivity());
+                break;
+            case ID_APP_ICON:
+                showIconPickerDialog();
                 break;
             case ID_PLUGINS:
                 presentFragment(new KiwigramPluginsActivity());
@@ -82,5 +104,31 @@ public class KiwigramSettingsActivity extends BaseFragment {
                 MessagesController.getInstance(currentAccount).openByUserName("kiwigramoffical", this, 0);
                 break;
         }
+    }
+
+    private void showIconPickerDialog() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        String[] labels = new String[]{
+                "Kiwi Зелёная (по умолчанию)",
+                "Синий неон (белое киви на синем)",
+                "Тёмный монохром (белое киви на чёрном)"
+        };
+        LauncherIconController.LauncherIcon[] icons = new LauncherIconController.LauncherIcon[]{
+                LauncherIconController.LauncherIcon.DEFAULT,
+                LauncherIconController.LauncherIcon.AQUA,
+                LauncherIconController.LauncherIcon.NOX
+        };
+        AlertDialog.Builder b = new AlertDialog.Builder(context);
+        b.setTitle("Иконка приложения");
+        b.setItems(labels, (d, which) -> {
+            LauncherIconController.setIcon(icons[which]);
+            if (listView != null && listView.adapter != null) {
+                listView.adapter.update(true);
+            }
+            Toast.makeText(context, "Иконка изменена: " + labels[which], Toast.LENGTH_SHORT).show();
+        });
+        b.setNegativeButton("Отмена", null);
+        showDialog(b.create());
     }
 }

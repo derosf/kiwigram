@@ -94,7 +94,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
     }
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        items.add(UItem.asHeader("Акцентный цвет (Material You)"));
+        items.add(UItem.asHeader("1. Тема и акцент"));
         items.add(UItem.asCheck(ID_AMOLED_DARK, "AMOLED чёрная тема").setChecked(KiwigramThemeConfig.isAmoledDark()));
         items.add(UItem.asCheck(ID_WALLPAPER_COLORS, "Цвета под обои").setChecked(KiwigramThemeConfig.isUseWallpaperColors()));
         items.add(UItem.asCheck(ID_AUTO_ACCENT, "Кнопки под цвет темы").setChecked(KiwigramThemeConfig.isAutoThemeAccent()));
@@ -109,9 +109,9 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             accentSummary = "Kiwi (" + KiwigramThemeConfig.toHex(KiwigramThemeConfig.DEFAULT_ACCENT) + ")";
         }
         items.add(UItem.asButton(ID_ACCENT, "Свой акцентный цвет", accentSummary));
-        items.add(UItem.asShadow("«Цвета под обои» автоматически берёт палитру с обоев телефона (Android 12+). Выбранный вручную цвет всегда имеет приоритет."));
+        items.add(UItem.asShadow("«Цвета под обои» берёт палитру с обоев телефона (Android 12+). Свой цвет всегда в приоритете."));
 
-        items.add(UItem.asHeader("Цвета сообщений"));
+        items.add(UItem.asHeader("2. Сообщения и цвета"));
         items.add(UItem.asButton(
                 ID_OUT_BUBBLE,
                 "Фон исходящих сообщений",
@@ -140,14 +140,14 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getInTextColor())
                         : "По умолчанию"
         ));
-        items.add(UItem.asShadow("Можно выбрать любой цвет ползунками RGB, готовый пресет или ввести HEX-код (например #4F8A24)."));
+        items.add(UItem.asShadow("Выберите любой оттенок ползунками RGB, готовым пресетом или HEX-кодом."));
 
-        items.add(UItem.asHeader("Пузырьки сообщений"));
+        items.add(UItem.asHeader("3. Интерфейс и форма"));
         items.add(UItem.asCheck(ID_HIDE_TAIL, "Убрать хвостик у сообщений").setChecked(KiwigramThemeConfig.isHideMessageTail()));
         items.add(UItem.asCheck(ID_CLASSIC_SETTINGS, "Старый вид настроек (без плиток)").setChecked(KiwigramThemeConfig.isClassicSettingsLayout()));
-        items.add(UItem.asShadow("Переключает настройки между современными плитками Pixel OS (28dp) и классическим плоским списком."));
+        items.add(UItem.asShadow("Отдельные переключатели формы пузырьков и стиля списков настроек."));
 
-        items.add(UItem.asHeader("Конфиг цветов (.kiwi)"));
+        items.add(UItem.asHeader("4. Конфиг цветов (.kiwi)"));
         items.add(UItem.asButton(ID_EXPORT_CONFIG, "Поделиться конфигом", "Сохранить и отправить файл .kiwi"));
         items.add(UItem.asButton(ID_IMPORT_CONFIG, "Загрузить конфиг", "Вставить текст .kiwi от друзей"));
         items.add(UItem.asShadow("Можно сохранить свои цвета в файл .kiwi и поделиться с друзьями."));

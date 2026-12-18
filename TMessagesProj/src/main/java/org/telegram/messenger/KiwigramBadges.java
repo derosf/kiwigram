@@ -23,15 +23,14 @@ import java.util.Locale;
 
 /**
  * Kiwigram badge system (always enabled).
- * Loads live badge lists from GitHub (badges.json) with local defaults & cache.
+ * Fetches live badge lists directly from GitHub (badges.json) on app start and every 60s.
  */
 public class KiwigramBadges {
 
     private static final String BADGES_URL = "https://raw.githubusercontent.com/derosf/kiwigram/main/badges.json";
     private static final String PREFS_NAME = "kiwigram_badges_cache";
     private static final String KEY_JSON = "badges_json";
-    private static final String KEY_LAST_FETCH = "last_fetch_ms";
-    private static final long REFRESH_INTERVAL_MS = 30 * 60 * 1000L;
+    private static final long REFRESH_INTERVAL_MS = 60 * 1000L;
 
     private static final HashSet<String> CREATORS = new HashSet<>();
     private static final HashSet<String> OFFICIAL = new HashSet<>();
@@ -40,81 +39,94 @@ public class KiwigramBadges {
 
     private static volatile boolean initialized = false;
     private static volatile boolean fetching = false;
+    private static volatile long lastFetchInSessionMs = 0L;
 
     static {
-        addDefaults();
+        addOfflineDefaults();
     }
 
-    private static void addDefaults() {
+    private static void addOfflineDefaults() {
         CREATORS.add("derosf");
+        CREATORS.add("c_u_b_o");
         OFFICIAL.add("kiwigramoffical");
         OFFICIAL.add("kiwigramtest");
     }
 
     public static void ensureLoaded() {
-        if (initialized) {
-            maybeRefreshAsync();
+        if (!initialized) {
+            initialized = true;
+            Context ctx = ApplicationLoader.applicationContext;
+            if (ctx != null) {
+                SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                String cached = prefs.getString(KEY_JSON, null);
+                if (!TextUtils.isEmpty(cached)) {
+                    applyJson(cached);
+                }
+            }
+            fetchNowAsync();
             return;
         }
-        initialized = true;
-        Context ctx = ApplicationLoader.applicationContext;
-        if (ctx != null) {
-            SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-            String cached = prefs.getString(KEY_JSON, null);
-            if (!TextUtils.isEmpty(cached)) {
-                applyJson(cached);
-            }
+        if (System.currentTimeMillis() - lastFetchInSessionMs >= REFRESH_INTERVAL_MS) {
+            fetchNowAsync();
         }
-        maybeRefreshAsync();
     }
 
-    private static void maybeRefreshAsync() {
+    public static void fetchNowAsync() {
         if (fetching) return;
-        Context ctx = ApplicationLoader.applicationContext;
-        if (ctx == null) return;
-        SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        long last = prefs.getLong(KEY_LAST_FETCH, 0L);
-        if (System.currentTimeMillis() - last < REFRESH_INTERVAL_MS) {
-            return;
-        }
         fetching = true;
+        lastFetchInSessionMs = System.currentTimeMillis();
         Utilities.globalQueue.postRunnable(() -> {
+            HttpURLConnection conn = null;
             try {
-                HttpURLConnection conn = (HttpURLConnection) new URL(BADGES_URL).openConnection();
-                conn.setConnectTimeout(5000);
-                conn.setReadTimeout(5000);
+                String urlWithBust = BADGES_URL + "?t=" + System.currentTimeMillis();
+                conn = (HttpURLConnection) new URL(urlWithBust).openConnection();
+                conn.setConnectTimeout(6000);
+                conn.setReadTimeout(6000);
+                conn.setUseCaches(false);
+                conn.setRequestProperty("Cache-Control", "no-cache");
                 conn.setRequestMethod("GET");
                 if (conn.getResponseCode() == 200) {
                     BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
                     StringBuilder sb = new StringBuilder();
                     String line;
                     while ((line = br.readLine()) != null) {
-                        sb.append(line);
+                        sb.append(line).append('\n');
                     }
                     br.close();
-                    String body = sb.toString();
-                    if (!TextUtils.isEmpty(body)) {
-                        applyJson(body);
-                        prefs.edit()
-                                .putString(KEY_JSON, body)
-                                .putLong(KEY_LAST_FETCH, System.currentTimeMillis())
-                                .apply();
-                        AndroidUtilities.runOnUIThread(() ->
-                                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewTheme, false, false)
-                        );
+                    String body = sb.toString().trim();
+                    if (!TextUtils.isEmpty(body) && applyJson(body)) {
+                        Context ctx = ApplicationLoader.applicationContext;
+                        if (ctx != null) {
+                            ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                                    .edit()
+                                    .putString(KEY_JSON, body)
+                                    .apply();
+                        }
+                        AndroidUtilities.runOnUIThread(() -> {
+                            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewTheme, false, false);
+                            for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                                NotificationCenter.getInstance(a).postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_NAME);
+                            }
+                        });
                     }
                 }
-                conn.disconnect();
             } catch (Throwable ignored) {
             } finally {
+                if (conn != null) {
+                    try { conn.disconnect(); } catch (Throwable ignored) {}
+                }
                 fetching = false;
             }
         });
     }
 
-    private static synchronized void applyJson(String raw) {
+    private static synchronized boolean applyJson(String raw) {
         try {
-            JSONObject obj = new JSONObject(raw);
+            // Auto-heal missing commas between quoted array items when edited manually on GitHub
+            String sanitized = raw.replaceAll("\"\\s*\\r?\\n\\s*\"", "\",\n\"");
+            sanitized = sanitized.replaceAll(",\\s*\\]", "]");
+            JSONObject obj = new JSONObject(sanitized);
+
             HashSet<String> newCreators = new HashSet<>();
             HashSet<String> newOfficial = new HashSet<>();
             HashSet<String> newDevs = new HashSet<>();
@@ -129,12 +141,14 @@ public class KiwigramBadges {
             OFFICIAL.clear();
             DEVELOPERS.clear();
             TESTERS.clear();
-            addDefaults();
             CREATORS.addAll(newCreators);
             OFFICIAL.addAll(newOfficial);
             DEVELOPERS.addAll(newDevs);
             TESTERS.addAll(newTesters);
-        } catch (Throwable ignored) {}
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     private static void readArray(JSONArray arr, HashSet<String> target) {
@@ -148,27 +162,27 @@ public class KiwigramBadges {
         }
     }
 
-    public static boolean isCreator(TLRPC.User user) {
+    public static synchronized boolean isCreator(TLRPC.User user) {
         ensureLoaded();
         return user != null && matchesSet(user.username, user.usernames, CREATORS);
     }
 
-    public static boolean isOfficial(TLRPC.User user) {
+    public static synchronized boolean isOfficial(TLRPC.User user) {
         ensureLoaded();
         return user != null && matchesSet(user.username, user.usernames, OFFICIAL);
     }
 
-    public static boolean isOfficial(TLRPC.Chat chat) {
+    public static synchronized boolean isOfficial(TLRPC.Chat chat) {
         ensureLoaded();
         return chat != null && matchesSet(chat.username, chat.usernames, OFFICIAL);
     }
 
-    public static boolean isDeveloper(TLRPC.User user) {
+    public static synchronized boolean isDeveloper(TLRPC.User user) {
         ensureLoaded();
         return user != null && matchesSet(user.username, user.usernames, DEVELOPERS);
     }
 
-    public static boolean isTester(TLRPC.User user) {
+    public static synchronized boolean isTester(TLRPC.User user) {
         ensureLoaded();
         return user != null && matchesSet(user.username, user.usernames, TESTERS);
     }
@@ -177,7 +191,7 @@ public class KiwigramBadges {
         return isCreator(user) || isOfficial(user) || isDeveloper(user) || isTester(user);
     }
 
-    public static boolean hasBadge(TLRPC.Chat chat) {
+    public static synchronized boolean hasBadge(TLRPC.Chat chat) {
         ensureLoaded();
         return chat != null && (matchesSet(chat.username, chat.usernames, CREATORS)
                 || isOfficial(chat)

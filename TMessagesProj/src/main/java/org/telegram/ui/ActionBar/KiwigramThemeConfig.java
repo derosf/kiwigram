@@ -457,6 +457,11 @@ public class KiwigramThemeConfig {
         Theme.ThemeInfo currentTheme = Theme.getCurrentTheme();
         boolean isDark = currentTheme != null && currentTheme.isDark();
 
+        // Hide flat horizontal dividers in Material 3 Expressive segmented tiles mode
+        if (!classicSettingsLayout && key == Theme.key_divider) {
+            return 0x00000000;
+        }
+
         // AMOLED pure black background surfaces (does not touch accent colors)
         if (amoledDark && isDark) {
             if (key == Theme.key_windowBackgroundGray

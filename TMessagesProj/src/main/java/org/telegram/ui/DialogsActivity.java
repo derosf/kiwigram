@@ -4022,21 +4022,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             ThemeBind.backgroundColor(viewPage.listView, Theme.key_windowBackgroundGray, getResourceProvider());
             viewPage.listView.addItemDecoration(new RecyclerView.ItemDecoration() {
                 private final Paint tilePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                 private final RectF tileRect = new RectF();
-
-                {
-                    strokePaint.setStyle(Paint.Style.STROKE);
-                    strokePaint.setStrokeWidth(dp(1.2f));
-                }
 
                 @Override
                 public void onDraw(@NonNull Canvas c, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
-                    final int baseBg = Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider());
-                    final int accent = Theme.getColor(Theme.key_featuredStickers_addButton, getResourceProvider());
-                    final boolean isDark = Theme.isCurrentThemeDark();
-                    final int pinnedBg = ColorUtils.blendARGB(baseBg, accent, isDark ? 0.14f : 0.08f);
-                    final int unreadStroke = ColorUtils.setAlphaComponent(accent, isDark ? 95 : 70);
+                    tilePaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider()));
                     final float marginX = dp(10);
                     final float marginY = dp(3f);
                     final float radius = dp(24);
@@ -4053,20 +4043,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         if (bottom <= top) {
                             continue;
                         }
-                        DialogCell dc = (DialogCell) child;
-                        boolean isPinned = dc.getIsPinned();
-                        boolean isUnread = dc.isUnread();
-                        tilePaint.setColor(isPinned ? pinnedBg : baseBg);
                         tileRect.set(marginX + child.getTranslationX(), top, parent.getWidth() - marginX + child.getTranslationX(), bottom);
                         int prevAlpha = tilePaint.getAlpha();
                         if (child.getAlpha() < 1f) {
                             tilePaint.setAlpha((int) (prevAlpha * child.getAlpha()));
                         }
                         c.drawRoundRect(tileRect, radius, radius, tilePaint);
-                        if (isUnread) {
-                            strokePaint.setColor(unreadStroke);
-                            c.drawRoundRect(tileRect, radius, radius, strokePaint);
-                        }
                         tilePaint.setAlpha(prevAlpha);
                     }
                 }

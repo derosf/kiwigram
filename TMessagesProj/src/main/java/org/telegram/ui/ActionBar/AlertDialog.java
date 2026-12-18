@@ -1013,7 +1013,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
             progressViewContainer = new FrameLayout(getContext());
             backgroundColor = getThemedColor(backgroundColorKey = Theme.key_dialog_inlineProgressBackground);
             if (!(blurredBackground && !blurredNativeBackground)) {
-                progressViewContainer.setBackgroundDrawable(Theme.createRoundRectDrawable(dp(18), backgroundColor));
+                progressViewContainer.setBackgroundDrawable(Theme.createRoundRectDrawable(dp(28), backgroundColor));
             }
             containerView.addView(progressViewContainer, LayoutHelper.createLinear(86, 86, Gravity.CENTER));
 

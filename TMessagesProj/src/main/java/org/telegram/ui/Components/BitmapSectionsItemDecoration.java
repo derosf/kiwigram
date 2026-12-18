@@ -156,6 +156,12 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
             drawSectionsBackgrounds(canvas);
             return;
         }
+        // Kiwigram Material 3 Expressive: draw full tonal canvas so gaps between segmented row tiles show cleanly
+        if (radius > 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()) {
+            canvas.drawRect(0.0f, 0.0f, parent.getWidth(), parent.getHeight(), backgroundPaint);
+            drawSegmentedExpressiveSections(canvas);
+            return;
+        }
         switch (drawingMode) {
             case FULL_BACKGROUND:
                 canvas.drawRect(0.0f, 0.0f, parent.getWidth(), parent.getHeight(), backgroundPaint);
@@ -327,7 +333,63 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
         }
     }
 
+    private void drawSegmentedExpressiveSections(Canvas canvas) {
+        final float outerR = Math.min(radius, AndroidUtilities.dp(26));
+        final float innerR = AndroidUtilities.dp(6);
+        final float halfGap = AndroidUtilities.dp(1.35f);
+        final float left = parent.getPaddingLeft() + padding;
+        final float right = parent.getWidth() - parent.getPaddingRight() - padding;
+        if (right <= left) return;
+
+        int startIndex = -1, previousIndex = -1;
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            final View child = parent.getChildAt(i);
+            final boolean isSec = child != parent.getEmptyView()
+                    && child.getVisibility() == View.VISIBLE
+                    && child.getAlpha() > 0.0f
+                    && isSectionItem(child)
+                    && !parent.isInsideForcedSection(parent.getChildAdapterPosition(child));
+            if (!isSec) {
+                if (startIndex >= 0) {
+                    drawSegmentedGroup(canvas, startIndex, previousIndex, left, right, outerR, innerR, halfGap);
+                    startIndex = previousIndex = -1;
+                }
+                continue;
+            }
+            if (startIndex < 0) startIndex = i;
+            previousIndex = i;
+        }
+        if (startIndex >= 0) {
+            drawSegmentedGroup(canvas, startIndex, previousIndex, left, right, outerR, innerR, halfGap);
+        }
+        drawForcedSectionsBackgrounds(canvas);
+    }
+
+    private void drawSegmentedGroup(Canvas canvas, int fromIdx, int toIdx, float left, float right, float outerR, float innerR, float halfGap) {
+        final View firstView = parent.getChildAt(fromIdx);
+        final View lastView = parent.getChildAt(toIdx);
+        final boolean groupHasAbove = hasAbove(firstView, fromIdx);
+        final boolean groupHasBelow = hasBelow(lastView, toIdx);
+        for (int idx = fromIdx; idx <= toIdx; idx++) {
+            final View child = parent.getChildAt(idx);
+            if (child == null || child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0f) continue;
+            final boolean isFirst = (idx == fromIdx) && !groupHasAbove;
+            final boolean isLast = (idx == toIdx) && !groupHasBelow;
+            float top = RecyclerListView.top(child) + (isFirst ? 0f : halfGap);
+            float bottom = RecyclerListView.bottom(child) - (isLast ? 0f : halfGap);
+            if (bottom <= top) continue;
+            float topR = isFirst ? outerR : innerR;
+            float botR = isLast ? outerR : innerR;
+            AndroidUtilities.rectTmp.set(left, top, right, bottom);
+            RecyclerListView.drawBackgroundRect(canvas, AndroidUtilities.rectTmp, topR, botR, child.getAlpha(), parent.resourcesProvider);
+        }
+    }
+
     private void drawSectionsBackgrounds(Canvas canvas) {
+        if (radius > 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout() && !capturingSections) {
+            drawSegmentedExpressiveSections(canvas);
+            return;
+        }
         if (parent.isAnimating()) drawAnimatingSectionsBackgrounds(canvas);
         else drawStableSectionsBackgrounds(canvas);
         drawForcedSectionsBackgrounds(canvas);

@@ -152,15 +152,10 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
     @SuppressLint("NotifyDataSetChanged")
     private void updateIconsVisibility() {
         availableIcons.clear();
-        availableIcons.addAll(Arrays.asList(LauncherIconController.LauncherIcon.values()));
-        if (MessagesController.getInstance(currentAccount).premiumFeaturesBlocked()) {
-            for (int i = 0; i < availableIcons.size(); i++) {
-                if (availableIcons.get(i).premium) {
-                    availableIcons.remove(i);
-                    i--;
-                }
-            }
-        }
+        // Kiwigram visual icon set in default Telegram App Icon settings
+        availableIcons.add(LauncherIconController.LauncherIcon.DEFAULT);
+        availableIcons.add(LauncherIconController.LauncherIcon.AQUA);
+        availableIcons.add(LauncherIconController.LauncherIcon.NOX);
         getAdapter().notifyDataSetChanged();
         invalidateItemDecorations();
 
@@ -302,7 +297,15 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
                 titleView.setText(str);
             } else {
                 params.rightMargin = 0;
-                titleView.setText(LocaleController.getString(icon.title));
+                if (icon == LauncherIconController.LauncherIcon.DEFAULT) {
+                    titleView.setText("Kiwi Зелёная");
+                } else if (icon == LauncherIconController.LauncherIcon.AQUA) {
+                    titleView.setText("Синий неон");
+                } else if (icon == LauncherIconController.LauncherIcon.NOX) {
+                    titleView.setText("Тёмный");
+                } else {
+                    titleView.setText(LocaleController.getString(icon.title));
+                }
             }
             setSelected(LauncherIconController.isEnabled(icon), false);
         }

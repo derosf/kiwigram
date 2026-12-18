@@ -3717,12 +3717,59 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         }
         return false;
     }
+    private void drawExpressiveSegmentedRange(Canvas canvas, int fromIdx, int toIdx, float left, float right, float outerR, float innerR, float halfGap) {
+        final View firstView = getChildAt(fromIdx);
+        final View lastView = getChildAt(toIdx);
+        final boolean groupHasAbove = hasAbove(firstView, fromIdx);
+        final boolean groupHasBelow = hasBelow(lastView, toIdx);
+        for (int idx = fromIdx; idx <= toIdx; idx++) {
+            final View child = getChildAt(idx);
+            if (child == null || child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0f) continue;
+            final boolean isFirst = (idx == fromIdx) && !groupHasAbove;
+            final boolean isLast = (idx == toIdx) && !groupHasBelow;
+            float topY = top(child) + (isFirst ? 0f : halfGap);
+            float bottomY = bottom(child) - (isLast ? 0f : halfGap);
+            if (bottomY <= topY) continue;
+            AndroidUtilities.rectTmp.set(left, topY, right, bottomY);
+            drawSectionBackgroundRect(canvas, AndroidUtilities.rectTmp, isFirst ? outerR : innerR, isLast ? outerR : innerR, child.getAlpha());
+        }
+    }
+
     public void drawSectionsBackgrounds(Canvas canvas) {
         if (drawSectionBackground == null || sectionsItemDecoration == null) return;
         drawSectionsBackgroundsInternal(canvas);
     }
 
     private void drawSectionsBackgroundsInternal(Canvas canvas) {
+        if (sectionRadius > 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout() && !isAnimating()) {
+            final float outerR = Math.min(sectionRadius, dp(26));
+            final float innerR = dp(6);
+            final float halfGap = dp(1.35f);
+            final float left = getPaddingLeft() + sectionsItemDecoration.padding;
+            final float right = getWidth() - sectionsItemDecoration.padding - getPaddingRight();
+            if (right > left) {
+                int sIdx = -1, pIdx = -1;
+                for (int i = 0; i < getChildCount(); i++) {
+                    final View child = getChildAt(i);
+                    boolean isSec = child != emptyView && child.getVisibility() == View.VISIBLE && child.getAlpha() > 0
+                            && sectionsItemDecoration.isSectionItem.run(child)
+                            && !isInsideForcedSection(getChildAdapterPosition(child));
+                    if (!isSec) {
+                        if (sIdx >= 0) {
+                            drawExpressiveSegmentedRange(canvas, sIdx, pIdx, left, right, outerR, innerR, halfGap);
+                            sIdx = pIdx = -1;
+                        }
+                        continue;
+                    }
+                    if (sIdx < 0) sIdx = i;
+                    pIdx = i;
+                }
+                if (sIdx >= 0) {
+                    drawExpressiveSegmentedRange(canvas, sIdx, pIdx, left, right, outerR, innerR, halfGap);
+                }
+                return;
+            }
+        }
 
         if (isAnimating()) {
             if (sections == null) {

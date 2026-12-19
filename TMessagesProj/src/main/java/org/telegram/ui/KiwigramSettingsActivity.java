@@ -80,8 +80,8 @@ public class KiwigramSettingsActivity extends BaseFragment {
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader("Оформление"));
-        items.add(UItem.asButton(ID_APPEARANCE, "Внешний вид", "Тема, акцент, блюр, стекло, заголовки и разделители"));
-        items.add(UItem.asButton(ID_BOTTOM_BAR, "Нижняя панель", "Закругление " + org.telegram.ui.ActionBar.KiwigramThemeConfig.getBottomBarRadiusDp() + " dp, вкладки и подписи"));
+        items.add(UItem.asButton(ID_APPEARANCE, "Внешний вид", "Material You, прозрачность, цвета сообщений и другое"));
+        items.add(UItem.asButton(ID_BOTTOM_BAR, "Нижняя панель", "Цвета, закругление " + org.telegram.ui.ActionBar.KiwigramThemeConfig.getBottomBarRadiusDp() + " dp, вкладки и подписи"));
         items.add(UItem.asButton(ID_APP_ICON, "Иконка приложения", getCurrentIconName()));
         items.add(UItem.asShadow("Гибкая настройка Material You, Liquid Glass, прозрачности, нижней панели и иконки приложения."));
 
@@ -167,12 +167,21 @@ public class KiwigramSettingsActivity extends BaseFragment {
             android.widget.LinearLayout row = new android.widget.LinearLayout(context);
             row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
             row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            row.setPadding(org.telegram.messenger.AndroidUtilities.dp(8), org.telegram.messenger.AndroidUtilities.dp(10),
-                    org.telegram.messenger.AndroidUtilities.dp(8), org.telegram.messenger.AndroidUtilities.dp(10));
+            row.setPadding(org.telegram.messenger.AndroidUtilities.dp(12), org.telegram.messenger.AndroidUtilities.dp(10),
+                    org.telegram.messenger.AndroidUtilities.dp(12), org.telegram.messenger.AndroidUtilities.dp(10));
+            if (active) {
+                android.graphics.drawable.GradientDrawable activeBg = new android.graphics.drawable.GradientDrawable();
+                activeBg.setCornerRadius(org.telegram.messenger.AndroidUtilities.dp(20));
+                activeBg.setColor(Theme.multAlpha(Theme.getColor(Theme.key_featuredStickers_addButton), 0.16f));
+                row.setBackground(activeBg);
+            }
 
             android.widget.ImageView iv = new android.widget.ImageView(context);
             iv.setImageResource(iconRes[i]);
-            row.addView(iv, LayoutHelper.createLinear(44, 44, 0, 0, 14, 0));
+            iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            iv.setOutlineProvider(org.telegram.messenger.utils.ViewOutlineProviderImpl.BOUNDS_OVAL);
+            iv.setClipToOutline(true);
+            row.addView(iv, LayoutHelper.createLinear(48, 48, 0, 0, 14, 0));
 
             android.widget.TextView tv = new android.widget.TextView(context);
             tv.setText(active ? labels[i] + "  ✓" : labels[i]);

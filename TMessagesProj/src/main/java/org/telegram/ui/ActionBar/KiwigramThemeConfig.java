@@ -158,9 +158,7 @@ public class KiwigramThemeConfig {
     }
 
     private static void updateHasAny() {
-        hasAnyOverride = hasAccent || hasOutBubble || hasInBubble || hasOutText || hasInText
-                || autoThemeAccent || useWallpaperColors || amoledDark || hideDividers
-                || hasBottomBarBgColor || hasBottomBarActiveColor || hasBottomBarInactiveColor;
+        hasAnyOverride = true;
     }
 
     public static int darkenColor(int color, float factor) {
@@ -179,19 +177,11 @@ public class KiwigramThemeConfig {
     }
 
     public static boolean isAmoledDark() {
-        ensureLoaded();
-        return amoledDark;
+        return false;
     }
 
     public static void setAmoledDark(boolean enabled) {
-        ensureLoaded();
-        amoledDark = enabled;
-        SharedPreferences prefs = getPrefs();
-        if (prefs != null) {
-            prefs.edit().putBoolean(KEY_AMOLED_DARK, enabled).apply();
-        }
-        updateHasAny();
-        notifyThemeChanged();
+        // Removed: Kiwigram always uses Material 3 tonal dark surfaces
     }
 
     public static boolean isWallpaperColorsSupported() {
@@ -456,8 +446,7 @@ public class KiwigramThemeConfig {
     }
 
     public static int getMessagesBlurMode() {
-        ensureLoaded();
-        return messagesBlurMode;
+        return BLUR_MODE_NONE;
     }
 
     public static String getMessagesBlurModeName() {
@@ -714,18 +703,11 @@ public class KiwigramThemeConfig {
     }
 
     public static boolean isClassicSettingsLayout() {
-        ensureLoaded();
-        return classicSettingsLayout;
+        return false;
     }
 
     public static void setClassicSettingsLayout(boolean classic) {
-        ensureLoaded();
-        classicSettingsLayout = classic;
-        SharedPreferences prefs = getPrefs();
-        if (prefs != null) {
-            prefs.edit().putBoolean(KEY_CLASSIC_SETTINGS, classic).apply();
-        }
-        notifyThemeChanged();
+        // Removed: Kiwigram always uses Material 3 Expressive design
     }
 
     public static void resetAll() {
@@ -822,52 +804,20 @@ public class KiwigramThemeConfig {
             return 0x00000000;
         }
 
-        // AMOLED pure black background surfaces (does not touch accent colors)
-        if (amoledDark && isDark) {
-            if (key == Theme.key_windowBackgroundGray
-                    || key == Theme.key_dialogBackgroundGray
-                    || key == Theme.key_actionBarDefault
-                    || key == Theme.key_actionBarDefaultArchived
-                    || key == Theme.key_chat_messagePanelBackground) {
-                return 0xFF000000;
-            }
-            if (key == Theme.key_windowBackgroundWhite
-                    || key == Theme.key_dialogBackground) {
-                return 0xFF141414;
-            }
-            if (key == Theme.key_chats_pinnedOverlay) {
-                return 0xFF1C1C1C;
-            }
-            if (key == Theme.key_chat_inBubble && !hasInBubble) {
-                return 0xFF161616;
-            }
-            if (key == Theme.key_chat_inBubbleSelected && !hasInBubble) {
-                return 0xFF222222;
-            }
-            if (key == Theme.key_divider) {
-                return 0xFF1E1E1E;
-            }
-        }
-
-        // Dynamic Material You wallpaper surface (light mode when AMOLED isn't overriding dark)
-        if (useWallpaperColors && isWallpaperColorsSupported() && !isDark
-                && (key == Theme.key_windowBackgroundGray || key == Theme.key_dialogBackgroundGray)) {
-            return getSystemWallpaperSurface(false);
-        }
-
         // Active accent priority:
         // 1. Custom manually picked color
         // 2. Dynamic wallpaper color (Android 12+)
         // 3. Active Telegram theme accent (auto sync, guarded against near-black colors)
-        boolean applyAccent = false;
+        boolean applyAccent = true;
         int effAccent = accentColor;
         int effDark = accentDarkColor;
         int effLight = accentLightColor;
 
         if (hasAccent) {
-            applyAccent = true;
+            effAccent = accentColor;
+            effDark = isDark ? lightenColor(effAccent, 0.22f) : darkenColor(effAccent, 0.85f);
+            effLight = lightenColor(effAccent, 0.16f);
         } else if (useWallpaperColors && isWallpaperColorsSupported()) {
-            applyAccent = true;
             effAccent = getSystemWallpaperAccent();
             effDark = isDark ? lightenColor(effAccent, 0.22f) : darkenColor(effAccent, 0.85f);
             effLight = lightenColor(effAccent, 0.16f);
@@ -880,7 +830,6 @@ public class KiwigramThemeConfig {
                 if (isDark && hsv[2] < 0.35f) {
                     candidate = DEFAULT_ACCENT;
                 }
-                applyAccent = true;
                 effAccent = candidate;
                 effDark = isDark ? lightenColor(effAccent, 0.22f) : darkenColor(effAccent, 0.85f);
                 effLight = lightenColor(effAccent, 0.16f);
@@ -898,14 +847,109 @@ public class KiwigramThemeConfig {
             return bottomBarInactiveColor;
         }
 
-        // Google Messages Material 3 tonal surface container colors for nav bar & light canvas
-        if (key == Theme.key_glass_targetMainTabs || key == Theme.key_glass_targetMainTopPanel) {
-            int base = isDark ? 0xFF1A1C1E : 0xFFEFF3FA;
-            return androidx.core.graphics.ColorUtils.blendARGB(base, effAccent, isDark ? 0.09f : 0.06f);
-        }
-        if (!isDark && !useWallpaperColors
-                && (key == Theme.key_windowBackgroundGray || key == Theme.key_dialogBackgroundGray)) {
-            return androidx.core.graphics.ColorUtils.blendARGB(0xFFF0F4F9, effAccent, 0.04f);
+        // Google Material 3 / Material You / Material Expressive Tonal Surface Palette
+        if (isDark) {
+            if (key == Theme.key_windowBackgroundGray
+                    || key == Theme.key_dialogBackgroundGray
+                    || key == Theme.key_actionBarDefault
+                    || key == Theme.key_actionBarDefaultArchived) {
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFF111318, effAccent, 0.05f);
+            }
+            if (key == Theme.key_windowBackgroundWhite) {
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFF1B1E24, effAccent, 0.06f);
+            }
+            if (key == Theme.key_dialogBackground
+                    || key == Theme.key_actionBarDefaultSubmenuBackground
+                    || key == Theme.key_chat_messagePanelBackground
+                    || key == Theme.key_glass_targetMainTopPanel) {
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFF23272F, effAccent, 0.09f);
+            }
+            if (key == Theme.key_glass_targetMainTabs) {
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFF20242C, effAccent, 0.11f);
+            }
+            if (key == Theme.key_chats_pinnedOverlay) {
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFF242830, effAccent, 0.08f);
+            }
+            if (key == Theme.key_actionBarDefaultTitle || key == Theme.key_actionBarDefaultIcon) {
+                return 0xFFE6E8EE;
+            }
+            if (key == Theme.key_actionBarDefaultSubtitle) {
+                return 0xFF9EA4B0;
+            }
+            if (!hasInBubble && key == Theme.key_chat_inBubble) {
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFF252932, effAccent, 0.08f);
+            }
+            if (!hasInBubble && key == Theme.key_chat_inBubbleSelected) {
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFF2F343F, effAccent, 0.12f);
+            }
+            if (!hasOutBubble) {
+                if (key == Theme.key_chat_outBubble
+                        || key == Theme.key_chat_outBubbleGradient1
+                        || key == Theme.key_chat_outBubbleGradient2
+                        || key == Theme.key_chat_outBubbleGradient3) {
+                    return androidx.core.graphics.ColorUtils.blendARGB(0xFF1B1F26, effAccent, 0.44f);
+                }
+                if (key == Theme.key_chat_outBubbleGradientAnimated) {
+                    return 0;
+                }
+                if (key == Theme.key_chat_outBubbleSelected) {
+                    return androidx.core.graphics.ColorUtils.blendARGB(0xFF1B1F26, effAccent, 0.56f);
+                }
+            }
+            if (!hideDividers && key == Theme.key_divider) {
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFF2E333D, effAccent, 0.08f);
+            }
+        } else {
+            if (key == Theme.key_windowBackgroundGray
+                    || key == Theme.key_dialogBackgroundGray
+                    || key == Theme.key_actionBarDefault
+                    || key == Theme.key_actionBarDefaultArchived) {
+                if (useWallpaperColors && isWallpaperColorsSupported()) {
+                    return getSystemWallpaperSurface(false);
+                }
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFFF2F5FA, effAccent, 0.05f);
+            }
+            if (key == Theme.key_windowBackgroundWhite) {
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFFFFFFFF, effAccent, 0.015f);
+            }
+            if (key == Theme.key_dialogBackground
+                    || key == Theme.key_actionBarDefaultSubmenuBackground
+                    || key == Theme.key_chat_messagePanelBackground
+                    || key == Theme.key_glass_targetMainTopPanel) {
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFFEAEEF7, effAccent, 0.07f);
+            }
+            if (key == Theme.key_glass_targetMainTabs) {
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFFE9EFF8, effAccent, 0.09f);
+            }
+            if (key == Theme.key_actionBarDefaultTitle || key == Theme.key_actionBarDefaultIcon) {
+                return 0xFF1A1C1E;
+            }
+            if (key == Theme.key_actionBarDefaultSubtitle) {
+                return 0xFF5F6368;
+            }
+            if (key == Theme.key_actionBarDefaultSelector) {
+                return 0x16000000;
+            }
+            if (!hasInBubble && key == Theme.key_chat_inBubble) {
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFFEDF1F8, effAccent, 0.05f);
+            }
+            if (!hasInBubble && key == Theme.key_chat_inBubbleSelected) {
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFFE1E7F2, effAccent, 0.10f);
+            }
+            if (!hasOutBubble) {
+                if (key == Theme.key_chat_outBubble
+                        || key == Theme.key_chat_outBubbleGradient1
+                        || key == Theme.key_chat_outBubbleGradient2
+                        || key == Theme.key_chat_outBubbleGradient3) {
+                    return androidx.core.graphics.ColorUtils.blendARGB(0xFFFFFFFF, effAccent, 0.24f);
+                }
+                if (key == Theme.key_chat_outBubbleGradientAnimated) {
+                    return 0;
+                }
+                if (key == Theme.key_chat_outBubbleSelected) {
+                    return androidx.core.graphics.ColorUtils.blendARGB(0xFFFFFFFF, effAccent, 0.34f);
+                }
+            }
         }
 
         if (applyAccent) {

@@ -71,8 +71,10 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
 
         ScaleStateListAnimator.apply(this);
         if (!isSubButton) {
-            setOutlineProvider(ViewOutlineProviderImpl.BOUNDS_OVAL);
-            setTranslationZ(dpf2(0.5f));
+            // Material 3 Expressive Rounded-Square FAB (Google Messages style)
+            setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(0, dp(18)));
+            setClipToOutline(true);
+            setTranslationZ(dpf2(1.5f));
         }
 
         if (isSubButton) {
@@ -210,12 +212,12 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
             } else {
                 themedBackgroundColor = color;
                 themedBackgroundPressedColor = pressedColor;
-                setBackground(themedBackground = Theme.createSimpleSelectorRoundRectDrawable(dp(16), color, pressedColor));
+                setBackground(themedBackground = Theme.createSimpleSelectorRoundRectDrawable(dp(18), color, pressedColor));
             }
         }
     }
 
-    public static final int SIZE = 48;
+    public static final int SIZE = 56;
 
     public static FrameLayout.LayoutParams createSubButtonLayoutParams() {
         return LayoutHelper.createFrame(48, 48,
@@ -224,7 +226,7 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
     }
 
     public static FrameLayout.LayoutParams createDefaultLayoutParams() {
-        return LayoutHelper.createFrame(48, 48,
+        return LayoutHelper.createFrame(56, 56,
                 (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.BOTTOM,
                 20, 0, 20, 14);
     }

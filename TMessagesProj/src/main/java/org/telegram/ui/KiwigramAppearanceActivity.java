@@ -31,45 +31,34 @@ import org.telegram.ui.Components.UniversalRecyclerView;
 import java.util.ArrayList;
 
 /**
- * Kiwigram Appearance tab: dynamic wallpaper colors, auto theme accent,
- * custom accent color, message bubble & text colors, bubble tail toggle.
+ * Kiwigram Appearance hub (Material You / Material 3 Expressive):
+ * - Material You dynamic wallpaper & accent colors
+ * - "Настройки прозрачности"
+ * - "Цвет сообщений и текста сообщений"
+ * - "Другое"
  */
 public class KiwigramAppearanceActivity extends BaseFragment {
 
     private static final int ID_WALLPAPER_COLORS = 1;
     private static final int ID_AUTO_ACCENT = 2;
     private static final int ID_ACCENT = 3;
-    private static final int ID_OUT_BUBBLE = 4;
-    private static final int ID_IN_BUBBLE = 5;
-    private static final int ID_OUT_TEXT = 6;
-    private static final int ID_IN_TEXT = 7;
-    private static final int ID_HIDE_TAIL = 8;
-    private static final int ID_RESET_ALL = 9;
-    private static final int ID_AMOLED_DARK = 10;
-    private static final int ID_EXPORT_CONFIG = 11;
-    private static final int ID_IMPORT_CONFIG = 12;
-    private static final int ID_CLASSIC_SETTINGS = 13;
-    private static final int ID_BLUR_MODE = 14;
-    private static final int ID_TRANSPARENCY = 15;
-    private static final int ID_MSG_BLUR_MODE = 16;
-    private static final int ID_PROFILE_BLUR_MODE = 17;
-    private static final int ID_MSG_TRANSPARENCY = 18;
-    private static final int ID_CENTER_TITLE = 19;
-    private static final int ID_HIDE_DIVIDERS = 20;
+    private static final int ID_TAB_TRANSPARENCY = 4;
+    private static final int ID_TAB_MESSAGE_COLORS = 5;
+    private static final int ID_TAB_OTHER = 6;
 
     private static final int[] PRESET_COLORS = new int[]{
             0xFF4F8A24, // Kiwi Green
             0xFF1B5E20, // Forest
             0xFF00897B, // Teal
-            0xFF1976D2, // Ocean Blue
+            0xFF1976D2, // Google Blue
             0xFF7B1FA2, // Lavender Purple
             0xFFD81B60, // Berry Pink
             0xFFE65100, // Tangerine
-            0xFF1E2A22, // Dark Pine
-            0xFFE6F4D7, // Soft Kiwi Bubble
-            0xFFFFFFFF, // Clean White
-            0xFF1A1D21, // Charcoal Text
-            0xFF0D2612  // Deep Green Text
+            0xFF0B57D0, // Material 3 Primary
+            0xFF386A20, // Pixel Sage
+            0xFF6750A4, // Material 3 Violet
+            0xFF006A6A, // Deep Cyan
+            0xFF984061  // Rose
     };
 
     private UniversalRecyclerView listView;
@@ -100,10 +89,15 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         return fragmentView;
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        refreshUi();
+    }
+
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        items.add(UItem.asHeader("1. Тема и акцент"));
-        items.add(UItem.asCheck(ID_AMOLED_DARK, "AMOLED чёрная тема").setChecked(KiwigramThemeConfig.isAmoledDark()));
-        items.add(UItem.asCheck(ID_WALLPAPER_COLORS, "Цвета под обои").setChecked(KiwigramThemeConfig.isUseWallpaperColors()));
+        items.add(UItem.asHeader("Material You и акцент"));
+        items.add(UItem.asCheck(ID_WALLPAPER_COLORS, "Цвета под обои (Material You)").setChecked(KiwigramThemeConfig.isUseWallpaperColors()));
         items.add(UItem.asCheck(ID_AUTO_ACCENT, "Кнопки под цвет темы").setChecked(KiwigramThemeConfig.isAutoThemeAccent()));
         String accentSummary;
         if (KiwigramThemeConfig.hasCustomAccent()) {
@@ -116,69 +110,30 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             accentSummary = "Kiwi (" + KiwigramThemeConfig.toHex(KiwigramThemeConfig.DEFAULT_ACCENT) + ")";
         }
         items.add(UItem.asButton(ID_ACCENT, "Свой акцентный цвет", accentSummary));
-        items.add(UItem.asShadow("«Цвета под обои» берёт палитру с обоев телефона (Android 12+). Свой цвет всегда в приоритете."));
+        items.add(UItem.asShadow("Material You автоматически строит тональную палитру для всего приложения: панелей, плиток, кнопок, диалогов и пузырьков."));
 
-        items.add(UItem.asHeader("2. Блюр, Liquid Glass и прозрачность"));
-        items.add(UItem.asButton(ID_BLUR_MODE, "Панели и меню", KiwigramThemeConfig.getBlurModeName()));
-        items.add(UItem.asButton(ID_MSG_BLUR_MODE, "Сообщения (эффект стекла)", KiwigramThemeConfig.getMessagesBlurModeName()));
-        items.add(UItem.asButton(ID_PROFILE_BLUR_MODE, "Верхняя панель профиля", KiwigramThemeConfig.getProfileBlurModeName()));
-        items.add(UItem.asButton(ID_TRANSPARENCY, "Прозрачность панелей и плиток", KiwigramThemeConfig.getSurfaceTransparency() + "%"));
-        items.add(UItem.asShadow("Отдельная настройка Без блюра (Google), Блюр или Liquid Glass для панелей, сообщений и шапки профиля."));
-
-        items.add(UItem.asHeader("3. Сообщения и цвета"));
+        items.add(UItem.asHeader("Разделы оформления"));
         items.add(UItem.asButton(
-                ID_OUT_BUBBLE,
-                "Фон исходящих сообщений",
-                KiwigramThemeConfig.hasCustomOutBubble()
-                        ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getOutBubbleColor())
-                        : "По умолчанию"
+                ID_TAB_TRANSPARENCY,
+                "Настройки прозрачности",
+                KiwigramThemeConfig.getBlurModeName() + " • " + KiwigramThemeConfig.getSurfaceTransparency() + "%"
         ));
         items.add(UItem.asButton(
-                ID_IN_BUBBLE,
-                "Фон входящих сообщений",
-                KiwigramThemeConfig.hasCustomInBubble()
-                        ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getInBubbleColor())
-                        : "По умолчанию"
+                ID_TAB_MESSAGE_COLORS,
+                "Цвет сообщений и текста сообщений",
+                "Фон, текст пузырьков и конфиги .kiwi"
         ));
         items.add(UItem.asButton(
-                ID_OUT_TEXT,
-                "Текст исходящих сообщений",
-                KiwigramThemeConfig.hasCustomOutText()
-                        ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getOutTextColor())
-                        : "По умолчанию"
+                ID_TAB_OTHER,
+                "Другое",
+                "Заголовки, разделители, хвостики и сброс"
         ));
-        items.add(UItem.asButton(
-                ID_IN_TEXT,
-                "Текст входящих сообщений",
-                KiwigramThemeConfig.hasCustomInText()
-                        ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getInTextColor())
-                        : "По умолчанию"
-        ));
-        items.add(UItem.asShadow("Выберите любой оттенок ползунками RGB, готовым пресетом или HEX-кодом."));
-
-        items.add(UItem.asHeader("4. Интерфейс и оформление"));
-        items.add(UItem.asCheck(ID_CENTER_TITLE, "Центрировать заголовки").setChecked(KiwigramThemeConfig.isCenterTitle()));
-        items.add(UItem.asCheck(ID_HIDE_DIVIDERS, "Убрать разделители и промежутки").setChecked(KiwigramThemeConfig.isHideDividers()));
-        items.add(UItem.asCheck(ID_HIDE_TAIL, "Убрать хвостик у сообщений").setChecked(KiwigramThemeConfig.isHideMessageTail()));
-        items.add(UItem.asCheck(ID_CLASSIC_SETTINGS, "Старый вид настроек (без плиток)").setChecked(KiwigramThemeConfig.isClassicSettingsLayout()));
-        items.add(UItem.asShadow("При отключении разделителей пропадают и линии, и промежутки между пунктами настроек."));
-
-        items.add(UItem.asHeader("5. Конфиг цветов (.kiwi)"));
-        items.add(UItem.asButton(ID_EXPORT_CONFIG, "Поделиться конфигом", "Сохранить и отправить файл .kiwi"));
-        items.add(UItem.asButton(ID_IMPORT_CONFIG, "Загрузить конфиг", "Вставить текст .kiwi от друзей"));
-        items.add(UItem.asShadow("Можно сохранить свои цвета в файл .kiwi и поделиться с друзьями."));
-
-        items.add(UItem.asButton(ID_RESET_ALL, "Сбросить все цвета Kiwigram"));
-        items.add(UItem.asShadow("Kiwigram • Material You"));
+        items.add(UItem.asShadow("Kiwigram • Material 3 Expressive & Google Design"));
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {
         if (item == null) return;
         switch (item.id) {
-            case ID_AMOLED_DARK:
-                KiwigramThemeConfig.setAmoledDark(!KiwigramThemeConfig.isAmoledDark());
-                refreshUi();
-                break;
             case ID_WALLPAPER_COLORS:
                 if (!KiwigramThemeConfig.isWallpaperColorsSupported()) {
                     if (getParentActivity() != null) {
@@ -199,7 +154,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 break;
             case ID_ACCENT:
                 showColorPickerDialog(
-                        "Акцентный цвет",
+                        "Акцентный цвет Material You",
                         KiwigramThemeConfig.getAccentColor(),
                         color -> {
                             KiwigramThemeConfig.setAccentColor(color);
@@ -207,104 +162,14 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                         }
                 );
                 break;
-            case ID_OUT_BUBBLE:
-                showColorPickerDialog(
-                        "Фон исходящих сообщений",
-                        KiwigramThemeConfig.getOutBubbleColor(),
-                        color -> {
-                            KiwigramThemeConfig.setOutBubbleColor(color);
-                            refreshUi();
-                        }
-                );
+            case ID_TAB_TRANSPARENCY:
+                presentFragment(new KiwigramTransparencyActivity());
                 break;
-            case ID_IN_BUBBLE:
-                showColorPickerDialog(
-                        "Фон входящих сообщений",
-                        KiwigramThemeConfig.getInBubbleColor(),
-                        color -> {
-                            KiwigramThemeConfig.setInBubbleColor(color);
-                            refreshUi();
-                        }
-                );
+            case ID_TAB_MESSAGE_COLORS:
+                presentFragment(new KiwigramMessageColorsActivity());
                 break;
-            case ID_OUT_TEXT:
-                showColorPickerDialog(
-                        "Текст исходящих сообщений",
-                        KiwigramThemeConfig.getOutTextColor(),
-                        color -> {
-                            KiwigramThemeConfig.setOutTextColor(color);
-                            refreshUi();
-                        }
-                );
-                break;
-            case ID_IN_TEXT:
-                showColorPickerDialog(
-                        "Текст входящих сообщений",
-                        KiwigramThemeConfig.getInTextColor(),
-                        color -> {
-                            KiwigramThemeConfig.setInTextColor(color);
-                            refreshUi();
-                        }
-                );
-                break;
-            case ID_BLUR_MODE:
-                showBlurModeDialog("Панели и меню", which -> {
-                    KiwigramThemeConfig.setBlurMode(which);
-                    refreshUi();
-                });
-                break;
-            case ID_MSG_BLUR_MODE:
-                showBlurModeDialog("Сообщения (пузырьки)", which -> {
-                    KiwigramThemeConfig.setMessagesBlurMode(which);
-                    refreshUi();
-                });
-                break;
-            case ID_PROFILE_BLUR_MODE:
-                showBlurModeDialog("Верхняя панель профиля", which -> {
-                    KiwigramThemeConfig.setProfileBlurMode(which);
-                    refreshUi();
-                });
-                break;
-            case ID_TRANSPARENCY:
-                showTransparencyDialog("Прозрачность панелей и плиток", KiwigramThemeConfig.getSurfaceTransparency(), val -> {
-                    KiwigramThemeConfig.setSurfaceTransparency(val);
-                    refreshUi();
-                });
-                break;
-            case ID_MSG_TRANSPARENCY:
-                showTransparencyDialog("Прозрачность сообщений", KiwigramThemeConfig.getMessageTransparency(), val -> {
-                    KiwigramThemeConfig.setMessageTransparency(val);
-                    refreshUi();
-                });
-                break;
-            case ID_CENTER_TITLE:
-                KiwigramThemeConfig.setCenterTitle(!KiwigramThemeConfig.isCenterTitle());
-                refreshUi();
-                break;
-            case ID_HIDE_DIVIDERS:
-                KiwigramThemeConfig.setHideDividers(!KiwigramThemeConfig.isHideDividers());
-                refreshUi();
-                break;
-            case ID_HIDE_TAIL:
-                KiwigramThemeConfig.setHideMessageTail(!KiwigramThemeConfig.isHideMessageTail());
-                refreshUi();
-                break;
-            case ID_CLASSIC_SETTINGS:
-                KiwigramThemeConfig.setClassicSettingsLayout(!KiwigramThemeConfig.isClassicSettingsLayout());
-                refreshUi();
-                break;
-            case ID_EXPORT_CONFIG:
-                exportConfig();
-                break;
-            case ID_IMPORT_CONFIG:
-                showImportConfigDialog();
-                break;
-            case ID_RESET_ALL:
-                KiwigramThemeConfig.resetAll();
-                refreshUi();
-                if (getParentActivity() != null) {
-                    Toast.makeText(getParentActivity(), "Цвета Kiwigram сброшены", Toast.LENGTH_SHORT).show();
-                }
+            case ID_TAB_OTHER:
+                presentFragment(new KiwigramAppearanceOtherActivity());
                 break;
         }
     }
@@ -322,65 +187,6 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         if (actionBar != null) {
             actionBar.updateColors();
         }
-    }
-
-    private void exportConfig() {
-        Context context = getParentActivity();
-        if (context == null) return;
-        String script = KiwigramThemeConfig.exportAsKiwiScript();
-        try {
-            java.io.File outFile = new java.io.File(context.getCacheDir(), "kiwigram_config.kiwi");
-            java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile);
-            fos.write(script.getBytes("UTF-8"));
-            fos.close();
-
-            android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
-                    context,
-                    context.getPackageName() + ".provider",
-                    outFile
-            );
-            android.content.Intent share = new android.content.Intent(android.content.Intent.ACTION_SEND);
-            share.setType("text/plain");
-            share.putExtra(android.content.Intent.EXTRA_STREAM, uri);
-            share.putExtra(android.content.Intent.EXTRA_TEXT, script);
-            share.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            context.startActivity(android.content.Intent.createChooser(share, "Сохранить / отправить конфиг .kiwi"));
-        } catch (Exception e) {
-            android.content.Intent share = new android.content.Intent(android.content.Intent.ACTION_SEND);
-            share.setType("text/plain");
-            share.putExtra(android.content.Intent.EXTRA_TEXT, script);
-            context.startActivity(android.content.Intent.createChooser(share, "Отправить конфиг .kiwi"));
-        }
-    }
-
-    private void showImportConfigDialog() {
-        Context context = getParentActivity();
-        if (context == null) return;
-        LinearLayout root = new LinearLayout(context);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18), dp(10), dp(18), dp(6));
-
-        EditText editor = new EditText(context);
-        editor.setHint("Вставьте сюда текст конфига .kiwi...");
-        editor.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-        editor.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-        editor.setHintTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText));
-        editor.setMinLines(6);
-        editor.setMaxLines(12);
-        root.addView(editor, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-        AlertDialog.Builder b = new AlertDialog.Builder(context);
-        b.setTitle("Загрузить конфиг (.kiwi)");
-        b.setView(root);
-        b.setPositiveButton("Применить", (d, w) -> {
-            String src = editor.getText().toString();
-            org.telegram.messenger.KiwigramPluginEngine.KiwiPlugin p =
-                    org.telegram.messenger.KiwigramPluginEngine.parseMetadata(src);
-            org.telegram.messenger.KiwigramPluginEngine.applyPlugin(context, p);
-            refreshUi();
-        });
-        b.setNegativeButton("Отмена", null);
-        showDialog(b.create());
     }
 
     private interface ColorCallback {
@@ -523,77 +329,5 @@ public class KiwigramAppearanceActivity extends BaseFragment {
 
         parent.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 2));
         return sb;
-    }
-
-    private interface IntCallback {
-        void onSelected(int value);
-    }
-
-    private void showBlurModeDialog(String title, IntCallback callback) {
-        Context context = getParentActivity();
-        if (context == null) return;
-        String[] options = new String[]{
-                "Без блюра (Google)",
-                "Блюр",
-                "Liquid Glass"
-        };
-        AlertDialog.Builder b = new AlertDialog.Builder(context);
-        b.setTitle(title);
-        b.setItems(options, (dialog, which) -> {
-            callback.onSelected(which);
-            Toast.makeText(context, title + ": " + options[which], Toast.LENGTH_SHORT).show();
-        });
-        b.setNegativeButton("Отмена", null);
-        showDialog(b.create());
-    }
-
-    private void showTransparencyDialog(String title, int initialValue, IntCallback callback) {
-        Context context = getParentActivity();
-        if (context == null) return;
-
-        LinearLayout root = new LinearLayout(context);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(14), dp(20), dp(8));
-
-        final int[] value = new int[]{initialValue};
-
-        TextView label = new TextView(context);
-        label.setText("Прозрачность: " + value[0] + "%");
-        label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-        label.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-        label.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.addView(label, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
-
-        SeekBar seekBar = new SeekBar(context);
-        seekBar.setMax(85);
-        seekBar.setProgress(value[0]);
-        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
-                value[0] = progress;
-                label.setText("Прозрачность: " + progress + "%");
-            }
-            @Override public void onStartTrackingTouch(SeekBar sb) {}
-            @Override public void onStopTrackingTouch(SeekBar sb) {}
-        });
-        root.addView(seekBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
-
-        TextView hint = new TextView(context);
-        hint.setText("0% — полностью непрозрачно\n85% — максимальная прозрачность");
-        hint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
-        hint.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
-        hint.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.addView(hint, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-        AlertDialog.Builder b = new AlertDialog.Builder(context);
-        b.setTitle(title);
-        b.setView(root);
-        b.setPositiveButton("Применить", (d, w) -> {
-            callback.onSelected(value[0]);
-            Toast.makeText(context, "Прозрачность: " + value[0] + "%", Toast.LENGTH_SHORT).show();
-        });
-        b.setNeutralButton("0%", (d, w) -> callback.onSelected(0));
-        b.setNegativeButton("Отмена", null);
-        showDialog(b.create());
     }
 }

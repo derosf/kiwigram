@@ -93,7 +93,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         textView.setGravity(Gravity.CENTER);
 
         defaultTextPaint = new TextPaint(textView.getPaint());
-        addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 28.33f, 0, 0));
+        addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 31.5f, 0, 0));
 
         counter = new AnimatedTextView.AnimatedTextDrawable();
         counter.setTypeface(AndroidUtilities.bold());
@@ -153,13 +153,18 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         final float selectedFactor = hasGestureSelectedOverride ? gestureSelectedOverride : isSelectedAnimator.getFloatValue();
         if (selectedFactor > 0 && !skipDrawSelector) {
             final float alpha = AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(selectedFactor);
-
-            paintCounterBackground.setColor(Theme.multAlpha(colorSelected, 0.09f * alpha));
-            tmpRectF.set(0, 0, viewWidth, getHeight());
-            final float r = Math.min(tmpRectF.width(), tmpRectF.height()) / 2f;
-            final float s = lerp(0.6f, 1, selectedFactor) * MathUtils.clamp(attachScale, 0, 1);
+            final boolean isDark = Theme.isCurrentThemeDark();
+            // Google Chat Material 3 active icon pill indicator (58dp x 30dp behind icon only)
+            paintCounterBackground.setColor(Theme.multAlpha(colorSelected, (isDark ? 0.28f : 0.19f) * alpha));
+            final float pillW = Math.min(viewWidth - dp(4), dp(58));
+            final float pillH = dp(30);
+            final float pillLeft = (viewWidth - pillW) / 2f;
+            final float pillTop = dp(1);
+            tmpRectF.set(pillLeft, pillTop, pillLeft + pillW, pillTop + pillH);
+            final float r = pillH / 2f;
+            final float sx = lerp(0.45f, 1f, selectedFactor) * MathUtils.clamp(attachScale, 0, 1);
             canvas.save();
-            canvas.scale(s, s, tmpRectF.centerX(), tmpRectF.centerY());
+            canvas.scale(sx, 1f, tmpRectF.centerX(), tmpRectF.centerY());
             canvas.drawRoundRect(tmpRectF, r, r, paintCounterBackground);
             canvas.restore();
         }
@@ -205,7 +210,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
                 premiumStarDrawable.setBounds(x, y, x + dp(14), y + dp(14));
                 premiumStarDrawable.draw(canvas);
             } else {
-                paintCounterBackground.setColor(ColorUtils.blendARGB(Theme.getColor(Theme.key_telegram_color), Theme.getColor(Theme.key_fill_RedNormal), isHasCounterErrorAnimator.getFloatValue()));
+                paintCounterBackground.setColor(ColorUtils.blendARGB(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), Theme.getColor(Theme.key_fill_RedNormal), isHasCounterErrorAnimator.getFloatValue()));
                 canvas.drawRoundRect(tmpRectF, rInner, rInner, paintCounterBackground);
                 counter.setBounds(tmpRectF);
                 counter.draw(canvas);
@@ -332,6 +337,19 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         }
 
         if (tabAnimation == null) {
+            return;
+        }
+
+        // Google Chat Material Symbols Rounded icons for main bottom navigation tabs
+        int gchatRes = getGoogleChatTabIcon(tabAnimation, isSelected);
+        if (gchatRes != 0) {
+            imageView.clearAnimationDrawable();
+            imageView.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+            int pad = dp(10);
+            imageView.setPadding(pad, pad, pad, pad);
+            imageView.setImageResource(gchatRes);
+            applyColors();
+            lastIsSelected = isSelected;
             return;
         }
 
@@ -686,6 +704,21 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             this.endFrameEnd = -1;
             this.iconStatic = -1;
         }
+    }
+
+    private static int getGoogleChatTabIcon(TabAnimation anim, boolean selected) {
+        if (anim == TabAnimation.CHATS) {
+            return selected ? R.drawable.gchat_tab_chat_filled : R.drawable.gchat_tab_chat_outline;
+        } else if (anim == TabAnimation.CONTACTS) {
+            return selected ? R.drawable.gchat_tab_contacts_filled : R.drawable.gchat_tab_contacts_outline;
+        } else if (anim == TabAnimation.CALLS) {
+            return selected ? R.drawable.gchat_tab_calls_filled : R.drawable.gchat_tab_calls_outline;
+        } else if (anim == TabAnimation.SETTINGS) {
+            return selected ? R.drawable.gchat_tab_settings_filled : R.drawable.gchat_tab_settings_outline;
+        } else if (anim == TabAnimation.NEWS) {
+            return selected ? R.drawable.gchat_tab_news_filled : R.drawable.gchat_tab_news_outline;
+        }
+        return 0;
     }
 
     public void setTabAnimation(TabAnimation animation) {

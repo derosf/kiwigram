@@ -557,7 +557,10 @@ public class KiwigramThemeConfig {
                     || key == Theme.key_chat_attachActiveTab
                     || key == Theme.key_dialogTextBlue2
                     || key == Theme.key_dialogTextBlue4
-                    || key == Theme.key_chats_nameArchived) {
+                    || key == Theme.key_chats_nameArchived
+                    || key == Theme.key_glass_tabSelected
+                    || key == Theme.key_glass_tabSelectedText
+                    || key == Theme.key_telegram_color) {
                 return effAccent;
             }
             if (key == Theme.key_featuredStickers_addButton2

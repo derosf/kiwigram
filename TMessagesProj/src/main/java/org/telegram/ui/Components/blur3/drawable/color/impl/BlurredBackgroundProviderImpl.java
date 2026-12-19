@@ -18,13 +18,32 @@ import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProviderBuilder;
 
 public class BlurredBackgroundProviderImpl {
+    private static float kiwigramSurfaceAlpha(float blurDefault, float liquidDefault) {
+        int transparency = org.telegram.ui.ActionBar.KiwigramThemeConfig.getSurfaceTransparency();
+        if (transparency > 0) {
+            return MathUtils.clamp((100 - transparency) / 100f, 0.15f, 1f);
+        }
+        int mode = org.telegram.ui.ActionBar.KiwigramThemeConfig.getBlurMode();
+        if (mode == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_NONE) {
+            return 1f;
+        }
+        if (mode == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS) {
+            return liquidDefault;
+        }
+        return blurDefault;
+    }
+
     public static BlurredBackgroundProvider mainTabs(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> {
-                final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
+                final float alpha = kiwigramSurfaceAlpha(0.76f, 0.85f);
                 final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTabs, r);
-                return solveSrcColor(colorBg, colorTarget, alpha);
+                int solved = solveSrcColor(colorBg, colorTarget, alpha);
+                if (org.telegram.ui.ActionBar.KiwigramThemeConfig.getBlurMode() == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_NONE) {
+                    return Theme.multAlpha(colorTarget, alpha);
+                }
+                return solved;
             })
             .setStrokeColorTop(0x11000000, 0x06FFFFFF)
             .setStrokeColorBottom(0x20000000, 0x11FFFFFF)
@@ -37,9 +56,12 @@ public class BlurredBackgroundProviderImpl {
     public static BlurredBackgroundProvider topPanel(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> {
-                final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
+                final float alpha = kiwigramSurfaceAlpha(0.76f, 0.85f);
                 final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTopPanel, r);
+                if (org.telegram.ui.ActionBar.KiwigramThemeConfig.getBlurMode() == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_NONE) {
+                    return Theme.multAlpha(colorTarget, alpha);
+                }
                 return solveSrcColor(colorBg, colorTarget, alpha);
             })
             .setStrokeColorTop(0x11000000, 0x06FFFFFF)
@@ -54,9 +76,12 @@ public class BlurredBackgroundProviderImpl {
     public static BlurredBackgroundProvider topPanelTabs(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> {
-                final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
+                final float alpha = kiwigramSurfaceAlpha(0.76f, 0.85f);
                 final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTopPanel, r);
+                if (org.telegram.ui.ActionBar.KiwigramThemeConfig.getBlurMode() == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_NONE) {
+                    return Theme.multAlpha(colorTarget, alpha);
+                }
                 return solveSrcColor(colorBg, colorTarget, alpha);
             })
             .setStrokeColorTop(0x11000000, 0x06FFFFFF)
@@ -70,7 +95,7 @@ public class BlurredBackgroundProviderImpl {
     public static BlurredBackgroundProvider tabsPanelNoShadow(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) ->
-                Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite, r), 0.88f))
+                Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite, r), kiwigramSurfaceAlpha(0.88f, 0.88f)))
             .setStrokeColorTop(0, 0)
             .setStrokeColorBottom(0, 0)
             .setShadowColor(0, 0)
@@ -80,7 +105,7 @@ public class BlurredBackgroundProviderImpl {
     public static BlurredBackgroundProvider emojiViewButton(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
                 .setBackgroundColor((r, isDark) -> {
-                    final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
+                    final float alpha = kiwigramSurfaceAlpha(0.76f, 0.85f);
                     final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                     return Theme.multAlpha(colorBg, alpha);
                 })

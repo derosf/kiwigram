@@ -30,6 +30,7 @@ public class KiwigramSettingsActivity extends BaseFragment {
     private static final int ID_PLUGINS = 3;
     private static final int ID_CREATOR = 4;
     private static final int ID_CHANNEL = 5;
+    private static final int ID_AUTO_REPLY = 6;
 
     private UniversalRecyclerView listView;
 
@@ -59,6 +60,14 @@ public class KiwigramSettingsActivity extends BaseFragment {
         return fragmentView;
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (listView != null && listView.adapter != null) {
+            listView.adapter.update(true);
+        }
+    }
+
     private String getCurrentIconName() {
         if (LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.AQUA)) {
             return "Синий неон";
@@ -76,8 +85,12 @@ public class KiwigramSettingsActivity extends BaseFragment {
         items.add(UItem.asShadow("Настройте цвета интерфейса, пузырьки сообщений и иконку на рабочем столе."));
 
         items.add(UItem.asHeader("Расширения"));
+        String autoReplyStatus = org.telegram.messenger.KiwigramAutoReply.isEnabled()
+                ? "Включён • " + org.telegram.messenger.KiwigramAutoReply.getTargetModeName()
+                : "Выключен";
+        items.add(UItem.asButton(ID_AUTO_REPLY, "Автоответчик", autoReplyStatus));
         items.add(UItem.asButton(ID_PLUGINS, "Плагины (.kiwi)", "Язык плагинов KiwiScript"));
-        items.add(UItem.asShadow("Лента каналов доступна в меню (⋮) на главном экране."));
+        items.add(UItem.asShadow("Автоответчик отвечает в личных чатах по заданным правилам. Лента каналов доступна в меню (⋮) на главном экране."));
 
         items.add(UItem.asHeader("О Kiwigram"));
         items.add(UItem.asButton(ID_CREATOR, "Создатель", "@derosf"));
@@ -93,6 +106,9 @@ public class KiwigramSettingsActivity extends BaseFragment {
                 break;
             case ID_APP_ICON:
                 showIconPickerDialog();
+                break;
+            case ID_AUTO_REPLY:
+                presentFragment(new KiwigramAutoReplyActivity());
                 break;
             case ID_PLUGINS:
                 presentFragment(new KiwigramPluginsActivity());

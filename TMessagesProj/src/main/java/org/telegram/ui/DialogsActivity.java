@@ -4026,7 +4026,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
                 @Override
                 public void onDraw(@NonNull Canvas c, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
-                    tilePaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider()));
+                    int baseTileColor = Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider());
+                    tilePaint.setColor(ColorUtils.setAlphaComponent(baseTileColor, org.telegram.ui.ActionBar.KiwigramThemeConfig.getSurfaceAlpha()));
                     final float marginX = dp(10);
                     final float marginY = dp(2.5f);
                     final float radius = dp(20);

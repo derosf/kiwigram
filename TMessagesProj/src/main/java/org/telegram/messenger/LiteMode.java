@@ -205,8 +205,11 @@ public class LiteMode {
     }
 
     public static boolean isEnabled(int flag) {
-        if (flag == FLAG_CHAT_BLUR || flag == FLAG_LIQUID_GLASS) {
-            return false; // Kiwigram: flat Material You without glass/blur
+        if (flag == FLAG_CHAT_BLUR) {
+            return org.telegram.ui.ActionBar.KiwigramThemeConfig.getBlurMode() >= org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_BLUR;
+        }
+        if (flag == FLAG_LIQUID_GLASS) {
+            return org.telegram.ui.ActionBar.KiwigramThemeConfig.getBlurMode() == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS;
         }
         if (flag == FLAG_CHAT_FORUM_TWOCOLUMN && AndroidUtilities.isTablet()) {
             // always enabled for tablets

@@ -27,6 +27,12 @@ public class KiwigramThemeConfig {
     private static final String KEY_WALLPAPER_COLORS = "use_wallpaper_colors";
     private static final String KEY_AMOLED_DARK = "amoled_dark_mode";
     private static final String KEY_CLASSIC_SETTINGS = "classic_settings_layout";
+    private static final String KEY_BLUR_MODE = "blur_mode";
+    private static final String KEY_TRANSPARENCY = "surface_transparency";
+
+    public static final int BLUR_MODE_NONE = 0;
+    public static final int BLUR_MODE_BLUR = 1;
+    public static final int BLUR_MODE_LIQUID_GLASS = 2;
 
     public static final int DEFAULT_ACCENT = 0xFF4F8A24;
 
@@ -37,6 +43,8 @@ public class KiwigramThemeConfig {
     private static boolean useWallpaperColors = false;
     private static boolean amoledDark = true;
     private static boolean classicSettingsLayout = false;
+    private static int blurMode = BLUR_MODE_NONE;
+    private static int surfaceTransparency = 0; // 0..85 percent
 
     private static boolean hasAccent;
     private static int accentColor = DEFAULT_ACCENT;
@@ -93,6 +101,8 @@ public class KiwigramThemeConfig {
         useWallpaperColors = prefs.getBoolean(KEY_WALLPAPER_COLORS, false);
         amoledDark = prefs.getBoolean(KEY_AMOLED_DARK, true);
         classicSettingsLayout = prefs.getBoolean(KEY_CLASSIC_SETTINGS, false);
+        blurMode = prefs.getInt(KEY_BLUR_MODE, BLUR_MODE_NONE);
+        surfaceTransparency = prefs.getInt(KEY_TRANSPARENCY, 0);
 
         updateHasAny();
     }
@@ -368,6 +378,53 @@ public class KiwigramThemeConfig {
         notifyThemeChanged();
     }
 
+    public static int getBlurMode() {
+        ensureLoaded();
+        return blurMode;
+    }
+
+    public static String getBlurModeName() {
+        switch (getBlurMode()) {
+            case BLUR_MODE_BLUR:
+                return "Блюр";
+            case BLUR_MODE_LIQUID_GLASS:
+                return "Liquid Glass";
+            case BLUR_MODE_NONE:
+            default:
+                return "Без блюра (Google)";
+        }
+    }
+
+    public static void setBlurMode(int mode) {
+        ensureLoaded();
+        blurMode = Math.max(BLUR_MODE_NONE, Math.min(BLUR_MODE_LIQUID_GLASS, mode));
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putInt(KEY_BLUR_MODE, blurMode).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static int getSurfaceTransparency() {
+        ensureLoaded();
+        return surfaceTransparency;
+    }
+
+    public static int getSurfaceAlpha() {
+        int t = Math.max(0, Math.min(85, getSurfaceTransparency()));
+        return Math.round(255f * (100 - t) / 100f);
+    }
+
+    public static void setSurfaceTransparency(int percent) {
+        ensureLoaded();
+        surfaceTransparency = Math.max(0, Math.min(85, percent));
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putInt(KEY_TRANSPARENCY, surfaceTransparency).apply();
+        }
+        notifyThemeChanged();
+    }
+
     public static boolean isClassicSettingsLayout() {
         ensureLoaded();
         return classicSettingsLayout;
@@ -396,6 +453,8 @@ public class KiwigramThemeConfig {
         useWallpaperColors = false;
         amoledDark = true;
         classicSettingsLayout = false;
+        blurMode = BLUR_MODE_NONE;
+        surfaceTransparency = 0;
         hasAnyOverride = true;
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {
@@ -527,6 +586,16 @@ public class KiwigramThemeConfig {
             }
         }
 
+        // Google Messages Material 3 tonal surface container colors for nav bar & light canvas
+        if (key == Theme.key_glass_targetMainTabs || key == Theme.key_glass_targetMainTopPanel) {
+            int base = isDark ? 0xFF1A1C1E : 0xFFEFF3FA;
+            return androidx.core.graphics.ColorUtils.blendARGB(base, effAccent, isDark ? 0.09f : 0.06f);
+        }
+        if (!isDark && !useWallpaperColors
+                && (key == Theme.key_windowBackgroundGray || key == Theme.key_dialogBackgroundGray)) {
+            return androidx.core.graphics.ColorUtils.blendARGB(0xFFF0F4F9, effAccent, 0.04f);
+        }
+
         if (applyAccent) {
             if (key == Theme.key_chats_actionBackground
                     || key == Theme.key_featuredStickers_addButton
@@ -560,8 +629,31 @@ public class KiwigramThemeConfig {
                     || key == Theme.key_chats_nameArchived
                     || key == Theme.key_glass_tabSelected
                     || key == Theme.key_glass_tabSelectedText
-                    || key == Theme.key_telegram_color) {
+                    || key == Theme.key_telegram_color
+                    || key == Theme.key_chat_messagePanelSend
+                    || key == Theme.key_chat_inlineResultIcon
+                    || key == Theme.key_chat_botSwitchToInlineText
+                    || key == Theme.key_botKeyboard_button_primary
+                    || key == Theme.key_chat_msgIvButtonPrimaryIn
+                    || key == Theme.key_chat_msgIvButtonPrimaryInPressed
+                    || key == Theme.key_chat_msgIvButtonPrimaryOut
+                    || key == Theme.key_chat_msgIvButtonPrimaryOutPressed
+                    || key == Theme.key_chat_inReplyLine
+                    || key == Theme.key_chat_outReplyLine
+                    || key == Theme.key_chat_outReplyLine2) {
                 return effAccent;
+            }
+            if (key == Theme.key_chat_botKeyboardButtonBackground) {
+                return androidx.core.graphics.ColorUtils.setAlphaComponent(effAccent, isDark ? 90 : 56);
+            }
+            if (key == Theme.key_chat_botKeyboardButtonBackgroundPressed) {
+                return androidx.core.graphics.ColorUtils.setAlphaComponent(effAccent, isDark ? 150 : 105);
+            }
+            if (key == Theme.key_chat_botKeyboardButtonText) {
+                return isDark ? 0xFFFFFFFF : effDark;
+            }
+            if (key == Theme.key_chat_messageLinkIn || key == Theme.key_chat_messageLinkOut) {
+                return effDark;
             }
             if (key == Theme.key_featuredStickers_addButton2
                     || key == Theme.key_featuredStickers_unread

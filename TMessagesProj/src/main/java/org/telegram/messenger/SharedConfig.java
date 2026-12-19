@@ -1734,7 +1734,7 @@ public class SharedConfig {
     }
 
     public static boolean chatBlurEnabled() {
-        return false; // Kiwigram: flat Material You without blur
+        return canBlurChat() && org.telegram.ui.ActionBar.KiwigramThemeConfig.getBlurMode() >= org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_BLUR;
     }
 
     public static class BackgroundActivityPrefs {

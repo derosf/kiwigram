@@ -110,9 +110,13 @@ class BotButton {
                     paint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_botKeyboard_button_success, resourcesProvider), 0.7f));
                     break;
                 case PRIMARY:
-                    paint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_botKeyboard_button_primary, resourcesProvider), 0.7f));
+                    paint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), 0.85f));
                     break;
             }
+            canvas.drawPath(path, paint);
+        } else {
+            // Kiwigram: tint inline bot buttons with the active Material You accent color
+            paint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), 0.72f));
             canvas.drawPath(path, paint);
         }
         final boolean hasGradientService = resourcesProvider != null ? resourcesProvider.hasGradientService() : Theme.hasGradientService();

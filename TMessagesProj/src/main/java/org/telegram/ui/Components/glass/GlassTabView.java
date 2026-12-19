@@ -154,12 +154,12 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         if (selectedFactor > 0 && !skipDrawSelector) {
             final float alpha = AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(selectedFactor);
             final boolean isDark = Theme.isCurrentThemeDark();
-            // Google Chat Material 3 active icon pill indicator (58dp x 30dp behind icon only)
-            paintCounterBackground.setColor(Theme.multAlpha(colorSelected, (isDark ? 0.28f : 0.19f) * alpha));
-            final float pillW = Math.min(viewWidth - dp(4), dp(58));
+            // Google Messages / Material 3 active pill indicator (64dp x 30dp behind icon)
+            paintCounterBackground.setColor(Theme.multAlpha(colorSelected, (isDark ? 0.28f : 0.20f) * alpha));
+            final float pillW = Math.min(viewWidth - dp(4), dp(64));
             final float pillH = dp(30);
             final float pillLeft = (viewWidth - pillW) / 2f;
-            final float pillTop = dp(1);
+            final float pillTop = dp(0);
             tmpRectF.set(pillLeft, pillTop, pillLeft + pillW, pillTop + pillH);
             final float r = pillH / 2f;
             final float sx = lerp(0.45f, 1f, selectedFactor) * MathUtils.clamp(attachScale, 0, 1);
@@ -340,13 +340,12 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             return;
         }
 
-        // Google Chat Material Symbols Rounded icons for main bottom navigation tabs
+        // Google Messages / Chat Material Symbols Rounded icons (full crisp 24dp, zero inner padding)
         int gchatRes = getGoogleChatTabIcon(tabAnimation, isSelected);
         if (gchatRes != 0) {
             imageView.clearAnimationDrawable();
-            imageView.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
-            int pad = dp(10);
-            imageView.setPadding(pad, pad, pad, pad);
+            imageView.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            imageView.setPadding(0, 0, 0, 0);
             imageView.setImageResource(gchatRes);
             applyColors();
             lastIsSelected = isSelected;
@@ -451,6 +450,18 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
      * not when the view is attached again). Only the state shown decides the frame, never what the view showed before.
      */
     private void showIconStateNow(boolean selected) {
+        int gchatRes = getGoogleChatTabIcon(tabAnimation, selected);
+        if (gchatRes != 0) {
+            imageView.clearAnimationDrawable();
+            imageView.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            imageView.setPadding(0, 0, 0, 0);
+            imageView.setImageResource(gchatRes);
+            lastIsSelected = selected;
+            iconAtRest = true;
+            restingSelected = selected;
+            applyColors();
+            return;
+        }
         final RLottieDrawable shown = imageView.getAnimatedDrawable();
         if (iconAtRest && restingSelected == selected && shown != null && !shown.isRunning()) {
             imageView.stopAnimation();
@@ -492,7 +503,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         tab.tabAnimation = tabAnimation;
         tab.textView.setText(LocaleController.getString(stringRes));
         tab.checkPlayAnimation(false);
-        tab.imageView.setLayoutParams(LayoutHelper.createFrame(24, 24, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 4, 0, 0));
+        tab.imageView.setLayoutParams(LayoutHelper.createFrame(24, 24, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 3, 0, 0));
         tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
         tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
         tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
@@ -535,7 +546,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         tab.textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         tab.textView.setPadding(dp(8), 0, dp(8), 0);
         tab.checkPlayAnimation(false);
-        tab.imageView.setLayoutParams(LayoutHelper.createFrame(24, 24, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 4, 0, 0));
+        tab.imageView.setLayoutParams(LayoutHelper.createFrame(24, 24, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 3, 0, 0));
         tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
         tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
         tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);

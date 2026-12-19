@@ -3741,7 +3741,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     private void drawSectionsBackgroundsInternal(Canvas canvas) {
-        if (sectionRadius > 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout() && !isAnimating()) {
+        if (sectionRadius > 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()
+                && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideDividers() && !isAnimating()) {
             final float outerR = Math.min(sectionRadius, dp(26));
             final float innerR = dp(6);
             final float halfGap = dp(1.35f);

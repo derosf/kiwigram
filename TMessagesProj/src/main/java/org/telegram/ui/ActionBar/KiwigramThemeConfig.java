@@ -39,6 +39,9 @@ public class KiwigramThemeConfig {
     private static final String KEY_BOTTOM_BAR_SHOW_CONTACTS = "bottom_bar_show_contacts";
     private static final String KEY_BOTTOM_BAR_SHOW_CALLS_SETTINGS = "bottom_bar_show_calls_settings";
     private static final String KEY_BOTTOM_BAR_SHOW_PROFILE = "bottom_bar_show_profile";
+    private static final String KEY_BOTTOM_BAR_BG_COLOR = "bottom_bar_bg_color";
+    private static final String KEY_BOTTOM_BAR_ACTIVE_COLOR = "bottom_bar_active_color";
+    private static final String KEY_BOTTOM_BAR_INACTIVE_COLOR = "bottom_bar_inactive_color";
 
     public static final int BLUR_MODE_NONE = 0;
     public static final int BLUR_MODE_BLUR = 1;
@@ -65,6 +68,12 @@ public class KiwigramThemeConfig {
     private static boolean bottomBarShowContacts = true;
     private static boolean bottomBarShowCallsSettings = true;
     private static boolean bottomBarShowProfile = true;
+    private static boolean hasBottomBarBgColor = false;
+    private static int bottomBarBgColor = 0xFFEFF3FA;
+    private static boolean hasBottomBarActiveColor = false;
+    private static int bottomBarActiveColor = DEFAULT_ACCENT;
+    private static boolean hasBottomBarInactiveColor = false;
+    private static int bottomBarInactiveColor = 0xFF707579;
 
     private static boolean hasAccent;
     private static int accentColor = DEFAULT_ACCENT;
@@ -133,6 +142,12 @@ public class KiwigramThemeConfig {
         bottomBarShowContacts = prefs.getBoolean(KEY_BOTTOM_BAR_SHOW_CONTACTS, true);
         bottomBarShowCallsSettings = prefs.getBoolean(KEY_BOTTOM_BAR_SHOW_CALLS_SETTINGS, true);
         bottomBarShowProfile = prefs.getBoolean(KEY_BOTTOM_BAR_SHOW_PROFILE, true);
+        hasBottomBarBgColor = prefs.contains(KEY_BOTTOM_BAR_BG_COLOR);
+        bottomBarBgColor = prefs.getInt(KEY_BOTTOM_BAR_BG_COLOR, 0xFFEFF3FA);
+        hasBottomBarActiveColor = prefs.contains(KEY_BOTTOM_BAR_ACTIVE_COLOR);
+        bottomBarActiveColor = prefs.getInt(KEY_BOTTOM_BAR_ACTIVE_COLOR, DEFAULT_ACCENT);
+        hasBottomBarInactiveColor = prefs.contains(KEY_BOTTOM_BAR_INACTIVE_COLOR);
+        bottomBarInactiveColor = prefs.getInt(KEY_BOTTOM_BAR_INACTIVE_COLOR, 0xFF707579);
 
         updateHasAny();
     }
@@ -144,7 +159,8 @@ public class KiwigramThemeConfig {
 
     private static void updateHasAny() {
         hasAnyOverride = hasAccent || hasOutBubble || hasInBubble || hasOutText || hasInText
-                || autoThemeAccent || useWallpaperColors || amoledDark || hideDividers;
+                || autoThemeAccent || useWallpaperColors || amoledDark || hideDividers
+                || hasBottomBarBgColor || hasBottomBarActiveColor || hasBottomBarInactiveColor;
     }
 
     public static int darkenColor(int color, float factor) {
@@ -483,17 +499,6 @@ public class KiwigramThemeConfig {
     }
 
     public static float getMessageBubbleAlpha() {
-        int t = Math.max(0, Math.min(85, getMessageTransparency()));
-        if (t > 0) {
-            return Math.max(0.18f, (100 - t) / 100f);
-        }
-        int mode = getMessagesBlurMode();
-        if (mode == BLUR_MODE_LIQUID_GLASS) {
-            return 0.78f;
-        }
-        if (mode == BLUR_MODE_BLUR) {
-            return 0.84f;
-        }
         return 1f;
     }
 
@@ -613,6 +618,81 @@ public class KiwigramThemeConfig {
         notifyThemeChanged();
     }
 
+    public static boolean hasCustomBottomBarBgColor() {
+        ensureLoaded();
+        return hasBottomBarBgColor;
+    }
+
+    public static int getBottomBarBgColor() {
+        ensureLoaded();
+        return hasBottomBarBgColor ? bottomBarBgColor : Theme.getColor(Theme.key_glass_targetMainTabs, null, true);
+    }
+
+    public static void setBottomBarBgColor(Integer color) {
+        ensureLoaded();
+        SharedPreferences prefs = getPrefs();
+        if (color == null) {
+            hasBottomBarBgColor = false;
+            if (prefs != null) prefs.edit().remove(KEY_BOTTOM_BAR_BG_COLOR).apply();
+        } else {
+            hasBottomBarBgColor = true;
+            bottomBarBgColor = color | 0xFF000000;
+            if (prefs != null) prefs.edit().putInt(KEY_BOTTOM_BAR_BG_COLOR, bottomBarBgColor).apply();
+        }
+        updateHasAny();
+        notifyThemeChanged();
+    }
+
+    public static boolean hasCustomBottomBarActiveColor() {
+        ensureLoaded();
+        return hasBottomBarActiveColor;
+    }
+
+    public static int getBottomBarActiveColor() {
+        ensureLoaded();
+        return hasBottomBarActiveColor ? bottomBarActiveColor : getAccentColor();
+    }
+
+    public static void setBottomBarActiveColor(Integer color) {
+        ensureLoaded();
+        SharedPreferences prefs = getPrefs();
+        if (color == null) {
+            hasBottomBarActiveColor = false;
+            if (prefs != null) prefs.edit().remove(KEY_BOTTOM_BAR_ACTIVE_COLOR).apply();
+        } else {
+            hasBottomBarActiveColor = true;
+            bottomBarActiveColor = color | 0xFF000000;
+            if (prefs != null) prefs.edit().putInt(KEY_BOTTOM_BAR_ACTIVE_COLOR, bottomBarActiveColor).apply();
+        }
+        updateHasAny();
+        notifyThemeChanged();
+    }
+
+    public static boolean hasCustomBottomBarInactiveColor() {
+        ensureLoaded();
+        return hasBottomBarInactiveColor;
+    }
+
+    public static int getBottomBarInactiveColor() {
+        ensureLoaded();
+        return hasBottomBarInactiveColor ? bottomBarInactiveColor : Theme.getColor(Theme.key_glass_tabUnselected, null, true);
+    }
+
+    public static void setBottomBarInactiveColor(Integer color) {
+        ensureLoaded();
+        SharedPreferences prefs = getPrefs();
+        if (color == null) {
+            hasBottomBarInactiveColor = false;
+            if (prefs != null) prefs.edit().remove(KEY_BOTTOM_BAR_INACTIVE_COLOR).apply();
+        } else {
+            hasBottomBarInactiveColor = true;
+            bottomBarInactiveColor = color | 0xFF000000;
+            if (prefs != null) prefs.edit().putInt(KEY_BOTTOM_BAR_INACTIVE_COLOR, bottomBarInactiveColor).apply();
+        }
+        updateHasAny();
+        notifyThemeChanged();
+    }
+
     public static int getSurfaceTransparency() {
         ensureLoaded();
         return surfaceTransparency;
@@ -673,6 +753,9 @@ public class KiwigramThemeConfig {
         bottomBarShowContacts = true;
         bottomBarShowCallsSettings = true;
         bottomBarShowProfile = true;
+        hasBottomBarBgColor = false;
+        hasBottomBarActiveColor = false;
+        hasBottomBarInactiveColor = false;
         hasAnyOverride = true;
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {
@@ -802,6 +885,17 @@ public class KiwigramThemeConfig {
                 effDark = isDark ? lightenColor(effAccent, 0.22f) : darkenColor(effAccent, 0.85f);
                 effLight = lightenColor(effAccent, 0.16f);
             }
+        }
+
+        // Custom bottom bar colors (always highest priority for bottom navigation bar)
+        if (hasBottomBarBgColor && key == Theme.key_glass_targetMainTabs) {
+            return bottomBarBgColor;
+        }
+        if (hasBottomBarActiveColor && (key == Theme.key_glass_tabSelected || key == Theme.key_glass_tabSelectedText)) {
+            return bottomBarActiveColor;
+        }
+        if (hasBottomBarInactiveColor && key == Theme.key_glass_tabUnselected) {
+            return bottomBarInactiveColor;
         }
 
         // Google Messages Material 3 tonal surface container colors for nav bar & light canvas

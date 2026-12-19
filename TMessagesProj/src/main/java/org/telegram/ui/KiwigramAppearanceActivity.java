@@ -120,11 +120,10 @@ public class KiwigramAppearanceActivity extends BaseFragment {
 
         items.add(UItem.asHeader("2. Блюр, Liquid Glass и прозрачность"));
         items.add(UItem.asButton(ID_BLUR_MODE, "Панели и меню", KiwigramThemeConfig.getBlurModeName()));
-        items.add(UItem.asButton(ID_MSG_BLUR_MODE, "Сообщения (пузырьки)", KiwigramThemeConfig.getMessagesBlurModeName()));
+        items.add(UItem.asButton(ID_MSG_BLUR_MODE, "Сообщения (эффект стекла)", KiwigramThemeConfig.getMessagesBlurModeName()));
         items.add(UItem.asButton(ID_PROFILE_BLUR_MODE, "Верхняя панель профиля", KiwigramThemeConfig.getProfileBlurModeName()));
         items.add(UItem.asButton(ID_TRANSPARENCY, "Прозрачность панелей и плиток", KiwigramThemeConfig.getSurfaceTransparency() + "%"));
-        items.add(UItem.asButton(ID_MSG_TRANSPARENCY, "Прозрачность сообщений", KiwigramThemeConfig.getMessageTransparency() + "%"));
-        items.add(UItem.asShadow("Отдельная настройка Без блюра (Google), Блюр или Liquid Glass для панелей, пузырьков сообщений и шапки профиля."));
+        items.add(UItem.asShadow("Отдельная настройка Без блюра (Google), Блюр или Liquid Glass для панелей, сообщений и шапки профиля."));
 
         items.add(UItem.asHeader("3. Сообщения и цвета"));
         items.add(UItem.asButton(
@@ -159,10 +158,10 @@ public class KiwigramAppearanceActivity extends BaseFragment {
 
         items.add(UItem.asHeader("4. Интерфейс и оформление"));
         items.add(UItem.asCheck(ID_CENTER_TITLE, "Центрировать заголовки").setChecked(KiwigramThemeConfig.isCenterTitle()));
-        items.add(UItem.asCheck(ID_HIDE_DIVIDERS, "Убрать разделители").setChecked(KiwigramThemeConfig.isHideDividers()));
+        items.add(UItem.asCheck(ID_HIDE_DIVIDERS, "Убрать разделители и промежутки").setChecked(KiwigramThemeConfig.isHideDividers()));
         items.add(UItem.asCheck(ID_HIDE_TAIL, "Убрать хвостик у сообщений").setChecked(KiwigramThemeConfig.isHideMessageTail()));
         items.add(UItem.asCheck(ID_CLASSIC_SETTINGS, "Старый вид настроек (без плиток)").setChecked(KiwigramThemeConfig.isClassicSettingsLayout()));
-        items.add(UItem.asShadow("Центрирование выравнивает заголовки (включая Kiwigram) по центру. Разделители можно скрыть или вернуть в любой момент."));
+        items.add(UItem.asShadow("При отключении разделителей пропадают и линии, и промежутки между пунктами настроек."));
 
         items.add(UItem.asHeader("5. Конфиг цветов (.kiwi)"));
         items.add(UItem.asButton(ID_EXPORT_CONFIG, "Поделиться конфигом", "Сохранить и отправить файл .kiwi"));

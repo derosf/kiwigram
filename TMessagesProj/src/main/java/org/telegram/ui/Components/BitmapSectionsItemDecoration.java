@@ -156,8 +156,9 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
             drawSectionsBackgrounds(canvas);
             return;
         }
-        // Kiwigram Material 3 Expressive: draw full tonal canvas so gaps between segmented row tiles show cleanly
-        if (radius > 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()) {
+        // Kiwigram Material 3 Expressive: draw segmented tiles only when dividers/gaps are enabled
+        if (radius > 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()
+                && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideDividers()) {
             canvas.drawRect(0.0f, 0.0f, parent.getWidth(), parent.getHeight(), backgroundPaint);
             drawSegmentedExpressiveSections(canvas);
             return;
@@ -386,7 +387,8 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
     }
 
     private void drawSectionsBackgrounds(Canvas canvas) {
-        if (radius > 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout() && !capturingSections) {
+        if (radius > 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()
+                && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideDividers() && !capturingSections) {
             drawSegmentedExpressiveSections(canvas);
             return;
         }

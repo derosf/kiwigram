@@ -18177,8 +18177,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 alphaInternal *= getAlpha();
             }
             final int kiwiMsgBlurMode = org.telegram.ui.ActionBar.KiwigramThemeConfig.getMessagesBlurMode();
-            final float kiwiMsgAlpha = org.telegram.ui.ActionBar.KiwigramThemeConfig.getMessageBubbleAlpha();
-            alphaInternal *= kiwiMsgAlpha;
             if (hasSelectionOverlay()) {
 //                if ((isPressed() && isCheckPressed || !isCheckPressed && isPressed) && !textIsSelectionMode()) {
 //                    currentSelectedBackgroundAlpha = 1f;

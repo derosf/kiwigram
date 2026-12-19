@@ -88,9 +88,8 @@ public class KiwigramChatsActivity extends BaseFragment {
 
         items.add(UItem.asHeader("Сообщения и пузырьки"));
         items.add(UItem.asButton(ID_MSG_BLUR, "Блюр / Liquid Glass сообщений", KiwigramThemeConfig.getMessagesBlurModeName()));
-        items.add(UItem.asButton(ID_MSG_TRANSPARENCY, "Прозрачность сообщений", KiwigramThemeConfig.getMessageTransparency() + "%"));
         items.add(UItem.asCheck(ID_HIDE_TAIL, "Убрать хвостик у сообщений").setChecked(KiwigramThemeConfig.isHideMessageTail()));
-        items.add(UItem.asShadow("Liquid Glass добавляет стеклянный блик, полупрозрачность и световую рамку каждому пузырьку сообщений."));
+        items.add(UItem.asShadow("Liquid Glass добавляет стеклянный блик и световую рамку каждому пузырьку сообщений без прозрачности."));
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {

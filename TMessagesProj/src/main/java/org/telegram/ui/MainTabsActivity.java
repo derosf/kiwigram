@@ -432,7 +432,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         iBlur3FactoryGlass.setLiquidGlassEffectAllowed(true);
 
         tabsViewBackground = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
-        tabsViewBackground.setRadius(dp(28));
+        tabsViewBackground.setRadius(dp(org.telegram.ui.ActionBar.KiwigramThemeConfig.getBottomBarRadiusDp()));
         tabsViewBackground.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
         tabsView.setBackground(tabsViewBackground);
 
@@ -1152,10 +1152,14 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private void checkUi_optionalTabsVisible(boolean animated) {
         if (tabsView != null) {
-            tabsView.setViewVisible(tabs[INDEX_NEWS], newsTabShown, animated);
-            tabsView.setViewVisible(tabs[INDEX_CONTACTS], !newsTabShown, animated);
-            tabsView.setViewVisible(tabs[INDEX_SETTINGS], !callsTabShown, animated);
-            tabsView.setViewVisible(tabs[INDEX_CALLS], callsTabShown, animated);
+            boolean showContacts = org.telegram.ui.ActionBar.KiwigramThemeConfig.isBottomBarShowContacts();
+            boolean showCallsOrSettings = org.telegram.ui.ActionBar.KiwigramThemeConfig.isBottomBarShowCallsSettings();
+            boolean showProfile = org.telegram.ui.ActionBar.KiwigramThemeConfig.isBottomBarShowProfile();
+            tabsView.setViewVisible(tabs[INDEX_NEWS], newsTabShown && showContacts, animated);
+            tabsView.setViewVisible(tabs[INDEX_CONTACTS], !newsTabShown && showContacts, animated);
+            tabsView.setViewVisible(tabs[INDEX_SETTINGS], !callsTabShown && showCallsOrSettings, animated);
+            tabsView.setViewVisible(tabs[INDEX_CALLS], callsTabShown && showCallsOrSettings, animated);
+            tabsView.setViewVisible(tabs[INDEX_PROFILE], showProfile, animated);
         }
     }
 
@@ -1415,8 +1419,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private void blur3_updateColors() {
         blur3_updateFadeColors();
         if (tabsViewBackground != null) {
+            tabsViewBackground.setRadius(dp(org.telegram.ui.ActionBar.KiwigramThemeConfig.getBottomBarRadiusDp()));
             tabsViewBackground.updateColors();
         }
+        checkUi_optionalTabsVisible(false);
         blur3_invalidateBlur();
         if (fadeView != null) {
             fadeView.invalidate();
@@ -1426,6 +1432,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
         if (tabs != null) {
             for (GlassTabView tabView : tabs) {
+                tabView.updateKiwigramLayout();
                 tabView.updateColorsLottie();
             }
         }

@@ -51,6 +51,11 @@ public class KiwigramAppearanceActivity extends BaseFragment {
     private static final int ID_CLASSIC_SETTINGS = 13;
     private static final int ID_BLUR_MODE = 14;
     private static final int ID_TRANSPARENCY = 15;
+    private static final int ID_MSG_BLUR_MODE = 16;
+    private static final int ID_PROFILE_BLUR_MODE = 17;
+    private static final int ID_MSG_TRANSPARENCY = 18;
+    private static final int ID_CENTER_TITLE = 19;
+    private static final int ID_HIDE_DIVIDERS = 20;
 
     private static final int[] PRESET_COLORS = new int[]{
             0xFF4F8A24, // Kiwi Green
@@ -113,7 +118,15 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         items.add(UItem.asButton(ID_ACCENT, "Свой акцентный цвет", accentSummary));
         items.add(UItem.asShadow("«Цвета под обои» берёт палитру с обоев телефона (Android 12+). Свой цвет всегда в приоритете."));
 
-        items.add(UItem.asHeader("2. Сообщения и цвета"));
+        items.add(UItem.asHeader("2. Блюр, Liquid Glass и прозрачность"));
+        items.add(UItem.asButton(ID_BLUR_MODE, "Панели и меню", KiwigramThemeConfig.getBlurModeName()));
+        items.add(UItem.asButton(ID_MSG_BLUR_MODE, "Сообщения (пузырьки)", KiwigramThemeConfig.getMessagesBlurModeName()));
+        items.add(UItem.asButton(ID_PROFILE_BLUR_MODE, "Верхняя панель профиля", KiwigramThemeConfig.getProfileBlurModeName()));
+        items.add(UItem.asButton(ID_TRANSPARENCY, "Прозрачность панелей и плиток", KiwigramThemeConfig.getSurfaceTransparency() + "%"));
+        items.add(UItem.asButton(ID_MSG_TRANSPARENCY, "Прозрачность сообщений", KiwigramThemeConfig.getMessageTransparency() + "%"));
+        items.add(UItem.asShadow("Отдельная настройка Без блюра (Google), Блюр или Liquid Glass для панелей, пузырьков сообщений и шапки профиля."));
+
+        items.add(UItem.asHeader("3. Сообщения и цвета"));
         items.add(UItem.asButton(
                 ID_OUT_BUBBLE,
                 "Фон исходящих сообщений",
@@ -144,14 +157,14 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         ));
         items.add(UItem.asShadow("Выберите любой оттенок ползунками RGB, готовым пресетом или HEX-кодом."));
 
-        items.add(UItem.asHeader("3. Интерфейс, блюр и стекло"));
-        items.add(UItem.asButton(ID_BLUR_MODE, "Режим блюра и стекла", KiwigramThemeConfig.getBlurModeName()));
-        items.add(UItem.asButton(ID_TRANSPARENCY, "Прозрачность интерфейса", KiwigramThemeConfig.getSurfaceTransparency() + "%"));
+        items.add(UItem.asHeader("4. Интерфейс и оформление"));
+        items.add(UItem.asCheck(ID_CENTER_TITLE, "Центрировать заголовки").setChecked(KiwigramThemeConfig.isCenterTitle()));
+        items.add(UItem.asCheck(ID_HIDE_DIVIDERS, "Убрать разделители").setChecked(KiwigramThemeConfig.isHideDividers()));
         items.add(UItem.asCheck(ID_HIDE_TAIL, "Убрать хвостик у сообщений").setChecked(KiwigramThemeConfig.isHideMessageTail()));
         items.add(UItem.asCheck(ID_CLASSIC_SETTINGS, "Старый вид настроек (без плиток)").setChecked(KiwigramThemeConfig.isClassicSettingsLayout()));
-        items.add(UItem.asShadow("Переключайте режим между плоским Google (без блюра), обычным блюром и Liquid Glass, а также настраивайте прозрачность панелей и плиток."));
+        items.add(UItem.asShadow("Центрирование выравнивает заголовки (включая Kiwigram) по центру. Разделители можно скрыть или вернуть в любой момент."));
 
-        items.add(UItem.asHeader("4. Конфиг цветов (.kiwi)"));
+        items.add(UItem.asHeader("5. Конфиг цветов (.kiwi)"));
         items.add(UItem.asButton(ID_EXPORT_CONFIG, "Поделиться конфигом", "Сохранить и отправить файл .kiwi"));
         items.add(UItem.asButton(ID_IMPORT_CONFIG, "Загрузить конфиг", "Вставить текст .kiwi от друзей"));
         items.add(UItem.asShadow("Можно сохранить свои цвета в файл .kiwi и поделиться с друзьями."));
@@ -236,10 +249,42 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 );
                 break;
             case ID_BLUR_MODE:
-                showBlurModeDialog();
+                showBlurModeDialog("Панели и меню", which -> {
+                    KiwigramThemeConfig.setBlurMode(which);
+                    refreshUi();
+                });
+                break;
+            case ID_MSG_BLUR_MODE:
+                showBlurModeDialog("Сообщения (пузырьки)", which -> {
+                    KiwigramThemeConfig.setMessagesBlurMode(which);
+                    refreshUi();
+                });
+                break;
+            case ID_PROFILE_BLUR_MODE:
+                showBlurModeDialog("Верхняя панель профиля", which -> {
+                    KiwigramThemeConfig.setProfileBlurMode(which);
+                    refreshUi();
+                });
                 break;
             case ID_TRANSPARENCY:
-                showTransparencyDialog();
+                showTransparencyDialog("Прозрачность панелей и плиток", KiwigramThemeConfig.getSurfaceTransparency(), val -> {
+                    KiwigramThemeConfig.setSurfaceTransparency(val);
+                    refreshUi();
+                });
+                break;
+            case ID_MSG_TRANSPARENCY:
+                showTransparencyDialog("Прозрачность сообщений", KiwigramThemeConfig.getMessageTransparency(), val -> {
+                    KiwigramThemeConfig.setMessageTransparency(val);
+                    refreshUi();
+                });
+                break;
+            case ID_CENTER_TITLE:
+                KiwigramThemeConfig.setCenterTitle(!KiwigramThemeConfig.isCenterTitle());
+                refreshUi();
+                break;
+            case ID_HIDE_DIVIDERS:
+                KiwigramThemeConfig.setHideDividers(!KiwigramThemeConfig.isHideDividers());
+                refreshUi();
                 break;
             case ID_HIDE_TAIL:
                 KiwigramThemeConfig.setHideMessageTail(!KiwigramThemeConfig.isHideMessageTail());
@@ -481,7 +526,11 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         return sb;
     }
 
-    private void showBlurModeDialog() {
+    private interface IntCallback {
+        void onSelected(int value);
+    }
+
+    private void showBlurModeDialog(String title, IntCallback callback) {
         Context context = getParentActivity();
         if (context == null) return;
         String[] options = new String[]{
@@ -490,17 +539,16 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 "Liquid Glass"
         };
         AlertDialog.Builder b = new AlertDialog.Builder(context);
-        b.setTitle("Режим блюра и стекла");
+        b.setTitle(title);
         b.setItems(options, (dialog, which) -> {
-            KiwigramThemeConfig.setBlurMode(which);
-            refreshUi();
-            Toast.makeText(context, "Режим: " + options[which], Toast.LENGTH_SHORT).show();
+            callback.onSelected(which);
+            Toast.makeText(context, title + ": " + options[which], Toast.LENGTH_SHORT).show();
         });
         b.setNegativeButton("Отмена", null);
         showDialog(b.create());
     }
 
-    private void showTransparencyDialog() {
+    private void showTransparencyDialog(String title, int initialValue, IntCallback callback) {
         Context context = getParentActivity();
         if (context == null) return;
 
@@ -508,7 +556,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(14), dp(20), dp(8));
 
-        final int[] value = new int[]{KiwigramThemeConfig.getSurfaceTransparency()};
+        final int[] value = new int[]{initialValue};
 
         TextView label = new TextView(context);
         label.setText("Прозрачность: " + value[0] + "%");
@@ -532,24 +580,20 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         root.addView(seekBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
 
         TextView hint = new TextView(context);
-        hint.setText("0% — полностью непрозрачные панели и плитки\n85% — максимальная прозрачность");
+        hint.setText("0% — полностью непрозрачно\n85% — максимальная прозрачность");
         hint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
         hint.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
         hint.setGravity(Gravity.CENTER_HORIZONTAL);
         root.addView(hint, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         AlertDialog.Builder b = new AlertDialog.Builder(context);
-        b.setTitle("Прозрачность интерфейса");
+        b.setTitle(title);
         b.setView(root);
         b.setPositiveButton("Применить", (d, w) -> {
-            KiwigramThemeConfig.setSurfaceTransparency(value[0]);
-            refreshUi();
+            callback.onSelected(value[0]);
             Toast.makeText(context, "Прозрачность: " + value[0] + "%", Toast.LENGTH_SHORT).show();
         });
-        b.setNeutralButton("0%", (d, w) -> {
-            KiwigramThemeConfig.setSurfaceTransparency(0);
-            refreshUi();
-        });
+        b.setNeutralButton("0%", (d, w) -> callback.onSelected(0));
         b.setNegativeButton("Отмена", null);
         showDialog(b.create());
     }

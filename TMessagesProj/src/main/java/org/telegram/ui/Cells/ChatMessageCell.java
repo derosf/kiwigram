@@ -15803,6 +15803,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 currentTimeString = TextUtils.concat(formatString(R.string.MessageScheduledRepeatSeconds, period), ", ", currentTimeString);
             }
         }
+        if (currentMessageObject != null && org.telegram.messenger.KiwigramDeletedMessages.isMessageDeleted(currentAccount, currentMessageObject.getDialogId(), currentMessageObject.getId())) {
+            currentTimeString = TextUtils.concat("удалено • ", currentTimeString == null ? "" : currentTimeString);
+        }
         timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));
         if (currentMessageObject.scheduled && currentMessageObject.messageOwner.date == 0x7FFFFFFE || currentMessageObject.notime) {
             timeWidth -= dp(8);
@@ -18173,6 +18176,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (fromParent) {
                 alphaInternal *= getAlpha();
             }
+            final int kiwiMsgBlurMode = org.telegram.ui.ActionBar.KiwigramThemeConfig.getMessagesBlurMode();
+            final float kiwiMsgAlpha = org.telegram.ui.ActionBar.KiwigramThemeConfig.getMessageBubbleAlpha();
+            alphaInternal *= kiwiMsgAlpha;
             if (hasSelectionOverlay()) {
 //                if ((isPressed() && isCheckPressed || !isCheckPressed && isPressed) && !textIsSelectionMode()) {
 //                    currentSelectedBackgroundAlpha = 1f;
@@ -18186,6 +18192,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (currentBackgroundShadowDrawable != null && currentPosition == null) {
                     currentBackgroundShadowDrawable.setAlpha((int) (255 * alphaInternal));
                     currentBackgroundShadowDrawable.draw(canvas);
+                }
+                if (kiwiMsgBlurMode != org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_NONE && currentPosition == null) {
+                    drawKiwigramGlassBubbleOverlay(canvas, currentBackgroundDrawable.getBounds(), kiwiMsgBlurMode, alphaInternal);
                 }
             } else {
                 if (isHighlightedAnimated) {
@@ -18226,6 +18235,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (currentBackgroundShadowDrawable != null && currentPosition == null) {
                     currentBackgroundShadowDrawable.setAlpha((int) (255 * alphaInternal));
                     currentBackgroundShadowDrawable.draw(canvas);
+                }
+
+                if (kiwiMsgBlurMode != org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_NONE && currentPosition == null) {
+                    drawKiwigramGlassBubbleOverlay(canvas, currentBackgroundDrawable.getBounds(), kiwiMsgBlurMode, alphaInternal);
                 }
 
                 if (transitionParams.changePinnedBottomProgress != 1f && currentPosition == null) {
@@ -24678,6 +24691,51 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             return true;
         }
         return false;
+    }
+
+    private Paint kiwigramGlassStrokePaint;
+    private Paint kiwigramGlassHighlightPaint;
+    private final RectF kiwigramGlassRect = new RectF();
+
+    private void drawKiwigramGlassBubbleOverlay(Canvas canvas, Rect bounds, int mode, float alpha) {
+        if (bounds == null || bounds.width() < dp(12) || bounds.height() < dp(12) || alpha <= 0.05f) {
+            return;
+        }
+        final boolean isDark = Theme.isCurrentThemeDark();
+        final float radius = dp(Math.min(SharedConfig.bubbleRadius, 18));
+        kiwigramGlassRect.set(bounds.left + dpf2(0.5f), bounds.top + dpf2(0.5f), bounds.right - dpf2(0.5f), bounds.bottom - dpf2(0.5f));
+
+        if (kiwigramGlassStrokePaint == null) {
+            kiwigramGlassStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            kiwigramGlassStrokePaint.setStyle(Paint.Style.STROKE);
+        }
+        if (mode == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS) {
+            if (kiwigramGlassHighlightPaint == null) {
+                kiwigramGlassHighlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            }
+            float h = Math.min(kiwigramGlassRect.height() * 0.45f, dp(36));
+            android.graphics.LinearGradient sheen = new android.graphics.LinearGradient(
+                    kiwigramGlassRect.left, kiwigramGlassRect.top,
+                    kiwigramGlassRect.left, kiwigramGlassRect.top + h,
+                    isDark ? 0x2EFFFFFF : 0x52FFFFFF,
+                    0x00FFFFFF,
+                    android.graphics.Shader.TileMode.CLAMP
+            );
+            kiwigramGlassHighlightPaint.setShader(sheen);
+            kiwigramGlassHighlightPaint.setAlpha((int) (255 * Math.min(1f, alpha)));
+            canvas.drawRoundRect(kiwigramGlassRect, radius, radius, kiwigramGlassHighlightPaint);
+
+            kiwigramGlassStrokePaint.setStrokeWidth(dpf2(1.05f));
+            kiwigramGlassStrokePaint.setColor(isDark ? 0x48FFFFFF : 0x78FFFFFF);
+            kiwigramGlassStrokePaint.setAlpha((int) (Color.alpha(kiwigramGlassStrokePaint.getColor()) * Math.min(1f, alpha)));
+            canvas.drawRoundRect(kiwigramGlassRect, radius, radius, kiwigramGlassStrokePaint);
+        } else {
+            // Soft frosted blur rim
+            kiwigramGlassStrokePaint.setStrokeWidth(dpf2(0.65f));
+            kiwigramGlassStrokePaint.setColor(isDark ? 0x26FFFFFF : 0x44FFFFFF);
+            kiwigramGlassStrokePaint.setAlpha((int) (Color.alpha(kiwigramGlassStrokePaint.getColor()) * Math.min(1f, alpha)));
+            canvas.drawRoundRect(kiwigramGlassRect, radius, radius, kiwigramGlassStrokePaint);
+        }
     }
 
     private static void clearBlurredImage(ImageReceiver blurredPhotoImage) {

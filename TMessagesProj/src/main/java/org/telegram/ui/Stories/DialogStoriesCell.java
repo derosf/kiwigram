@@ -953,16 +953,27 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             titleView.setTranslationY(bottomY - barOffset + dp(14) - offset + dp(FAKE_TOP_PADDING) - dp(6) * subtitleOverlayContainer.getTotalVisibility());
             int cellWidth = dp(72);
             lastViewRight += -cellWidth + getAvatarRight(cellWidth, collapsedProgress) + dp(12);
-            titleView.setTranslationX(lastViewRight);
-            titleView.getDrawable().setRightPadding(lastViewRight - dp(12) + actionBar.menu.getVisibleItemsMeasuredWidthWithAlpha() * progress);
+            float finalTitleX = lastViewRight;
+            float finalLogoX = lastViewRight + dp(1);
+            if (org.telegram.ui.ActionBar.KiwigramThemeConfig.isCenterTitle() && getMeasuredWidth() > 0) {
+                float textW = titleView.getDrawable() != null ? titleView.getDrawable().getCurrentWidth() : 0f;
+                if (textW > 0f) {
+                    finalTitleX = Math.max(lastViewRight, (getMeasuredWidth() - textW) / 2f);
+                }
+                if (telegramLogoView.getMeasuredWidth() > 0) {
+                    finalLogoX = Math.max(lastViewRight, (getMeasuredWidth() - telegramLogoView.getMeasuredWidth()) / 2f);
+                }
+            }
+            titleView.setTranslationX(finalTitleX);
+            titleView.getDrawable().setRightPadding(finalTitleX - dp(12) + actionBar.menu.getVisibleItemsMeasuredWidthWithAlpha() * progress);
 
-            telegramLogoView.setTranslationX(titleView.getTranslationX() + dp(1));
+            telegramLogoView.setTranslationX(finalLogoX);
             telegramLogoView.setTranslationY(bottomY - barOffset + dp(14 + FAKE_TOP_PADDING + 4.333f) + translationOffset /*titleView.getTranslationY() + dpf2(37.33f)*/);
 
-            emojiStatusView.setTranslationX(titleView.getTranslationX() - dpf2(3.33f) + telegramLogoView.getMeasuredWidth());
+            emojiStatusView.setTranslationX(finalLogoX - dpf2(3.33f) + telegramLogoView.getMeasuredWidth());
             emojiStatusView.setTranslationY(bottomY - barOffset + dp(14 - 11 + FAKE_TOP_PADDING + 4.333f) + translationOffset);
 
-            subtitleOverlayContainer.setTranslationX(titleView.getTranslationX());
+            subtitleOverlayContainer.setTranslationX(finalTitleX);
             subtitleOverlayContainer.setTranslationY(bottomY - barOffset + dp(15 + FAKE_TOP_PADDING + 4.333f + 8));
         }
 

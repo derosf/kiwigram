@@ -159,7 +159,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             final float pillW = Math.min(viewWidth - dp(4), dp(64));
             final float pillH = dp(30);
             final float pillLeft = (viewWidth - pillW) / 2f;
-            final float pillTop = dp(0);
+            final boolean hideLabels = !selfMeasure && org.telegram.ui.ActionBar.KiwigramThemeConfig.isBottomBarHideLabels();
+            final float pillTop = hideLabels ? Math.max(0f, (getHeight() - pillH) / 2f) : dp(0);
             tmpRectF.set(pillLeft, pillTop, pillLeft + pillW, pillTop + pillH);
             final float r = pillH / 2f;
             final float sx = lerp(0.45f, 1f, selectedFactor) * MathUtils.clamp(attachScale, 0, 1);
@@ -507,8 +508,32 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
         tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
         tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
+        tab.updateKiwigramLayout();
         tab.applyColors();
         return tab;
+    }
+
+    public void updateKiwigramLayout() {
+        if (selfMeasure) {
+            return;
+        }
+        boolean hideLabels = org.telegram.ui.ActionBar.KiwigramThemeConfig.isBottomBarHideLabels();
+        textView.setVisibility(hideLabels ? GONE : VISIBLE);
+        if (imageView.getVisibility() == VISIBLE) {
+            imageView.setLayoutParams(LayoutHelper.createFrame(
+                    24, 24,
+                    hideLabels ? Gravity.CENTER : (Gravity.CENTER_HORIZONTAL | Gravity.TOP),
+                    0, hideLabels ? 0 : 3, 0, 0
+            ));
+        }
+        if (backupImageView != null) {
+            backupImageView.setLayoutParams(LayoutHelper.createFrame(
+                    22, 22,
+                    hideLabels ? Gravity.CENTER : (Gravity.CENTER_HORIZONTAL | Gravity.TOP),
+                    0, hideLabels ? 0 : 5, 0, 0
+            ));
+        }
+        invalidate();
     }
 
     public static GlassTabView createAvatar(Context context, Theme.ResourcesProvider resourcesProvider, int currentAccount, @StringRes int stringRes) {
@@ -528,6 +553,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
         tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
         tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
+        tab.updateKiwigramLayout();
         tab.applyColors();
         return tab;
     }

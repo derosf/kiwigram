@@ -200,11 +200,13 @@ public final class ProfileButtonsGlass {
         }
 
         private GlassSource current() {
-            final GlassSettings settings = GlassEngine.getCurrentGlassSettings();
-            if (!settings.isBlurEnabled) {
+            final int profileMode = org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBlurMode();
+            if (profileMode == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_NONE) {
                 return factory.getStaticSource();
             }
-            return settings.isLiquidGlassEnabled && Build.VERSION.SDK_INT >= 33 ? factory.getSource() : factory.getFrostedSource();
+            return profileMode == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS && Build.VERSION.SDK_INT >= 33
+                ? factory.getSource()
+                : factory.getFrostedSource();
         }
 
         @Override

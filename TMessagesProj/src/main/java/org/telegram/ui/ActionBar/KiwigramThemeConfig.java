@@ -28,7 +28,17 @@ public class KiwigramThemeConfig {
     private static final String KEY_AMOLED_DARK = "amoled_dark_mode";
     private static final String KEY_CLASSIC_SETTINGS = "classic_settings_layout";
     private static final String KEY_BLUR_MODE = "blur_mode";
+    private static final String KEY_MESSAGES_BLUR_MODE = "messages_blur_mode";
+    private static final String KEY_PROFILE_BLUR_MODE = "profile_blur_mode";
     private static final String KEY_TRANSPARENCY = "surface_transparency";
+    private static final String KEY_MESSAGE_TRANSPARENCY = "message_transparency";
+    private static final String KEY_CENTER_TITLE = "center_title";
+    private static final String KEY_HIDE_DIVIDERS = "hide_dividers";
+    private static final String KEY_BOTTOM_BAR_RADIUS = "bottom_bar_radius_dp";
+    private static final String KEY_BOTTOM_BAR_HIDE_LABELS = "bottom_bar_hide_labels";
+    private static final String KEY_BOTTOM_BAR_SHOW_CONTACTS = "bottom_bar_show_contacts";
+    private static final String KEY_BOTTOM_BAR_SHOW_CALLS_SETTINGS = "bottom_bar_show_calls_settings";
+    private static final String KEY_BOTTOM_BAR_SHOW_PROFILE = "bottom_bar_show_profile";
 
     public static final int BLUR_MODE_NONE = 0;
     public static final int BLUR_MODE_BLUR = 1;
@@ -44,7 +54,17 @@ public class KiwigramThemeConfig {
     private static boolean amoledDark = true;
     private static boolean classicSettingsLayout = false;
     private static int blurMode = BLUR_MODE_NONE;
+    private static int messagesBlurMode = BLUR_MODE_NONE;
+    private static int profileBlurMode = BLUR_MODE_NONE;
     private static int surfaceTransparency = 0; // 0..85 percent
+    private static int messageTransparency = 0; // 0..85 percent
+    private static boolean centerTitle = false;
+    private static boolean hideDividers = true;
+    private static int bottomBarRadiusDp = 28; // 0..32 dp
+    private static boolean bottomBarHideLabels = false;
+    private static boolean bottomBarShowContacts = true;
+    private static boolean bottomBarShowCallsSettings = true;
+    private static boolean bottomBarShowProfile = true;
 
     private static boolean hasAccent;
     private static int accentColor = DEFAULT_ACCENT;
@@ -102,7 +122,17 @@ public class KiwigramThemeConfig {
         amoledDark = prefs.getBoolean(KEY_AMOLED_DARK, true);
         classicSettingsLayout = prefs.getBoolean(KEY_CLASSIC_SETTINGS, false);
         blurMode = prefs.getInt(KEY_BLUR_MODE, BLUR_MODE_NONE);
+        messagesBlurMode = prefs.getInt(KEY_MESSAGES_BLUR_MODE, BLUR_MODE_NONE);
+        profileBlurMode = prefs.getInt(KEY_PROFILE_BLUR_MODE, blurMode);
         surfaceTransparency = prefs.getInt(KEY_TRANSPARENCY, 0);
+        messageTransparency = prefs.getInt(KEY_MESSAGE_TRANSPARENCY, 0);
+        centerTitle = prefs.getBoolean(KEY_CENTER_TITLE, false);
+        hideDividers = prefs.getBoolean(KEY_HIDE_DIVIDERS, true);
+        bottomBarRadiusDp = prefs.getInt(KEY_BOTTOM_BAR_RADIUS, 28);
+        bottomBarHideLabels = prefs.getBoolean(KEY_BOTTOM_BAR_HIDE_LABELS, false);
+        bottomBarShowContacts = prefs.getBoolean(KEY_BOTTOM_BAR_SHOW_CONTACTS, true);
+        bottomBarShowCallsSettings = prefs.getBoolean(KEY_BOTTOM_BAR_SHOW_CALLS_SETTINGS, true);
+        bottomBarShowProfile = prefs.getBoolean(KEY_BOTTOM_BAR_SHOW_PROFILE, true);
 
         updateHasAny();
     }
@@ -114,7 +144,7 @@ public class KiwigramThemeConfig {
 
     private static void updateHasAny() {
         hasAnyOverride = hasAccent || hasOutBubble || hasInBubble || hasOutText || hasInText
-                || autoThemeAccent || useWallpaperColors || amoledDark;
+                || autoThemeAccent || useWallpaperColors || amoledDark || hideDividers;
     }
 
     public static int darkenColor(int color, float factor) {
@@ -383,8 +413,8 @@ public class KiwigramThemeConfig {
         return blurMode;
     }
 
-    public static String getBlurModeName() {
-        switch (getBlurMode()) {
+    public static String getBlurModeNameFor(int mode) {
+        switch (mode) {
             case BLUR_MODE_BLUR:
                 return "Блюр";
             case BLUR_MODE_LIQUID_GLASS:
@@ -395,12 +425,190 @@ public class KiwigramThemeConfig {
         }
     }
 
+    public static String getBlurModeName() {
+        return getBlurModeNameFor(getBlurMode());
+    }
+
     public static void setBlurMode(int mode) {
         ensureLoaded();
         blurMode = Math.max(BLUR_MODE_NONE, Math.min(BLUR_MODE_LIQUID_GLASS, mode));
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {
             prefs.edit().putInt(KEY_BLUR_MODE, blurMode).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static int getMessagesBlurMode() {
+        ensureLoaded();
+        return messagesBlurMode;
+    }
+
+    public static String getMessagesBlurModeName() {
+        return getBlurModeNameFor(getMessagesBlurMode());
+    }
+
+    public static void setMessagesBlurMode(int mode) {
+        ensureLoaded();
+        messagesBlurMode = Math.max(BLUR_MODE_NONE, Math.min(BLUR_MODE_LIQUID_GLASS, mode));
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putInt(KEY_MESSAGES_BLUR_MODE, messagesBlurMode).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static int getProfileBlurMode() {
+        ensureLoaded();
+        return profileBlurMode;
+    }
+
+    public static String getProfileBlurModeName() {
+        return getBlurModeNameFor(getProfileBlurMode());
+    }
+
+    public static void setProfileBlurMode(int mode) {
+        ensureLoaded();
+        profileBlurMode = Math.max(BLUR_MODE_NONE, Math.min(BLUR_MODE_LIQUID_GLASS, mode));
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putInt(KEY_PROFILE_BLUR_MODE, profileBlurMode).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static int getMessageTransparency() {
+        ensureLoaded();
+        return messageTransparency;
+    }
+
+    public static float getMessageBubbleAlpha() {
+        int t = Math.max(0, Math.min(85, getMessageTransparency()));
+        if (t > 0) {
+            return Math.max(0.18f, (100 - t) / 100f);
+        }
+        int mode = getMessagesBlurMode();
+        if (mode == BLUR_MODE_LIQUID_GLASS) {
+            return 0.78f;
+        }
+        if (mode == BLUR_MODE_BLUR) {
+            return 0.84f;
+        }
+        return 1f;
+    }
+
+    public static void setMessageTransparency(int percent) {
+        ensureLoaded();
+        messageTransparency = Math.max(0, Math.min(85, percent));
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putInt(KEY_MESSAGE_TRANSPARENCY, messageTransparency).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static boolean isCenterTitle() {
+        ensureLoaded();
+        return centerTitle;
+    }
+
+    public static void setCenterTitle(boolean center) {
+        ensureLoaded();
+        centerTitle = center;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putBoolean(KEY_CENTER_TITLE, center).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static boolean isHideDividers() {
+        ensureLoaded();
+        return hideDividers;
+    }
+
+    public static void setHideDividers(boolean hide) {
+        ensureLoaded();
+        hideDividers = hide;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putBoolean(KEY_HIDE_DIVIDERS, hide).apply();
+        }
+        updateHasAny();
+        notifyThemeChanged();
+    }
+
+    public static int getBottomBarRadiusDp() {
+        ensureLoaded();
+        return bottomBarRadiusDp;
+    }
+
+    public static void setBottomBarRadiusDp(int dpVal) {
+        ensureLoaded();
+        bottomBarRadiusDp = Math.max(0, Math.min(32, dpVal));
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putInt(KEY_BOTTOM_BAR_RADIUS, bottomBarRadiusDp).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static boolean isBottomBarHideLabels() {
+        ensureLoaded();
+        return bottomBarHideLabels;
+    }
+
+    public static void setBottomBarHideLabels(boolean hide) {
+        ensureLoaded();
+        bottomBarHideLabels = hide;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putBoolean(KEY_BOTTOM_BAR_HIDE_LABELS, hide).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static boolean isBottomBarShowContacts() {
+        ensureLoaded();
+        return bottomBarShowContacts;
+    }
+
+    public static void setBottomBarShowContacts(boolean show) {
+        ensureLoaded();
+        bottomBarShowContacts = show;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putBoolean(KEY_BOTTOM_BAR_SHOW_CONTACTS, show).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static boolean isBottomBarShowCallsSettings() {
+        ensureLoaded();
+        return bottomBarShowCallsSettings;
+    }
+
+    public static void setBottomBarShowCallsSettings(boolean show) {
+        ensureLoaded();
+        bottomBarShowCallsSettings = show;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putBoolean(KEY_BOTTOM_BAR_SHOW_CALLS_SETTINGS, show).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static boolean isBottomBarShowProfile() {
+        ensureLoaded();
+        return bottomBarShowProfile;
+    }
+
+    public static void setBottomBarShowProfile(boolean show) {
+        ensureLoaded();
+        bottomBarShowProfile = show;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putBoolean(KEY_BOTTOM_BAR_SHOW_PROFILE, show).apply();
         }
         notifyThemeChanged();
     }
@@ -454,7 +662,17 @@ public class KiwigramThemeConfig {
         amoledDark = true;
         classicSettingsLayout = false;
         blurMode = BLUR_MODE_NONE;
+        messagesBlurMode = BLUR_MODE_NONE;
+        profileBlurMode = BLUR_MODE_NONE;
         surfaceTransparency = 0;
+        messageTransparency = 0;
+        centerTitle = false;
+        hideDividers = true;
+        bottomBarRadiusDp = 28;
+        bottomBarHideLabels = false;
+        bottomBarShowContacts = true;
+        bottomBarShowCallsSettings = true;
+        bottomBarShowProfile = true;
         hasAnyOverride = true;
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {
@@ -516,8 +734,8 @@ public class KiwigramThemeConfig {
         Theme.ThemeInfo currentTheme = Theme.getCurrentTheme();
         boolean isDark = currentTheme != null && currentTheme.isDark();
 
-        // Hide flat horizontal dividers in Material 3 Expressive segmented tiles mode
-        if (!classicSettingsLayout && key == Theme.key_divider) {
+        // Hide flat horizontal dividers when enabled
+        if (hideDividers && key == Theme.key_divider) {
             return 0x00000000;
         }
 

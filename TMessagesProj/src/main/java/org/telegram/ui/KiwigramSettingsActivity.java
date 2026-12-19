@@ -18,19 +18,19 @@ import org.telegram.ui.Components.UniversalRecyclerView;
 import java.util.ArrayList;
 
 /**
- * Kiwigram Settings hub with clean logical separation:
- * 1. Оформление и иконка
- * 2. Расширения (плагины)
- * 3. О проекте (создатель и официальный канал)
+ * Kiwigram Settings hub with clean logical categories:
+ * 1. Оформление (Внешний вид, Нижняя панель, Иконка приложения)
+ * 2. Чаты (Сохранение удалённых, Автоответчик, Пузырьки)
+ * 3. О Kiwigram (создатель и официальный канал)
  */
 public class KiwigramSettingsActivity extends BaseFragment {
 
     private static final int ID_APPEARANCE = 1;
-    private static final int ID_APP_ICON = 2;
-    private static final int ID_PLUGINS = 3;
-    private static final int ID_CREATOR = 4;
-    private static final int ID_CHANNEL = 5;
-    private static final int ID_AUTO_REPLY = 6;
+    private static final int ID_BOTTOM_BAR = 2;
+    private static final int ID_APP_ICON = 3;
+    private static final int ID_CHATS = 4;
+    private static final int ID_CREATOR = 5;
+    private static final int ID_CHANNEL = 6;
 
     private UniversalRecyclerView listView;
 
@@ -80,17 +80,26 @@ public class KiwigramSettingsActivity extends BaseFragment {
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader("Оформление"));
-        items.add(UItem.asButton(ID_APPEARANCE, "Внешний вид", "Тема, акцент, обои и цвета чата"));
+        items.add(UItem.asButton(ID_APPEARANCE, "Внешний вид", "Тема, акцент, блюр, стекло, заголовки и разделители"));
+        items.add(UItem.asButton(ID_BOTTOM_BAR, "Нижняя панель", "Закругление " + org.telegram.ui.ActionBar.KiwigramThemeConfig.getBottomBarRadiusDp() + " dp, вкладки и подписи"));
         items.add(UItem.asButton(ID_APP_ICON, "Иконка приложения", getCurrentIconName()));
-        items.add(UItem.asShadow("Настройте цвета интерфейса, пузырьки сообщений и иконку на рабочем столе."));
+        items.add(UItem.asShadow("Гибкая настройка Material You, Liquid Glass, прозрачности, нижней панели и иконки приложения."));
 
-        items.add(UItem.asHeader("Расширения"));
-        String autoReplyStatus = org.telegram.messenger.KiwigramAutoReply.isEnabled()
-                ? "Включён • " + org.telegram.messenger.KiwigramAutoReply.getTargetModeName()
-                : "Выключен";
-        items.add(UItem.asButton(ID_AUTO_REPLY, "Автоответчик", autoReplyStatus));
-        items.add(UItem.asButton(ID_PLUGINS, "Плагины (.kiwi)", "Язык плагинов KiwiScript"));
-        items.add(UItem.asShadow("Автоответчик отвечает в личных чатах по заданным правилам. Лента каналов доступна в меню (⋮) на главном экране."));
+        items.add(UItem.asHeader("Чаты"));
+        String chatsSummary;
+        boolean saveDel = org.telegram.messenger.KiwigramDeletedMessages.isSaveDeletedMessages();
+        boolean autoRep = org.telegram.messenger.KiwigramAutoReply.isEnabled();
+        if (saveDel && autoRep) {
+            chatsSummary = "Анти-удаление и автоответчик включены";
+        } else if (saveDel) {
+            chatsSummary = "Сохранение удалённых включено";
+        } else if (autoRep) {
+            chatsSummary = "Автоответчик включён";
+        } else {
+            chatsSummary = "Удалённые сообщения, автоответчик, пузырьки";
+        }
+        items.add(UItem.asButton(ID_CHATS, "Чаты", chatsSummary));
+        items.add(UItem.asShadow("Сохранение удалённых сообщений, автоответчик и стиль пузырьков. Лента каналов доступна в меню (⋮) на главном экране."));
 
         items.add(UItem.asHeader("О Kiwigram"));
         items.add(UItem.asButton(ID_CREATOR, "Создатель", "@derosf"));
@@ -104,14 +113,14 @@ public class KiwigramSettingsActivity extends BaseFragment {
             case ID_APPEARANCE:
                 presentFragment(new KiwigramAppearanceActivity());
                 break;
+            case ID_BOTTOM_BAR:
+                presentFragment(new KiwigramBottomBarActivity());
+                break;
             case ID_APP_ICON:
                 showIconPickerDialog();
                 break;
-            case ID_AUTO_REPLY:
-                presentFragment(new KiwigramAutoReplyActivity());
-                break;
-            case ID_PLUGINS:
-                presentFragment(new KiwigramPluginsActivity());
+            case ID_CHATS:
+                presentFragment(new KiwigramChatsActivity());
                 break;
             case ID_CREATOR:
                 MessagesController.getInstance(currentAccount).openByUserName("derosf", this, 0);

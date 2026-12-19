@@ -19430,13 +19430,24 @@ public class MessagesController extends BaseController implements NotificationCe
             }
         }
         if (deletedMessages != null) {
-            for (int a = 0, size = deletedMessages.size(); a < size; a++) {
-                long key = deletedMessages.keyAt(a);
-                ArrayList<Integer> arrayList = deletedMessages.valueAt(a);
-                getMessagesStorage().getStorageQueue().postRunnable(() -> {
-                    ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(key, arrayList, false, true, 0, 0);
-                    getMessagesStorage().updateDialogsWithDeletedMessages(key, -key, arrayList, dialogIds);
+            if (KiwigramDeletedMessages.isSaveDeletedMessages()) {
+                for (int a = 0, size = deletedMessages.size(); a < size; a++) {
+                    long key = deletedMessages.keyAt(a);
+                    ArrayList<Integer> arrayList = deletedMessages.valueAt(a);
+                    KiwigramDeletedMessages.markDeleted(currentAccount, key, arrayList);
+                }
+                AndroidUtilities.runOnUIThread(() -> {
+                    getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_ALL);
                 });
+            } else {
+                for (int a = 0, size = deletedMessages.size(); a < size; a++) {
+                    long key = deletedMessages.keyAt(a);
+                    ArrayList<Integer> arrayList = deletedMessages.valueAt(a);
+                    getMessagesStorage().getStorageQueue().postRunnable(() -> {
+                        ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(key, arrayList, false, true, 0, 0);
+                        getMessagesStorage().updateDialogsWithDeletedMessages(key, -key, arrayList, dialogIds);
+                    });
+                }
             }
         }
         if (deletedQuickReplyMessages != null) {

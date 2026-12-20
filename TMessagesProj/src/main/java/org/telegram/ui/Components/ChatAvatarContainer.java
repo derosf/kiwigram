@@ -999,14 +999,20 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             }
         } else if (parentFragment != null && (org.telegram.messenger.KiwigramBadges.hasBadge(parentFragment.getCurrentUser())
                 || org.telegram.messenger.KiwigramBadges.hasBadge(parentFragment.getCurrentChat()))) {
-            Drawable kiwiDrawable = org.telegram.messenger.KiwigramBadges.createBadgeDrawable(getContext(), resourcesProvider);
+            TLRPC.User curUser = parentFragment.getCurrentUser();
+            TLRPC.Chat curChat = parentFragment.getCurrentChat();
+            Drawable kiwiDrawable = curUser != null
+                    ? org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), resourcesProvider, curUser)
+                    : org.telegram.messenger.KiwigramBadges.createBadgeDrawableForChat(getContext(), resourcesProvider, curChat);
             titleTextView.setRightDrawable2(kiwiDrawable);
+            titleTextView.setRightDrawable2OnClick(v -> org.telegram.messenger.KiwigramBadges.showBadgeDialog(parentFragment, curUser, curChat));
             rightDrawableIsScamOrVerified = true;
-            String kiwiLabel = parentFragment.getCurrentUser() != null
-                    ? org.telegram.messenger.KiwigramBadges.getBadgeLabel(parentFragment.getCurrentUser())
-                    : org.telegram.messenger.KiwigramBadges.getBadgeLabel(parentFragment.getCurrentChat());
+            String kiwiLabel = curUser != null
+                    ? org.telegram.messenger.KiwigramBadges.getBadgeLabel(curUser)
+                    : org.telegram.messenger.KiwigramBadges.getBadgeLabel(curChat);
             rightDrawable2ContentDescription = kiwiLabel != null ? kiwiLabel : getString(R.string.AccDescrVerified);
         } else if (verified) {
+            titleTextView.setRightDrawable2OnClick(null);
             verifiedBackground = getResources().getDrawable(R.drawable.verified_area).mutate();
             ThemeBind.drawableColorFilter(this, verifiedBackground, Theme.key_profile_verifiedBackground, resourcesProvider, PorterDuff.Mode.MULTIPLY);
             verifiedCheck = getResources().getDrawable(R.drawable.verified_check).mutate();

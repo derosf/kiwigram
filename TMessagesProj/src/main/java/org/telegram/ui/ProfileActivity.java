@@ -11842,16 +11842,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 nameTextView.setRightDrawableOutside(false);
                 if (user.scam || user.fake) {
                     nameTextView.setRightDrawable2(getScamDrawable(user.scam ? 0 : 1));
+                    nameTextView.setRightDrawable2OnClick(null);
                     nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.ScamMessage);
                 } else if (org.telegram.messenger.KiwigramBadges.hasBadge(user)) {
-                    nameTextView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawable(getContext(), getResourceProvider()));
+                    nameTextView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), getResourceProvider(), user));
+                    nameTextView.setRightDrawable2OnClick(v -> org.telegram.messenger.KiwigramBadges.showBadgeDialog(ProfileActivity.this, user, null));
                     String kiwiLabel = org.telegram.messenger.KiwigramBadges.getBadgeLabel(user);
                     nameTextViewRightDrawable2ContentDescription = kiwiLabel != null ? kiwiLabel : LocaleController.getString(R.string.AccDescrVerified);
                 } else if (user.verified) {
                     nameTextView.setRightDrawable2(getVerifiedCrossfadeDrawable());
+                    nameTextView.setRightDrawable2OnClick(null);
                     nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.AccDescrVerified);
                 } else {
                     nameTextView.setRightDrawable2(null);
+                    nameTextView.setRightDrawable2OnClick(null);
                     nameTextViewRightDrawable2ContentDescription = null;
                 }
                 if (user != null && !MessagesController.isSupportUser(user) && DialogObject.getEmojiStatusDocumentId(emojiStatus) != 0) {
@@ -12111,16 +12115,21 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 nameTextViewRightDrawable2ContentDescription = null;
                 if (chat.scam || chat.fake) {
                     nameTextView.setRightDrawable2(getScamDrawable(chat.scam ? 0 : 1));
+                    nameTextView.setRightDrawable2OnClick(null);
                     nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.ScamMessage);
                 } else if (org.telegram.messenger.KiwigramBadges.hasBadge(chat)) {
-                    nameTextView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawable(getContext(), getResourceProvider()));
+                    final TLRPC.Chat badgeChat = chat;
+                    nameTextView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForChat(getContext(), getResourceProvider(), badgeChat));
+                    nameTextView.setRightDrawable2OnClick(v -> org.telegram.messenger.KiwigramBadges.showBadgeDialog(ProfileActivity.this, null, badgeChat));
                     String kiwiLabel = org.telegram.messenger.KiwigramBadges.getBadgeLabel(chat);
                     nameTextViewRightDrawableContentDescription = kiwiLabel != null ? kiwiLabel : LocaleController.getString(R.string.AccDescrVerified);
                 } else if (chat.verified) {
                     nameTextView.setRightDrawable2(getVerifiedCrossfadeDrawable());
+                    nameTextView.setRightDrawable2OnClick(null);
                     nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.AccDescrVerified);
                 } else {
                     nameTextView.setRightDrawable2(null);
+                    nameTextView.setRightDrawable2OnClick(null);
                     nameTextViewRightDrawableContentDescription = null;
                 }
                 if (DialogObject.getEmojiStatusDocumentId(chat.emoji_status) != 0) {

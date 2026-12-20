@@ -31,6 +31,7 @@ public class KiwigramSettingsActivity extends BaseFragment {
     private static final int ID_CHATS = 4;
     private static final int ID_CREATOR = 5;
     private static final int ID_CHANNEL = 6;
+    private static final int ID_SUPPORT = 7;
 
     private UniversalRecyclerView listView;
 
@@ -90,6 +91,7 @@ public class KiwigramSettingsActivity extends BaseFragment {
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("О Kiwigram"));
+        items.add(UItem.asButton(ID_SUPPORT, org.telegram.messenger.R.drawable.ms_settings_stars, "Поддержать проект"));
         items.add(UItem.asButton(ID_CREATOR, org.telegram.messenger.R.drawable.ms_settings_account, "Создатель", "@derosf"));
         items.add(UItem.asButton(ID_CHANNEL, org.telegram.messenger.R.drawable.ms_settings_features, "Официальный канал", "@kiwigramoffical"));
         items.add(UItem.asShadow(null));
@@ -109,6 +111,9 @@ public class KiwigramSettingsActivity extends BaseFragment {
                 break;
             case ID_CHATS:
                 presentFragment(new KiwigramChatsActivity());
+                break;
+            case ID_SUPPORT:
+                org.telegram.messenger.KiwigramBadges.showSupportProjectDialog(this);
                 break;
             case ID_CREATOR:
                 MessagesController.getInstance(currentAccount).openByUserName("derosf", this, 0);

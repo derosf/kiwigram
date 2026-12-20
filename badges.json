@@ -1,4 +1,11 @@
 {
+  "trusted": [
+    "derosf",
+    "kiwigramoffical",
+    "derostechchat",
+    "kiwigramchat",
+    "derostec"
+  ],
   "creators": [
     "derosf",
     "c_u_b_o",
@@ -8,7 +15,8 @@
   ],
   "official": [
     "kiwigramoffical",
-    "kiwigramtest"
+    "kiwigramtest",
+    "kiwigramchat"
   ],
   "developers": [],
   "testers": []

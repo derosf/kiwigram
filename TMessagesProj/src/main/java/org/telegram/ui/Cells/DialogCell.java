@@ -683,7 +683,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
     private boolean drawVerified;
     private boolean drawKiwigramBadge;
+    private boolean drawKiwigramTrustedBadge;
     private Drawable kiwigramBadgeDrawable;
+    private Drawable kiwigramTrustedBadgeDrawable;
     private boolean drawBotVerified;
     private boolean drawPremium;
     private final View emojiStatusView;
@@ -1353,6 +1355,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         drawNameLock = false;
         drawVerified = false;
         drawKiwigramBadge = false;
+        drawKiwigramTrustedBadge = false;
         drawBotVerified = false;
         drawPremium = false;
         drawForwardIcon = false;
@@ -1555,6 +1558,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             emojiStatus.setParticles(DialogObject.isEmojiStatusCollectible(chat.emoji_status), false);
                         } else {
                             drawKiwigramBadge = !forbidVerified && org.telegram.messenger.KiwigramBadges.hasBadge(chat);
+                            drawKiwigramTrustedBadge = drawKiwigramBadge && org.telegram.messenger.KiwigramBadges.isTrusted(chat);
                 drawVerified = !forbidVerified && (chat.verified || drawKiwigramBadge);
                             drawBotVerified = !forbidVerified && chat.bot_verification_icon != 0;
                         }
@@ -1571,6 +1575,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             Theme.dialogs_spamDrawable.checkText();
                         } else {
                             drawKiwigramBadge = !forbidVerified && org.telegram.messenger.KiwigramBadges.hasBadge(user);
+                            drawKiwigramTrustedBadge = drawKiwigramBadge && org.telegram.messenger.KiwigramBadges.isTrusted(user);
                 drawVerified = !forbidVerified && (user.verified || drawKiwigramBadge);
                             drawBotVerified = !forbidVerified && !UserObject.isUserSelf(user) && user.bot_verification_icon != 0;
                         }
@@ -4577,12 +4582,23 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     y -= dp(9);
                 }
                 if (drawKiwigramBadge) {
-                    if (kiwigramBadgeDrawable == null) {
-                        kiwigramBadgeDrawable = org.telegram.messenger.KiwigramBadges.createBadgeDrawable(getContext(), resourcesProvider);
+                    Drawable activeBadge;
+                    if (drawKiwigramTrustedBadge) {
+                        if (kiwigramTrustedBadgeDrawable == null) {
+                            kiwigramTrustedBadgeDrawable = org.telegram.messenger.KiwigramBadges.createBadgeDrawable(getContext(), resourcesProvider, true);
+                        } else {
+                            org.telegram.messenger.KiwigramBadges.tintBadgeDrawable(kiwigramTrustedBadgeDrawable, resourcesProvider);
+                        }
+                        activeBadge = kiwigramTrustedBadgeDrawable;
                     } else {
-                        org.telegram.messenger.KiwigramBadges.tintBadgeDrawable(kiwigramBadgeDrawable, resourcesProvider);
+                        if (kiwigramBadgeDrawable == null) {
+                            kiwigramBadgeDrawable = org.telegram.messenger.KiwigramBadges.createBadgeDrawable(getContext(), resourcesProvider, false);
+                        } else {
+                            org.telegram.messenger.KiwigramBadges.tintBadgeDrawable(kiwigramBadgeDrawable, resourcesProvider);
+                        }
+                        activeBadge = kiwigramBadgeDrawable;
                     }
-                    if (kiwigramBadgeDrawable != null) {
+                    if (activeBadge != null) {
                         int sz = dp(16);
                         int bx = nameMuteLeft - dp(1);
                         int textTop = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 10 : 14);
@@ -4593,8 +4609,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                                 ? nameLayout.getLineBottom(0) - nameLayout.getLineTop(0)
                                 : dp(20);
                         int by = textTop + (lineHeight - sz) / 2;
-                        kiwigramBadgeDrawable.setBounds(bx, by, bx + sz, by + sz);
-                        kiwigramBadgeDrawable.draw(canvas);
+                        activeBadge.setBounds(bx, by, bx + sz, by + sz);
+                        activeBadge.draw(canvas);
                     }
                 } else {
                     setDrawableBounds(Theme.dialogs_verifiedDrawable, nameMuteLeft - dp(1), y);

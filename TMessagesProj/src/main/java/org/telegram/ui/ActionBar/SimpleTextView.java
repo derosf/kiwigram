@@ -1324,12 +1324,44 @@ public class SimpleTextView extends View implements Drawable.Callback {
         return rightDrawableOutside;
     }
 
+    private OnClickListener rightDrawable2OnClickListener;
+    private boolean maybeClick2;
+
     public void setRightDrawableOnClick(OnClickListener onClickListener) {
         rightDrawableOnClickListener = onClickListener;
     }
 
+    public void setRightDrawable2OnClick(OnClickListener onClickListener) {
+        rightDrawable2OnClickListener = onClickListener;
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (rightDrawable2OnClickListener != null && rightDrawable2 != null) {
+            android.graphics.Rect b = rightDrawable2.getBounds();
+            AndroidUtilities.rectTmp.set(b.left - dp(12), b.top - dp(12), b.right + dp(12), b.bottom + dp(12));
+            if (event.getAction() == MotionEvent.ACTION_DOWN && AndroidUtilities.rectTmp.contains((int) event.getX(), (int) event.getY())) {
+                maybeClick2 = true;
+                touchDownX = event.getX();
+                touchDownY = event.getY();
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                return true;
+            } else if (event.getAction() == MotionEvent.ACTION_MOVE && maybeClick2) {
+                if (Math.abs(event.getX() - touchDownX) >= AndroidUtilities.touchSlop || Math.abs(event.getY() - touchDownY) >= AndroidUtilities.touchSlop) {
+                    maybeClick2 = false;
+                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+                }
+                return true;
+            } else if ((event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) && maybeClick2) {
+                boolean fire = event.getAction() == MotionEvent.ACTION_UP;
+                maybeClick2 = false;
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+                if (fire) {
+                    rightDrawable2OnClickListener.onClick(this);
+                }
+                return true;
+            }
+        }
         if (rightDrawableOnClickListener != null && rightDrawable != null) {
             AndroidUtilities.rectTmp.set(rightDrawableX - dp(16), rightDrawableY - dp(16), rightDrawableX + dp(16), rightDrawableY + dp(16));
             if (event.getAction() == MotionEvent.ACTION_DOWN && AndroidUtilities.rectTmp.contains((int) event.getX(), (int) event.getY())) {

@@ -61,6 +61,12 @@ public class KiwigramTransparencyActivity extends BaseFragment {
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, null);
         listView.setSections();
         listView.setSectionsDrawBackground(true);
+        androidx.recyclerview.widget.DefaultItemAnimator anim = new androidx.recyclerview.widget.DefaultItemAnimator();
+        anim.setSupportsChangeAnimations(false);
+        anim.setAddDuration(240);
+        anim.setRemoveDuration(200);
+        anim.setMoveDuration(240);
+        listView.setItemAnimator(anim);
         root.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         fragmentView = root;
@@ -73,13 +79,17 @@ public class KiwigramTransparencyActivity extends BaseFragment {
         items.add(UItem.asButton(ID_PROFILE_BLUR_MODE, "Верхняя панель профиля", KiwigramThemeConfig.getProfileBlurModeName()));
         items.add(UItem.asShadow(null));
 
-        items.add(UItem.asHeader("Точная настройка Liquid Glass"));
-        items.add(UItem.asButton(ID_LG_REFRACT_INTENSITY, "Преломление у краёв", KiwigramThemeConfig.getLiquidGlassRefractIntensity() + "%"));
-        items.add(UItem.asButton(ID_LG_REFRACT_INDEX, "Индекс преломления (IOR)", String.format(Locale.US, "%.2f", KiwigramThemeConfig.getLiquidGlassRefractIndex())));
-        items.add(UItem.asButton(ID_LG_EDGE_THICKNESS, "Толщина кромки преломления", KiwigramThemeConfig.getLiquidGlassEdgeThickness() + "%"));
-        items.add(UItem.asButton(ID_LG_RIM_BRIGHTNESS, "Яркость блика краёв", KiwigramThemeConfig.getLiquidGlassRimBrightness() + "%"));
-        items.add(UItem.asButton(ID_LG_RESET, "Сбросить параметры Liquid Glass"));
-        items.add(UItem.asShadow("Управляет оптическим преломлением и стеклянным бликом на краях панелей в режиме Liquid Glass (Android 13+)."));
+        boolean liquidGlassActive = KiwigramThemeConfig.getBlurMode() == KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS
+                || KiwigramThemeConfig.getProfileBlurMode() == KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS;
+        if (liquidGlassActive) {
+            items.add(UItem.asHeader("Настройка liquid glass"));
+            items.add(UItem.asButton(ID_LG_REFRACT_INTENSITY, "Преломление у краёв", KiwigramThemeConfig.getLiquidGlassRefractIntensity() + "%"));
+            items.add(UItem.asButton(ID_LG_REFRACT_INDEX, "Индекс преломления (IOR)", String.format(Locale.US, "%.2f", KiwigramThemeConfig.getLiquidGlassRefractIndex())));
+            items.add(UItem.asButton(ID_LG_EDGE_THICKNESS, "Толщина кромки преломления", KiwigramThemeConfig.getLiquidGlassEdgeThickness() + "%"));
+            items.add(UItem.asButton(ID_LG_RIM_BRIGHTNESS, "Яркость блика краёв", KiwigramThemeConfig.getLiquidGlassRimBrightness() + "%"));
+            items.add(UItem.asButton(ID_LG_RESET, "Сбросить параметры Liquid Glass"));
+            items.add(UItem.asShadow("Управляет оптическим преломлением и стеклянным бликом на краях панелей в режиме Liquid Glass (Android 13+)."));
+        }
 
         items.add(UItem.asHeader("Прозрачность"));
         items.add(UItem.asButton(ID_TRANSPARENCY, "Прозрачность панелей и плиток", KiwigramThemeConfig.getSurfaceTransparency() + "%"));

@@ -50,6 +50,9 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
     private static final int ID_SHADOW_STRENGTH = 11;
     private static final int ID_BUBBLE_RADIUS = 12;
 
+    private static final int REQ_IMPORT_IN_FONT = 7401;
+    private static final int REQ_IMPORT_OUT_FONT = 7402;
+
     private static final int[] PRESET_COLORS = new int[]{
             0xFF4F8A24, // Kiwi Green
             0xFF1B5E20, // Forest
@@ -90,6 +93,12 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, null);
         listView.setSections();
         listView.setSectionsDrawBackground(true);
+        androidx.recyclerview.widget.DefaultItemAnimator anim = new androidx.recyclerview.widget.DefaultItemAnimator();
+        anim.setSupportsChangeAnimations(false);
+        anim.setAddDuration(240);
+        anim.setRemoveDuration(200);
+        anim.setMoveDuration(240);
+        listView.setItemAnimator(anim);
         root.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         fragmentView = root;
@@ -98,12 +107,12 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         if (previewView != null) {
-            items.add(UItem.asCustomShadow(previewView, 190));
+            items.add(UItem.asCustomShadow(previewView, 212));
         }
 
         items.add(UItem.asHeader("Шрифт, тени и форма сообщений"));
-        items.add(UItem.asButton(ID_IN_FONT, "Шрифт входящих сообщений", KiwigramThemeConfig.getMessageFontName(KiwigramThemeConfig.getInMessageFont())));
-        items.add(UItem.asButton(ID_OUT_FONT, "Шрифт исходящих сообщений", KiwigramThemeConfig.getMessageFontName(KiwigramThemeConfig.getOutMessageFont())));
+        items.add(UItem.asButton(ID_IN_FONT, "Шрифт входящих сообщений", KiwigramThemeConfig.getMessageFontDisplayName(KiwigramThemeConfig.getInMessageFont(), false)));
+        items.add(UItem.asButton(ID_OUT_FONT, "Шрифт исходящих сообщений", KiwigramThemeConfig.getMessageFontDisplayName(KiwigramThemeConfig.getOutMessageFont(), true)));
         items.add(UItem.asCheck(ID_SHADOW_TOGGLE, "Тени сообщений").setChecked(KiwigramThemeConfig.isMessageShadowEnabled()));
         if (KiwigramThemeConfig.isMessageShadowEnabled()) {
             items.add(UItem.asButton(ID_SHADOW_STRENGTH, "Сила теней", KiwigramThemeConfig.getMessageShadowStrength() + "%"));
@@ -153,13 +162,13 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
         if (item == null) return;
         switch (item.id) {
             case ID_IN_FONT:
-                showFontPickerDialog("Шрифт входящих сообщений", KiwigramThemeConfig.getInMessageFont(), font -> {
+                showFontPickerDialog("Шрифт входящих сообщений", false, KiwigramThemeConfig.getInMessageFont(), font -> {
                     KiwigramThemeConfig.setInMessageFont(font);
                     refresh();
                 });
                 break;
             case ID_OUT_FONT:
-                showFontPickerDialog("Шрифт исходящих сообщений", KiwigramThemeConfig.getOutMessageFont(), font -> {
+                showFontPickerDialog("Шрифт исходящих сообщений", true, KiwigramThemeConfig.getOutMessageFont(), font -> {
                     KiwigramThemeConfig.setOutMessageFont(font);
                     refresh();
                 });
@@ -229,59 +238,134 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
         void onSelected(int val);
     }
 
-    private void showFontPickerDialog(String title, int currentFont, IntCallback callback) {
+    private void showFontPickerDialog(String title, boolean isOut, int currentFont, IntCallback callback) {
         Context context = getParentActivity();
         if (context == null) return;
 
+        android.widget.ScrollView scroll = new android.widget.ScrollView(context);
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(16), dp(8), dp(16), dp(8));
+        scroll.addView(root);
 
         AlertDialog.Builder builder = new AlertDialog.Builder(context);
         builder.setTitle(title);
-        builder.setView(root);
+        builder.setView(scroll);
+        builder.setNeutralButton("Импортировать шрифт", (d, w) -> launchFontPicker(isOut));
         builder.setNegativeButton("Отмена", null);
         AlertDialog dialog = builder.create();
 
         int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
         int textColor = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
 
-        for (int i = 0; i < KiwigramThemeConfig.MSG_FONT_COUNT; i++) {
+        // Built-in fonts (0..5)
+        for (int i = 0; i < KiwigramThemeConfig.MSG_FONT_CUSTOM; i++) {
             final int fontId = i;
-            boolean selected = (fontId == currentFont);
-
-            LinearLayout row = new LinearLayout(context);
-            row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(dp(14), dp(10), dp(14), dp(10));
-            if (selected) {
-                GradientDrawable bg = new GradientDrawable();
-                bg.setCornerRadius(dp(16));
-                bg.setColor(Theme.multAlpha(accent, 0.16f));
-                row.setBackground(bg);
-            }
-
-            TextView nameTv = new TextView(context);
-            nameTv.setText(KiwigramThemeConfig.getMessageFontName(fontId) + (selected ? "  ✓" : ""));
-            nameTv.setTypeface(KiwigramThemeConfig.getTypefaceForFont(fontId));
-            nameTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-            nameTv.setTextColor(selected ? accent : textColor);
-            row.addView(nameTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-            TextView sampleTv = new TextView(context);
-            sampleTv.setText("Пример сообщения Kiwigram 123");
-            sampleTv.setTypeface(KiwigramThemeConfig.getTypefaceForFont(fontId));
-            sampleTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-            sampleTv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
-            row.addView(sampleTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
-
-            row.setOnClickListener(v -> {
-                callback.onSelected(fontId);
-                dialog.dismiss();
-            });
-            root.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 2));
+            addFontRow(context, root, KiwigramThemeConfig.getMessageFontName(fontId),
+                    KiwigramThemeConfig.getTypefaceForFont(fontId),
+                    fontId == currentFont, accent, textColor, () -> {
+                        callback.onSelected(fontId);
+                        dialog.dismiss();
+                    });
         }
 
+        // Imported custom font if available
+        if (KiwigramThemeConfig.hasCustomMessageFont(isOut)) {
+            String customLabel = "Свой: " + KiwigramThemeConfig.getCustomMessageFontName(isOut);
+            addFontRow(context, root, customLabel,
+                    KiwigramThemeConfig.getCustomMessageTypeface(isOut),
+                    currentFont == KiwigramThemeConfig.MSG_FONT_CUSTOM, accent, textColor, () -> {
+                        callback.onSelected(KiwigramThemeConfig.MSG_FONT_CUSTOM);
+                        dialog.dismiss();
+                    });
+        }
+
+        // Prominent import button row at the bottom
+        TextView importRow = new TextView(context);
+        importRow.setText("+ Загрузить свой шрифт (.ttf / .otf)");
+        importRow.setTypeface(AndroidUtilities.bold());
+        importRow.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
+        importRow.setTextColor(accent);
+        importRow.setGravity(Gravity.CENTER);
+        importRow.setPadding(dp(14), dp(12), dp(14), dp(12));
+        GradientDrawable importBg = new GradientDrawable();
+        importBg.setCornerRadius(dp(16));
+        importBg.setColor(Theme.multAlpha(accent, 0.14f));
+        importRow.setBackground(importBg);
+        importRow.setOnClickListener(v -> {
+            dialog.dismiss();
+            launchFontPicker(isOut);
+        });
+        root.addView(importRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 8, 0, 4));
+
         showDialog(dialog);
+    }
+
+    private void addFontRow(Context context, LinearLayout root, String label, android.graphics.Typeface tf,
+                            boolean selected, int accent, int textColor, Runnable onSelect) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(14), dp(10), dp(14), dp(10));
+        if (selected) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(dp(16));
+            bg.setColor(Theme.multAlpha(accent, 0.16f));
+            row.setBackground(bg);
+        }
+
+        TextView nameTv = new TextView(context);
+        nameTv.setText(label + (selected ? "  ✓" : ""));
+        nameTv.setTypeface(tf);
+        nameTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        nameTv.setTextColor(selected ? accent : textColor);
+        row.addView(nameTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextView sampleTv = new TextView(context);
+        sampleTv.setText("Пример сообщения Kiwigram 123");
+        sampleTv.setTypeface(tf);
+        sampleTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        sampleTv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+        row.addView(sampleTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+
+        row.setOnClickListener(v -> onSelect.run());
+        root.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 2));
+    }
+
+    private void launchFontPicker(boolean isOut) {
+        try {
+            android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            intent.putExtra(android.content.Intent.EXTRA_MIME_TYPES, new String[]{
+                    "font/ttf", "font/otf", "application/x-font-ttf", "application/x-font-otf",
+                    "application/font-sfnt", "application/octet-stream", "*/*"
+            });
+            startActivityForResult(intent, isOut ? REQ_IMPORT_OUT_FONT : REQ_IMPORT_IN_FONT);
+        } catch (Throwable e) {
+            if (getParentActivity() != null) {
+                android.widget.Toast.makeText(getParentActivity(), "Не удалось открыть выбор файла", android.widget.Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    @Override
+    public void onActivityResultFragment(int requestCode, int resultCode, android.content.Intent data) {
+        super.onActivityResultFragment(requestCode, resultCode, data);
+        if (resultCode != android.app.Activity.RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        if (requestCode == REQ_IMPORT_IN_FONT || requestCode == REQ_IMPORT_OUT_FONT) {
+            boolean isOut = (requestCode == REQ_IMPORT_OUT_FONT);
+            Context ctx = getParentActivity();
+            if (ctx == null) return;
+            String imported = KiwigramThemeConfig.importCustomMessageFont(ctx, data.getData(), isOut);
+            if (imported != null) {
+                refresh();
+                android.widget.Toast.makeText(ctx, "Шрифт загружен: " + imported, android.widget.Toast.LENGTH_SHORT).show();
+            } else {
+                android.widget.Toast.makeText(ctx, "Выберите корректный файл шрифта (.ttf или .otf)", android.widget.Toast.LENGTH_SHORT).show();
+            }
+        }
     }
 
     private void showSliderDialog(String title, int min, int max, int initial, int defaultVal, String suffix, IntCallback callback) {

@@ -2743,6 +2743,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             );
             if (kiwigramDialogSelectorRect.right > kiwigramDialogSelectorRect.left
                     && kiwigramDialogSelectorRect.bottom > kiwigramDialogSelectorRect.top) {
+                if (selectorView.getScaleX() != 1f || selectorView.getScaleY() != 1f) {
+                    canvas.scale(selectorView.getScaleX(), selectorView.getScaleY(), kiwigramDialogSelectorRect.centerX(), kiwigramDialogSelectorRect.centerY());
+                }
                 kiwigramDialogSelectorPath.addRoundRect(kiwigramDialogSelectorRect, dp(24), dp(24), android.graphics.Path.Direction.CW);
                 canvas.clipPath(kiwigramDialogSelectorPath);
             }

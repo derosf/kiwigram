@@ -3713,7 +3713,17 @@ public class MessageObject {
             audioProgress = player.audioProgress;
             audioProgressSec = player.audioProgressSec;
         }
-        generateLayout(fromUser);
+        android.graphics.Typeface prevTfInit = Theme.chat_msgTextPaint != null ? Theme.chat_msgTextPaint.getTypeface() : null;
+        try {
+            if (Theme.chat_msgTextPaint != null) {
+                Theme.chat_msgTextPaint.setTypeface(org.telegram.ui.ActionBar.KiwigramThemeConfig.getMessageTypeface(isOutOwner()));
+            }
+            generateLayout(fromUser);
+        } finally {
+            if (Theme.chat_msgTextPaint != null) {
+                Theme.chat_msgTextPaint.setTypeface(prevTfInit != null ? prevTfInit : android.graphics.Typeface.DEFAULT);
+            }
+        }
         layoutCreated = true;
         generateThumbs(false);
         checkMediaExistance();
@@ -3978,7 +3988,17 @@ public class MessageObject {
             replaceEmojiToLottieFrame(messageText, emojiOnly);
         }
         checkEmojiOnly(emojiOnly);
-        generateLayout(fromUser);
+        android.graphics.Typeface prevTfInit = Theme.chat_msgTextPaint != null ? Theme.chat_msgTextPaint.getTypeface() : null;
+        try {
+            if (Theme.chat_msgTextPaint != null) {
+                Theme.chat_msgTextPaint.setTypeface(org.telegram.ui.ActionBar.KiwigramThemeConfig.getMessageTypeface(isOutOwner()));
+            }
+            generateLayout(fromUser);
+        } finally {
+            if (Theme.chat_msgTextPaint != null) {
+                Theme.chat_msgTextPaint.setTypeface(prevTfInit != null ? prevTfInit : android.graphics.Typeface.DEFAULT);
+            }
+        }
         setType();
     }
 
@@ -7077,6 +7097,10 @@ public class MessageObject {
         }
     }
 
+    public boolean isKiwigramFontStale() {
+        return layoutCreated && generatedWithKiwigramFont != org.telegram.ui.ActionBar.KiwigramThemeConfig.getMessageFontFor(isOutOwner());
+    }
+
     public boolean checkLayout() {
         if (type != TYPE_TEXT && type != TYPE_EMOJIS && type != TYPE_ARTICLE || messageOwner.peer_id == null || messageText == null || messageText.length() == 0 && !isBotPendingDraft) {
             return false;
@@ -7112,7 +7136,17 @@ public class MessageObject {
             checkEmojiOnly(emojiOnly);
             checkBigAnimatedEmoji();
             setType();
-            generateLayout(fromUser);
+            android.graphics.Typeface prevTf = Theme.chat_msgTextPaint != null ? Theme.chat_msgTextPaint.getTypeface() : null;
+            try {
+                if (Theme.chat_msgTextPaint != null) {
+                    Theme.chat_msgTextPaint.setTypeface(org.telegram.ui.ActionBar.KiwigramThemeConfig.getMessageTypeface(isOutOwner()));
+                }
+                generateLayout(fromUser);
+            } finally {
+                if (Theme.chat_msgTextPaint != null) {
+                    Theme.chat_msgTextPaint.setTypeface(prevTf != null ? prevTf : android.graphics.Typeface.DEFAULT);
+                }
+            }
             if (caption != null) {
                 caption = null;
                 generateCaption();
@@ -8777,9 +8811,6 @@ public class MessageObject {
         generatedWithDensity = AndroidUtilities.density;
         generatedWithFontSize = Theme.chat_msgTextPaint != null ? Theme.chat_msgTextPaint.getTextSize() : 0;
         generatedWithKiwigramFont = org.telegram.ui.ActionBar.KiwigramThemeConfig.getMessageFontFor(isOutOwner());
-        if (Theme.chat_msgTextPaint != null) {
-            Theme.chat_msgTextPaint.setTypeface(org.telegram.ui.ActionBar.KiwigramThemeConfig.getMessageTypeface(isOutOwner()));
-        }
         generatedWithCompactMode = isCompactMode();
         // compact mode: incoming messages span the whole chat with 16dp on each side
         final boolean compactIn = generatedWithCompactMode && !isOutOwner();

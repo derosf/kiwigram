@@ -161,6 +161,7 @@ public class KiwigramAboutActivity extends BaseFragment {
         textCol.addView(verTv, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
 
         card.addView(textCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+        org.telegram.ui.Components.ScaleStateListAnimator.apply(card, 0.02f, 1.2f);
         wrapper.addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         updateBrandHeaderCard(wrapper);

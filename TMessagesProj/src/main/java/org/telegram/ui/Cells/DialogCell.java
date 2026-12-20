@@ -6658,4 +6658,30 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             invalidate();
         }
     }
+
+    private ValueAnimator kiwigramPressAnimator;
+
+    @Override
+    public void setPressed(boolean pressed) {
+        boolean changed = isPressed() != pressed;
+        super.setPressed(pressed);
+        if (changed && isDialogCell) {
+            if (kiwigramPressAnimator != null) {
+                kiwigramPressAnimator.cancel();
+            }
+            float target = pressed ? 0.978f : 1.0f;
+            kiwigramPressAnimator = ValueAnimator.ofFloat(getScaleX(), target);
+            kiwigramPressAnimator.setDuration(pressed ? 120 : 260);
+            kiwigramPressAnimator.setInterpolator(pressed ? CubicBezierInterpolator.EASE_OUT : CubicBezierInterpolator.EASE_OUT_QUINT);
+            kiwigramPressAnimator.addUpdateListener(anim -> {
+                float s = (float) anim.getAnimatedValue();
+                setScaleX(s);
+                setScaleY(s);
+                if (getParent() instanceof View) {
+                    ((View) getParent()).invalidate();
+                }
+            });
+            kiwigramPressAnimator.start();
+        }
+    }
 }

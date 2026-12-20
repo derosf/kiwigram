@@ -412,17 +412,18 @@ public class MessageDrawable extends Drawable {
 
                     Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                     float strengthF = shadowStrength / 100f;
-                    int shadowAlpha = Math.max(18, Math.min(180, (int) (145f * strengthF)));
-                    int shadowBase = Theme.isCurrentThemeDark()
-                            ? android.graphics.Color.argb(shadowAlpha, 0, 0, 0)
-                            : android.graphics.Color.argb(shadowAlpha, 18, 24, 32);
+                    int topA = Math.max(8, Math.min(90, (int) (0x24 * strengthF)));
+                    int botA = Math.max(16, Math.min(140, (int) (0x48 * strengthF)));
+                    int topCol = (topA << 24) | 0x005F6569;
+                    int botCol = (botA << 24) | 0x005F6569;
 
-                    shadowPaint.setColor(0x01000000);
-                    float blurRad = Math.max(1.5f, dp(1.5f + 3.2f * strengthF));
-                    float dyOff = dp(0.6f + 1.4f * strengthF);
-                    shadowPaint.setShadowLayer(blurRad, 0, dyOff, shadowBase);
+                    LinearGradient gradientShader = new LinearGradient(0, 0, 0, dp(40), new int[]{topCol, botCol}, null, Shader.TileMode.CLAMP);
+                    shadowPaint.setShader(gradientShader);
+                    shadowPaint.setColorFilter(new PorterDuffColorFilter(shadowColor, PorterDuff.Mode.MULTIPLY));
+
+                    shadowPaint.setShadowLayer(Math.max(1.5f, 3.5f * strengthF), 0, Math.max(1f, 2f * strengthF), 0xffffffff);
                     if (AndroidUtilities.density > 1) {
-                        setBounds(dp(2), dp(1), bitmap.getWidth() - dp(2), bitmap.getHeight() - dp(3));
+                        setBounds(-1, -1, bitmap.getWidth() + 1, bitmap.getHeight() + 1);
                     } else {
                         setBounds(0, 0, bitmap.getWidth(), bitmap.getHeight());
                     }
@@ -432,18 +433,14 @@ public class MessageDrawable extends Drawable {
                         shadowPaint.setColor(0);
                         shadowPaint.setShadowLayer(0, 0, 0, 0);
                         shadowPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
-                        setBounds(dp(2), dp(1), bitmap.getWidth() - dp(2), bitmap.getHeight() - dp(3));
+                        setBounds(0, 0, bitmap.getWidth(), bitmap.getHeight());
                         draw(canvas, shadowPaint);
                     }
                 }
 
                 Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                 shadowPaint.setColor(color);
-                if (drawWithShadow && AndroidUtilities.density > 1) {
-                    setBounds(dp(2), dp(1), bitmap.getWidth() - dp(2), bitmap.getHeight() - dp(3));
-                } else {
-                    setBounds(0, 0, bitmap.getWidth(), bitmap.getHeight());
-                }
+                setBounds(0, 0, bitmap.getWidth(), bitmap.getHeight());
                 draw(canvas, shadowPaint);
 
                 backgroundDrawable[idx2][idx] = new NinePatchDrawable(bitmap, getByteBuffer(bitmap.getWidth() / 2 - 1, bitmap.getWidth() / 2 + 1, bitmap.getHeight() / 2 - 1, bitmap.getHeight() / 2 + 1, color).array(), new Rect(), null);

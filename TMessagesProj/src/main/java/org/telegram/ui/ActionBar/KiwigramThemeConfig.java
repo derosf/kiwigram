@@ -51,6 +51,8 @@ public class KiwigramThemeConfig {
     private static final String KEY_LG_RIM_BRIGHTNESS = "lg_rim_brightness";
     private static final String KEY_IN_MESSAGE_FONT = "in_message_font";
     private static final String KEY_OUT_MESSAGE_FONT = "out_message_font";
+    private static final String KEY_IN_CUSTOM_FONT_NAME = "in_custom_font_name";
+    private static final String KEY_OUT_CUSTOM_FONT_NAME = "out_custom_font_name";
     private static final String KEY_MESSAGE_SHADOW_ENABLED = "message_shadow_enabled";
     private static final String KEY_MESSAGE_SHADOW_STRENGTH = "message_shadow_strength";
 
@@ -60,7 +62,8 @@ public class KiwigramThemeConfig {
     public static final int MSG_FONT_SERIF = 3;
     public static final int MSG_FONT_ITALIC = 4;
     public static final int MSG_FONT_LIGHT = 5;
-    public static final int MSG_FONT_COUNT = 6;
+    public static final int MSG_FONT_CUSTOM = 6;
+    public static final int MSG_FONT_COUNT = 7;
 
     public static final int BLUR_MODE_NONE = 0;
     public static final int BLUR_MODE_BLUR = 1;
@@ -103,6 +106,10 @@ public class KiwigramThemeConfig {
     private static int lgRimBrightness = 100;    // 0..200 percent
     private static int inMessageFont = MSG_FONT_DEFAULT;
     private static int outMessageFont = MSG_FONT_DEFAULT;
+    private static String inCustomFontName = null;
+    private static String outCustomFontName = null;
+    private static android.graphics.Typeface cachedInCustomTypeface = null;
+    private static android.graphics.Typeface cachedOutCustomTypeface = null;
     private static boolean messageShadowEnabled = false;
     private static int messageShadowStrength = 45; // 10..100 percent
 
@@ -190,6 +197,8 @@ public class KiwigramThemeConfig {
         lgRimBrightness = Math.max(0, Math.min(200, prefs.getInt(KEY_LG_RIM_BRIGHTNESS, 100)));
         inMessageFont = sanitizeMessageFont(prefs.getInt(KEY_IN_MESSAGE_FONT, MSG_FONT_DEFAULT));
         outMessageFont = sanitizeMessageFont(prefs.getInt(KEY_OUT_MESSAGE_FONT, MSG_FONT_DEFAULT));
+        inCustomFontName = prefs.getString(KEY_IN_CUSTOM_FONT_NAME, null);
+        outCustomFontName = prefs.getString(KEY_OUT_CUSTOM_FONT_NAME, null);
         messageShadowEnabled = prefs.getBoolean(KEY_MESSAGE_SHADOW_ENABLED, false);
         messageShadowStrength = Math.max(10, Math.min(100, prefs.getInt(KEY_MESSAGE_SHADOW_STRENGTH, 45)));
 
@@ -731,7 +740,169 @@ public class KiwigramThemeConfig {
             case MSG_FONT_SERIF: return "С засечками";
             case MSG_FONT_ITALIC: return "Курсив";
             case MSG_FONT_LIGHT: return "Тонкий";
+            case MSG_FONT_CUSTOM: return "Свой шрифт";
             default: return "Системный";
+        }
+    }
+
+    public static String getMessageFontDisplayName(int font, boolean isOut) {
+        ensureLoaded();
+        if (font == MSG_FONT_CUSTOM) {
+            String customName = isOut ? outCustomFontName : inCustomFontName;
+            if (customName != null && !customName.isEmpty()) {
+                return customName;
+            }
+            return "Свой шрифт";
+        }
+        return getMessageFontName(font);
+    }
+
+    public static java.io.File getCustomFontFile(boolean isOut) {
+        Context ctx = ApplicationLoader.applicationContext;
+        if (ctx == null) return null;
+        java.io.File dir = new java.io.File(ctx.getFilesDir(), "kiwigram_fonts");
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        return new java.io.File(dir, isOut ? "out_custom.ttf" : "in_custom.ttf");
+    }
+
+    public static boolean hasCustomMessageFont(boolean isOut) {
+        ensureLoaded();
+        java.io.File f = getCustomFontFile(isOut);
+        return f != null && f.exists() && f.length() > 64;
+    }
+
+    public static String getCustomMessageFontName(boolean isOut) {
+        ensureLoaded();
+        String n = isOut ? outCustomFontName : inCustomFontName;
+        return (n != null && !n.isEmpty()) ? n : "Свой шрифт";
+    }
+
+    public static android.graphics.Typeface getCustomMessageTypeface(boolean isOut) {
+        ensureLoaded();
+        if (isOut && cachedOutCustomTypeface != null) {
+            return cachedOutCustomTypeface;
+        }
+        if (!isOut && cachedInCustomTypeface != null) {
+            return cachedInCustomTypeface;
+        }
+        java.io.File f = getCustomFontFile(isOut);
+        if (f != null && f.exists() && f.length() > 64) {
+            try {
+                android.graphics.Typeface tf = android.graphics.Typeface.createFromFile(f);
+                if (tf != null) {
+                    if (isOut) {
+                        cachedOutCustomTypeface = tf;
+                    } else {
+                        cachedInCustomTypeface = tf;
+                    }
+                    return tf;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return android.graphics.Typeface.DEFAULT;
+    }
+
+    /**
+     * Imports a user-selected .ttf / .otf font file from a ContentResolver Uri,
+     * validates it with Typeface.createFromFile, persists it, and activates it.
+     * Returns the display name on success, or null if the file is not a valid font.
+     */
+    public static String importCustomMessageFont(Context ctx, android.net.Uri uri, boolean isOut) {
+        if (ctx == null || uri == null) return null;
+        ensureLoaded();
+        String displayName = null;
+        android.database.Cursor cursor = null;
+        try {
+            cursor = ctx.getContentResolver().query(uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null);
+            if (cursor != null && cursor.moveToFirst()) {
+                displayName = cursor.getString(0);
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (cursor != null) {
+                try { cursor.close(); } catch (Throwable ignored) {}
+            }
+        }
+        if (displayName == null || displayName.trim().isEmpty()) {
+            displayName = "custom_font.ttf";
+        }
+        if (displayName.endsWith(".ttf") || displayName.endsWith(".TTF")
+                || displayName.endsWith(".otf") || displayName.endsWith(".OTF")) {
+            displayName = displayName.substring(0, displayName.length() - 4);
+        }
+
+        java.io.File target = getCustomFontFile(isOut);
+        if (target == null) return null;
+        java.io.File tmp = new java.io.File(target.getParentFile(), (isOut ? "out_tmp_" : "in_tmp_") + System.currentTimeMillis() + ".ttf");
+        java.io.InputStream in = null;
+        java.io.FileOutputStream out = null;
+        try {
+            in = ctx.getContentResolver().openInputStream(uri);
+            if (in == null) return null;
+            out = new java.io.FileOutputStream(tmp);
+            byte[] buf = new byte[8192];
+            int total = 0;
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > 20 * 1024 * 1024) { // 20MB safety cap
+                    return null;
+                }
+                out.write(buf, 0, n);
+            }
+            out.flush();
+            out.close();
+            out = null;
+            in.close();
+            in = null;
+
+            if (total < 64) {
+                return null;
+            }
+            // Validate font with Android Typeface parser
+            android.graphics.Typeface tf = android.graphics.Typeface.createFromFile(tmp);
+            if (tf == null || tf == android.graphics.Typeface.DEFAULT) {
+                return null;
+            }
+            if (target.exists()) {
+                target.delete();
+            }
+            if (!tmp.renameTo(target)) {
+                java.io.FileInputStream fis = new java.io.FileInputStream(tmp);
+                java.io.FileOutputStream fos = new java.io.FileOutputStream(target);
+                while ((n = fis.read(buf)) > 0) {
+                    fos.write(buf, 0, n);
+                }
+                fos.close();
+                fis.close();
+            }
+            if (isOut) {
+                cachedOutCustomTypeface = tf;
+                outCustomFontName = displayName;
+                outMessageFont = MSG_FONT_CUSTOM;
+            } else {
+                cachedInCustomTypeface = tf;
+                inCustomFontName = displayName;
+                inMessageFont = MSG_FONT_CUSTOM;
+            }
+            SharedPreferences prefs = getPrefs();
+            if (prefs != null) {
+                prefs.edit()
+                        .putInt(isOut ? KEY_OUT_MESSAGE_FONT : KEY_IN_MESSAGE_FONT, MSG_FONT_CUSTOM)
+                        .putString(isOut ? KEY_OUT_CUSTOM_FONT_NAME : KEY_IN_CUSTOM_FONT_NAME, displayName)
+                        .apply();
+            }
+            notifyThemeChanged();
+            return displayName;
+        } catch (Throwable ignored) {
+            return null;
+        } finally {
+            try { if (in != null) in.close(); } catch (Throwable ignored) {}
+            try { if (out != null) out.close(); } catch (Throwable ignored) {}
+            try { if (tmp.exists()) tmp.delete(); } catch (Throwable ignored) {}
         }
     }
 
@@ -787,7 +958,11 @@ public class KiwigramThemeConfig {
     }
 
     public static android.graphics.Typeface getMessageTypeface(boolean isOut) {
-        return getTypefaceForFont(getMessageFontFor(isOut));
+        int font = getMessageFontFor(isOut);
+        if (font == MSG_FONT_CUSTOM) {
+            return getCustomMessageTypeface(isOut);
+        }
+        return getTypefaceForFont(font);
     }
 
     public static boolean isMessageShadowEnabled() {
@@ -1058,8 +1233,6 @@ public class KiwigramThemeConfig {
         if (prefs != null) {
             prefs.edit().clear().apply();
         }
-        KiwigramProfileBanner.reset();
-        KiwigramProfileBanner.setNewYearMode(false);
         notifyThemeChanged();
     }
 

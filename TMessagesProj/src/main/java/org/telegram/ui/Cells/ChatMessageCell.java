@@ -14083,6 +14083,17 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 right = getCompactRight();
             }
             final float maxWidth = right - textX;
+            if (currentMessageObject != null && currentMessageObject.isKiwigramFontStale()) {
+                requestLayout();
+            }
+            final android.graphics.Typeface prevMsgTypeface = Theme.chat_msgTextPaint.getTypeface();
+            final boolean useCustomFont = currentMessageObject != null
+                    && org.telegram.ui.ActionBar.KiwigramThemeConfig.getMessageFontFor(currentMessageObject.isOutOwner()) != org.telegram.ui.ActionBar.KiwigramThemeConfig.MSG_FONT_DEFAULT;
+            if (useCustomFont) {
+                Theme.chat_msgTextPaint.setTypeface(org.telegram.ui.ActionBar.KiwigramThemeConfig.getMessageTypeface(currentMessageObject.isOutOwner()));
+            } else {
+                Theme.chat_msgTextPaint.setTypeface(android.graphics.Typeface.DEFAULT);
+            }
             int restore = Integer.MIN_VALUE;
             int oldAlpha = 0;
             int oldLinkAlpha = 0;
@@ -14322,6 +14333,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 Theme.chat_msgTextPaint.setAlpha(oldAlpha);
                 Theme.chat_msgTextPaint.linkColor = ColorUtils.setAlphaComponent(Theme.chat_msgTextPaint.linkColor, oldLinkAlpha);
             }
+            Theme.chat_msgTextPaint.setTypeface(prevMsgTypeface != null ? prevMsgTypeface : android.graphics.Typeface.DEFAULT);
 
             if (restore != Integer.MIN_VALUE) {
                 canvas.restoreToCount(restore);
@@ -17389,7 +17401,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     public void setupTextColors() {
         if (currentMessageObject.isOutOwner()) {
-            Theme.chat_msgTextPaint.setTypeface(org.telegram.ui.ActionBar.KiwigramThemeConfig.getMessageTypeface(true));
             Theme.chat_msgTextPaint.setColor(getThemedColor(Theme.key_chat_messageTextOut));
             Theme.chat_msgGameTextPaint.setColor(getThemedColor(Theme.key_chat_messageTextOut));
             Theme.chat_msgTextCodePaint.setColor(getThemedColor(Theme.key_chat_messageTextOut));
@@ -17403,7 +17414,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             Theme.chat_msgTextCode2Paint.linkColor =
             Theme.chat_msgTextCode3Paint.linkColor = getThemedColor(Theme.key_chat_messageLinkOut);
         } else {
-            Theme.chat_msgTextPaint.setTypeface(org.telegram.ui.ActionBar.KiwigramThemeConfig.getMessageTypeface(false));
             Theme.chat_msgTextPaint.setColor(getThemedColor(Theme.key_chat_messageTextIn));
             Theme.chat_msgGameTextPaint.setColor(getThemedColor(Theme.key_chat_messageTextIn));
             Theme.chat_msgTextCodePaint.setColor(getThemedColor(Theme.key_chat_messageTextIn));

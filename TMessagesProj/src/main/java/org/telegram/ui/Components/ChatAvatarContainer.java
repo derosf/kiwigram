@@ -782,90 +782,74 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         final int actionBarHeight = ActionBar.getCurrentActionBarHeight();
         final int viewTop = (actionBarHeight - avatarImageView.getMeasuredHeight() - 2) / 2 + (occupyStatusBar ? AndroidUtilities.statusBarHeight : 0);
         final int subtitleTop = viewTop + dp(glassMode ? 23.66f : 24);
+
+        avatarImageView.layout(1 + leftPadding, 1 + viewTop, 1 + leftPadding + avatarImageView.getMeasuredWidth(), 1 + viewTop + avatarImageView.getMeasuredHeight());
+        int l = leftPadding + (avatarImageView.getVisibility() == VISIBLE ? dp(glassMode ? 49.66f : 55) : dp(glassMode ? 13 : 1)) + rightAvatarPadding;
         final boolean kiwigramCenter = org.telegram.ui.ActionBar.KiwigramThemeConfig.isCenterTitle();
-        final boolean avatarVisible = avatarImageView.getVisibility() == VISIBLE;
-        final int avatarW = avatarImageView.getMeasuredWidth();
-        final int avatarH = avatarImageView.getMeasuredHeight();
-
-        // Cherrygram-style centered chat header: avatar moves cleanly to the right edge,
-        // while title (+ badge) and subtitle sit dead-center across the screen width.
-        final int avatarBaseX = kiwigramCenter
-                ? Math.max(leftPadding, getMeasuredWidth() - avatarW - dp(6))
-                : leftPadding;
-
-        avatarImageView.layout(1 + avatarBaseX, 1 + viewTop, 1 + avatarBaseX + avatarW, 1 + viewTop + avatarH);
-
-        int l = leftPadding + (avatarVisible ? dp(glassMode ? 49.66f : 55) : dp(glassMode ? 13 : 1)) + rightAvatarPadding;
-        int textMinX = kiwigramCenter ? dp(4) : l;
-        int textMaxX = kiwigramCenter
-                ? (avatarVisible ? Math.max(textMinX + dp(40), avatarBaseX - dp(8)) : getMeasuredWidth() - dp(4))
-                : getMeasuredWidth();
-
-        int parentW = getParent() instanceof View ? ((View) getParent()).getMeasuredWidth() : getMeasuredWidth();
-        int screenCenterInSelf = (parentW / 2) - getLeft();
-
         int titleL = l;
-        int titleW = titleTextView.getMeasuredWidth();
-        if (kiwigramCenter && textMaxX > textMinX) {
-            int clampedW = Math.min(titleW, textMaxX - textMinX);
-            int centered = screenCenterInSelf - clampedW / 2;
-            titleL = Math.max(textMinX, Math.min(centered, textMaxX - clampedW));
-            titleW = clampedW;
+        if (kiwigramCenter && getMeasuredWidth() > l) {
+            int parentW = getParent() instanceof View ? ((View) getParent()).getMeasuredWidth() : getMeasuredWidth();
+            int screenCenterInSelf = (parentW / 2) - getLeft();
+            int tw = titleTextView.getTextWidth() > 0 ? titleTextView.getTextWidth() : titleTextView.getMeasuredWidth();
+            int centered = screenCenterInSelf - tw / 2;
+            int maxLeft = Math.max(l, getMeasuredWidth() - tw - dp(4));
+            titleL = Math.max(l, Math.min(centered, maxLeft));
         }
         SimpleTextView titleTextLargerCopyView = this.titleTextLargerCopyView.get();
         if (getSubtitleTextView().getVisibility() != GONE) {
-            titleTextView.layout(titleL, viewTop + dp(1.66f) - titleTextView.getPaddingTop(), titleL + titleW, viewTop + titleTextView.getTextHeight() + dp(1.66f) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
+            titleTextView.layout(titleL, viewTop + dp(1.66f) - titleTextView.getPaddingTop(), titleL + titleTextView.getMeasuredWidth(), viewTop + titleTextView.getTextHeight() + dp(1.66f) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
             if (titleTextLargerCopyView != null) {
                 titleTextLargerCopyView.layout(titleL, viewTop + dp(1.66f), titleL + titleTextLargerCopyView.getMeasuredWidth(), viewTop + titleTextLargerCopyView.getTextHeight() + dp(1.66f));
             }
         } else {
-            titleTextView.layout(titleL, viewTop + dp(11) - titleTextView.getPaddingTop(), titleL + titleW, viewTop + titleTextView.getTextHeight() + dp(11) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
+            titleTextView.layout(titleL, viewTop + dp(11) - titleTextView.getPaddingTop(), titleL + titleTextView.getMeasuredWidth(), viewTop + titleTextView.getTextHeight() + dp(11) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
             if (titleTextLargerCopyView != null) {
                 titleTextLargerCopyView.layout(titleL, viewTop + dp(10), titleL + titleTextLargerCopyView.getMeasuredWidth(), viewTop + titleTextLargerCopyView.getTextHeight() + dp(10));
             }
         }
         if (communityItem != null) {
             communityItem.layout(
-                avatarBaseX + dp(29f),
+                leftPadding + dp(29f),
                 viewTop + dp(27.33f),
-                avatarBaseX + dp(29f) + communityItem.getMeasuredWidth(),
+                leftPadding + dp(29f) + communityItem.getMeasuredWidth(),
                 viewTop + dp(27.33f) + communityItem.getMeasuredHeight());
         }
         if (timeItem != null) {
             timeItem.layout(
-                avatarBaseX + dp(19.333f),
+                leftPadding + dp(19.333f),
                 viewTop - dp(8),
-                avatarBaseX + dp(19.333f) + timeItem.getMeasuredWidth(),
+                leftPadding + dp(19.333f) + timeItem.getMeasuredWidth(),
                 viewTop - dp(8) + timeItem.getMeasuredHeight()
             );
         }
         if (starBgItem != null) {
-            starBgItem.layout(avatarBaseX + dp(28), viewTop + dp(24), avatarBaseX + dp(28) + starBgItem.getMeasuredWidth(), viewTop + dp(24) + starBgItem.getMeasuredHeight());
+            starBgItem.layout(leftPadding + dp(28), viewTop + dp(24), leftPadding + dp(28) + starBgItem.getMeasuredWidth(), viewTop + dp(24) + starBgItem.getMeasuredHeight());
         }
         if (starFgItem != null) {
-            starFgItem.layout(avatarBaseX + dp(28), viewTop + dp(24), avatarBaseX + dp(28) + starFgItem.getMeasuredWidth(), viewTop + dp(24) + starFgItem.getMeasuredHeight());
+            starFgItem.layout(leftPadding + dp(28), viewTop + dp(24), leftPadding + dp(28) + starFgItem.getMeasuredWidth(), viewTop + dp(24) + starFgItem.getMeasuredHeight());
         }
         if (subtitleTextView != null) {
             int subL = l;
-            int subW = subtitleTextView.getMeasuredWidth();
-            if (kiwigramCenter && textMaxX > textMinX) {
-                int clampedW = Math.min(subW, textMaxX - textMinX);
-                subL = Math.max(textMinX, Math.min(screenCenterInSelf - clampedW / 2, textMaxX - clampedW));
-                subW = clampedW;
+            if (kiwigramCenter && getMeasuredWidth() > l) {
+                int parentW = getParent() instanceof View ? ((View) getParent()).getMeasuredWidth() : getMeasuredWidth();
+                int screenCenterInSelf = (parentW / 2) - getLeft();
+                int sw = subtitleTextView.getTextWidth() > 0 ? subtitleTextView.getTextWidth() : subtitleTextView.getMeasuredWidth();
+                int maxLeft = Math.max(l, getMeasuredWidth() - sw - dp(4));
+                subL = Math.max(l, Math.min(screenCenterInSelf - sw / 2, maxLeft));
             }
-            subtitleTextView.layout(subL, subtitleTop, subL + subW, subtitleTop + subtitleTextView.getTextHeight());
+            subtitleTextView.layout(subL, subtitleTop, subL + subtitleTextView.getMeasuredWidth(), subtitleTop + subtitleTextView.getTextHeight());
         } else if (animatedSubtitleTextView != null) {
-            animatedSubtitleTextView.setGravity(kiwigramCenter ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT);
-            if (kiwigramCenter && textMaxX > textMinX) {
-                int halfAvail = Math.min(screenCenterInSelf - textMinX, textMaxX - screenCenterInSelf);
-                if (halfAvail > dp(32)) {
-                    animatedSubtitleTextView.layout(screenCenterInSelf - halfAvail, subtitleTop, screenCenterInSelf + halfAvail, subtitleTop + animatedSubtitleTextView.getTextHeight());
-                } else {
-                    animatedSubtitleTextView.layout(textMinX, subtitleTop, textMaxX, subtitleTop + animatedSubtitleTextView.getTextHeight());
-                }
-            } else {
-                animatedSubtitleTextView.layout(l, subtitleTop, l + animatedSubtitleTextView.getMeasuredWidth(), subtitleTop + animatedSubtitleTextView.getTextHeight());
+            animatedSubtitleTextView.setGravity(Gravity.LEFT);
+            int subL = l;
+            if (kiwigramCenter && getMeasuredWidth() > l) {
+                int parentW = getParent() instanceof View ? ((View) getParent()).getMeasuredWidth() : getMeasuredWidth();
+                int screenCenterInSelf = (parentW / 2) - getLeft();
+                int sw = (int) Math.ceil(animatedSubtitleTextView.getDrawable().getCurrentWidth());
+                if (sw <= 0) sw = animatedSubtitleTextView.getMeasuredWidth();
+                int maxLeft = Math.max(l, getMeasuredWidth() - sw - dp(4));
+                subL = Math.max(l, Math.min(screenCenterInSelf - sw / 2, maxLeft));
             }
+            animatedSubtitleTextView.layout(subL, subtitleTop, subL + animatedSubtitleTextView.getMeasuredWidth(), subtitleTop + animatedSubtitleTextView.getTextHeight());
         }
         SimpleTextView subtitleTextLargerCopyView = this.subtitleTextLargerCopyView.get();
         if (subtitleTextLargerCopyView != null) {

@@ -4,48 +4,84 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+import android.text.Layout;
+import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.KiwigramThemeConfig;
+import org.telegram.ui.ActionBar.MessageDrawable;
 import org.telegram.ui.ActionBar.Theme;
 
 /**
- * Elegant Material 3 live preview of incoming & outgoing chat bubbles.
- * Reflects bubble colors, text colors, incoming/outgoing fonts, bubble shadows,
- * corner radius, and tail toggle in real time.
+ * Real-engine chat preview for Kiwigram message customization.
+ * Uses Telegram's actual {@link MessageDrawable} (real Bézier tails, real bubble radius,
+ * real shadows) and {@link StaticLayout} so the preview matches real chats pixel-for-pixel.
  */
 public class KiwigramMessagesPreviewView extends View {
 
     private final Paint cardPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint inBubblePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint outBubblePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint datePillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint dateTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint inTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint outTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint timePaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+
     private final RectF cardRect = new RectF();
-    private final RectF bubbleRect = new RectF();
-    private final Path tailPath = new Path();
+    private final RectF dateRect = new RectF();
+    private final Path cardClipPath = new Path();
+
+    private final MessageDrawable inDrawable;
+    private final MessageDrawable outDrawable;
+    private Drawable checkDrawable;
+    private Drawable halfCheckDrawable;
+
+    private int lastGradTopColor;
+    private int lastGradBottomColor;
+    private float lastGradHeight;
 
     public KiwigramMessagesPreviewView(Context context) {
         super(context);
-        setLayerType(LAYER_TYPE_SOFTWARE, null);
         borderPaint.setStyle(Paint.Style.STROKE);
         borderPaint.setStrokeWidth(dp(1));
-        inTextPaint.setTextSize(dp(14.5f));
-        outTextPaint.setTextSize(dp(14.5f));
-        timePaint.setTextSize(dp(10.5f));
+
+        dateTextPaint.setTextSize(dp(11.5f));
+        dateTextPaint.setTypeface(AndroidUtilities.bold());
+
+        inTextPaint.setTextSize(dp(15f));
+        outTextPaint.setTextSize(dp(15f));
+        timePaint.setTextSize(dp(11f));
+
+        inDrawable = new MessageDrawable(MessageDrawable.TYPE_PREVIEW, false, false);
+        outDrawable = new MessageDrawable(MessageDrawable.TYPE_PREVIEW, true, false);
+
+        try {
+            Drawable c1 = ContextCompat.getDrawable(context, R.drawable.msg_check_s);
+            Drawable c2 = ContextCompat.getDrawable(context, R.drawable.msg_halfcheck);
+            if (c1 != null) checkDrawable = c1.mutate();
+            if (c2 != null) halfCheckDrawable = c2.mutate();
+        } catch (Throwable ignored) {
+        }
     }
 
     public void refresh() {
+        inDrawable.forceInvalidatePath = true;
+        outDrawable.forceInvalidatePath = true;
         invalidate();
     }
 
@@ -53,7 +89,7 @@ public class KiwigramMessagesPreviewView extends View {
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         super.onMeasure(
                 MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(dp(190), MeasureSpec.EXACTLY)
+                MeasureSpec.makeMeasureSpec(dp(212), MeasureSpec.EXACTLY)
         );
     }
 
@@ -65,104 +101,177 @@ public class KiwigramMessagesPreviewView extends View {
 
         final boolean isDark = Theme.isCurrentThemeDark();
         final int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
-        final int surfaceBg = Theme.getColor(Theme.key_windowBackgroundGray);
-        final boolean hideTail = KiwigramThemeConfig.isHideMessageTail();
-        final boolean shadowsOn = KiwigramThemeConfig.isMessageShadowEnabled();
-        final float shadowStrength = KiwigramThemeConfig.getMessageShadowStrength() / 100f;
-        final int radiusDp = KiwigramThemeConfig.getMessageBubbleRadiusDp();
+        final int windowBg = Theme.getColor(Theme.key_windowBackgroundGray);
 
-        // Outer sleek Material 3 card container
+        // 1. Rounded Material 3 chat canvas card
         cardRect.set(dp(16), dp(8), w - dp(16), h - dp(8));
-        cardPaint.setColor(ColorUtils.blendARGB(surfaceBg, accent, isDark ? 0.08f : 0.07f));
-        canvas.drawRoundRect(cardRect, dp(24), dp(24), cardPaint);
+        final float cardR = dp(24);
 
-        borderPaint.setColor(isDark ? 0x1FFFFFFF : 0x16000000);
-        canvas.drawRoundRect(cardRect, dp(24), dp(24), borderPaint);
+        canvas.save();
+        cardClipPath.rewind();
+        cardClipPath.addRoundRect(cardRect, cardR, cardR, Path.Direction.CW);
+        canvas.clipPath(cardClipPath);
 
-        final int inBg = Theme.getColor(Theme.key_chat_inBubble);
-        final int outBg = Theme.getColor(Theme.key_chat_outBubble);
-        final int inText = Theme.getColor(Theme.key_chat_messageTextIn);
-        final int outText = Theme.getColor(Theme.key_chat_messageTextOut);
-
-        inBubblePaint.setColor(inBg);
-        outBubblePaint.setColor(outBg);
-        if (shadowsOn) {
-            int shadowAlpha = Math.max(20, Math.min(180, (int) (145f * shadowStrength)));
-            int shadowCol = isDark ? Color.argb(shadowAlpha, 0, 0, 0) : Color.argb(shadowAlpha, 18, 24, 32);
-            float blurR = dp(2f + 5f * shadowStrength);
-            float dyOff = dp(1f + 2f * shadowStrength);
-            inBubblePaint.setShadowLayer(blurR, 0, dyOff, shadowCol);
-            outBubblePaint.setShadowLayer(blurR, 0, dyOff, shadowCol);
+        Drawable wallpaper = Theme.getCachedWallpaper();
+        if (wallpaper != null && !(wallpaper instanceof android.graphics.drawable.ColorDrawable)) {
+            int cw = (int) cardRect.width();
+            int ch = (int) cardRect.height();
+            wallpaper.setBounds((int) cardRect.left, (int) cardRect.top, (int) cardRect.left + cw, (int) cardRect.top + ch);
+            wallpaper.draw(canvas);
+            // Subtle dim/tint overlay so bubbles remain legible and harmonious
+            cardPaint.setShader(null);
+            cardPaint.setColor(isDark ? 0x33000000 : 0x1AFFFFFF);
+            canvas.drawRect(cardRect, cardPaint);
         } else {
-            inBubblePaint.clearShadowLayer();
-            outBubblePaint.clearShadowLayer();
+            int topCol = ColorUtils.blendARGB(windowBg, accent, isDark ? 0.14f : 0.11f);
+            int botCol = ColorUtils.blendARGB(windowBg, accent, isDark ? 0.06f : 0.05f);
+            if (cardPaint.getShader() == null || lastGradTopColor != topCol || lastGradBottomColor != botCol || lastGradHeight != cardRect.height()) {
+                lastGradTopColor = topCol;
+                lastGradBottomColor = botCol;
+                lastGradHeight = cardRect.height();
+                cardPaint.setShader(new LinearGradient(
+                        cardRect.left, cardRect.top,
+                        cardRect.right, cardRect.bottom,
+                        topCol, botCol, Shader.TileMode.CLAMP
+                ));
+            }
+            canvas.drawRect(cardRect, cardPaint);
         }
 
-        inTextPaint.setColor(inText);
-        outTextPaint.setColor(outText);
+        // 2. Date pill ("Сегодня") at top center
+        String dateStr = "Сегодня";
+        float dateW = dateTextPaint.measureText(dateStr);
+        float pillW = dateW + dp(20);
+        float pillH = dp(22);
+        float pillTop = cardRect.top + dp(12);
+        dateRect.set(cardRect.centerX() - pillW / 2f, pillTop, cardRect.centerX() + pillW / 2f, pillTop + pillH);
+        datePillPaint.setColor(isDark ? 0x66000000 : 0x30000000);
+        canvas.drawRoundRect(dateRect, pillH / 2f, pillH / 2f, datePillPaint);
+        dateTextPaint.setColor(0xFFFFFFFF);
+        float dateBase = dateRect.centerY() - (dateTextPaint.ascent() + dateTextPaint.descent()) / 2f;
+        canvas.drawText(dateStr, dateRect.centerX() - dateW / 2f, dateBase, dateTextPaint);
+
+        // Configure paints with live colors & incoming/outgoing fonts
+        final int inTextColor = Theme.getColor(Theme.key_chat_messageTextIn);
+        final int outTextColor = Theme.getColor(Theme.key_chat_messageTextOut);
+        inTextPaint.setColor(inTextColor);
+        outTextPaint.setColor(outTextColor);
         inTextPaint.setTypeface(KiwigramThemeConfig.getMessageTypeface(false));
         outTextPaint.setTypeface(KiwigramThemeConfig.getMessageTypeface(true));
 
-        final float bubbleR = dp(Math.min(22, radiusDp));
+        final int maxTextWidth = Math.max(dp(120), (int) cardRect.width() - dp(86));
 
-        // 1. Incoming bubble (left)
-        String inMsg = "Привет! Как новый Kiwigram? 🥝";
+        // 3. Incoming bubble (real MessageDrawable)
+        String inMsg = "Привет! Как тебе новые настройки?";
         String inTime = "12:40";
-        float inMsgW = inTextPaint.measureText(inMsg);
+        StaticLayout inLayout = buildLayout(inMsg, inTextPaint, maxTextWidth);
+        float inTextW = maxLineWidth(inLayout);
         float inTimeW = timePaint.measureText(inTime);
-        float inBubbleW = Math.min(cardRect.width() - dp(44), inMsgW + inTimeW + dp(34));
-        float inBubbleH = dp(44);
-        float inLeft = cardRect.left + dp(18);
-        float inTop = cardRect.top + dp(20);
+        float inLastLineW = inLayout.getLineCount() > 0 ? inLayout.getLineWidth(inLayout.getLineCount() - 1) : inTextW;
+        boolean inTimeSameLine = (inLastLineW + dp(10) + inTimeW) <= maxTextWidth;
+        float inContentW = inTimeSameLine
+                ? Math.max(inTextW, inLastLineW + dp(10) + inTimeW)
+                : Math.max(inTextW, inTimeW);
+        int inContentH = inLayout.getHeight() + (inTimeSameLine ? 0 : dp(15));
 
-        bubbleRect.set(inLeft, inTop, inLeft + inBubbleW, inTop + inBubbleH);
-        canvas.drawRoundRect(bubbleRect, bubbleR, bubbleR, inBubblePaint);
-        if (!hideTail) {
-            inBubblePaint.clearShadowLayer();
-            tailPath.reset();
-            tailPath.moveTo(bubbleRect.left + dp(4), bubbleRect.bottom - dp(12));
-            tailPath.lineTo(bubbleRect.left - dp(6), bubbleRect.bottom);
-            tailPath.lineTo(bubbleRect.left + dp(14), bubbleRect.bottom);
-            tailPath.close();
-            canvas.drawPath(tailPath, inBubblePaint);
-        }
-        float inBaseline = bubbleRect.centerY() - (inTextPaint.ascent() + inTextPaint.descent()) / 2f;
-        canvas.drawText(inMsg, bubbleRect.left + dp(14), inBaseline, inTextPaint);
-        timePaint.setColor(ColorUtils.setAlphaComponent(inText, 150));
-        canvas.drawText(inTime, bubbleRect.right - inTimeW - dp(12), bubbleRect.bottom - dp(9), timePaint);
+        // MessageDrawable reserves 8dp on tail side (left) and 2dp on opposite side (right)
+        int inLeft = (int) cardRect.left + dp(10);
+        int inTop = (int) dateRect.bottom + dp(12);
+        int inBubbleW = (int) Math.ceil(inContentW) + dp(8 + 2 + 24);
+        int inBubbleH = inContentH + dp(18);
+        inBubbleW = Math.min(inBubbleW, (int) cardRect.width() - dp(28));
 
-        // 2. Outgoing bubble (right)
-        String outMsg = "Выглядит просто идеально ✨";
-        String outTime = "12:41 ✓✓";
-        float outMsgW = outTextPaint.measureText(outMsg);
+        inDrawable.setTop(inTop, (int) cardRect.width(), (int) cardRect.height(), false, false);
+        inDrawable.setBounds(inLeft, inTop, inLeft + inBubbleW, inTop + inBubbleH);
+        inDrawable.draw(canvas);
+
+        canvas.save();
+        canvas.translate(inLeft + dp(8 + 12), inTop + dp(9));
+        inLayout.draw(canvas);
+        canvas.restore();
+
+        timePaint.setColor(ColorUtils.setAlphaComponent(inTextColor, 165));
+        float inTimeX = inLeft + inBubbleW - dp(2 + 11) - inTimeW;
+        float inTimeY = inTop + inBubbleH - dp(8);
+        canvas.drawText(inTime, inTimeX, inTimeY, timePaint);
+
+        // 4. Outgoing bubble (real MessageDrawable + real double checkmarks)
+        String outMsg = "Огонь, выглядит идеально!";
+        String outTime = "12:41";
+        StaticLayout outLayout = buildLayout(outMsg, outTextPaint, maxTextWidth);
+        float outTextW = maxLineWidth(outLayout);
         float outTimeW = timePaint.measureText(outTime);
-        float outBubbleW = Math.min(cardRect.width() - dp(44), outMsgW + outTimeW + dp(34));
-        float outBubbleH = dp(44);
-        float outRight = cardRect.right - dp(18);
-        float outTop = inTop + inBubbleH + dp(14);
+        float checksW = (checkDrawable != null ? dp(17) : 0);
+        float outMetaW = outTimeW + checksW;
+        float outLastLineW = outLayout.getLineCount() > 0 ? outLayout.getLineWidth(outLayout.getLineCount() - 1) : outTextW;
+        boolean outTimeSameLine = (outLastLineW + dp(10) + outMetaW) <= maxTextWidth;
+        float outContentW = outTimeSameLine
+                ? Math.max(outTextW, outLastLineW + dp(10) + outMetaW)
+                : Math.max(outTextW, outMetaW);
+        int outContentH = outLayout.getHeight() + (outTimeSameLine ? 0 : dp(15));
 
-        bubbleRect.set(outRight - outBubbleW, outTop, outRight, outTop + outBubbleH);
-        canvas.drawRoundRect(bubbleRect, bubbleR, bubbleR, outBubblePaint);
-        if (!hideTail) {
-            outBubblePaint.clearShadowLayer();
-            tailPath.reset();
-            tailPath.moveTo(bubbleRect.right - dp(4), bubbleRect.bottom - dp(12));
-            tailPath.lineTo(bubbleRect.right + dp(6), bubbleRect.bottom);
-            tailPath.lineTo(bubbleRect.right - dp(14), bubbleRect.bottom);
-            tailPath.close();
-            canvas.drawPath(tailPath, outBubblePaint);
+        // MessageDrawable reserves 2dp on left and 8dp on tail side (right)
+        int outBubbleW = (int) Math.ceil(outContentW) + dp(8 + 2 + 24);
+        outBubbleW = Math.min(outBubbleW, (int) cardRect.width() - dp(28));
+        int outBubbleH = outContentH + dp(18);
+        int outRight = (int) cardRect.right - dp(10);
+        int outLeft = outRight - outBubbleW;
+        int outTop = inTop + inBubbleH + dp(8);
+
+        outDrawable.setTop(outTop, (int) cardRect.width(), (int) cardRect.height(), false, false);
+        outDrawable.setBounds(outLeft, outTop, outRight, outTop + outBubbleH);
+        outDrawable.draw(canvas);
+
+        canvas.save();
+        canvas.translate(outLeft + dp(2 + 12), outTop + dp(9));
+        outLayout.draw(canvas);
+        canvas.restore();
+
+        int outMetaColor = ColorUtils.setAlphaComponent(outTextColor, 180);
+        timePaint.setColor(outMetaColor);
+        float outTimeX = outRight - dp(8 + 10) - outMetaW;
+        float outTimeY = outTop + outBubbleH - dp(8);
+        canvas.drawText(outTime, outTimeX, outTimeY, timePaint);
+
+        if (checkDrawable != null) {
+            PorterDuffColorFilter cf = new PorterDuffColorFilter(outMetaColor, PorterDuff.Mode.SRC_IN);
+            int cx = (int) (outTimeX + outTimeW + dp(2));
+            int cy = (int) (outTimeY - dp(10.5f));
+            int cw = dp(13);
+            int ch = dp(13);
+            checkDrawable.setColorFilter(cf);
+            checkDrawable.setBounds(cx, cy, cx + cw, cy + ch);
+            checkDrawable.draw(canvas);
+            if (halfCheckDrawable != null) {
+                halfCheckDrawable.setColorFilter(cf);
+                halfCheckDrawable.setBounds(cx + dp(4), cy, cx + dp(4) + cw, cy + ch);
+                halfCheckDrawable.draw(canvas);
+            }
         }
-        float outBaseline = bubbleRect.centerY() - (outTextPaint.ascent() + outTextPaint.descent()) / 2f;
-        canvas.drawText(outMsg, bubbleRect.left + dp(14), outBaseline, outTextPaint);
-        timePaint.setColor(ColorUtils.setAlphaComponent(outText, 165));
-        canvas.drawText(outTime, bubbleRect.right - outTimeW - dp(12), bubbleRect.bottom - dp(9), timePaint);
 
-        // Subtle M3 summary pill at bottom center
-        String tag = (shadowsOn ? "Тени " + KiwigramThemeConfig.getMessageShadowStrength() + "%" : "Без теней")
-                + " • " + radiusDp + "dp"
-                + (hideTail ? " • Без хвостика" : "");
-        timePaint.setColor(ColorUtils.setAlphaComponent(isDark ? 0xFFFFFFFF : 0xFF000000, 125));
-        float tagW = timePaint.measureText(tag);
-        canvas.drawText(tag, cardRect.centerX() - tagW / 2f, cardRect.bottom - dp(12), timePaint);
+        canvas.restore();
+
+        // Crisp Material 3 card outline
+        borderPaint.setColor(isDark ? 0x22FFFFFF : 0x18000000);
+        canvas.drawRoundRect(cardRect, cardR, cardR, borderPaint);
+    }
+
+    private static StaticLayout buildLayout(String text, TextPaint paint, int maxWidth) {
+        float measured = paint.measureText(text);
+        int width = Math.max(dp(24), Math.min(maxWidth, (int) Math.ceil(measured) + dp(2)));
+        return StaticLayout.Builder.obtain(text, 0, text.length(), paint, width)
+                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                .setLineSpacing(0f, 1.0f)
+                .setIncludePad(false)
+                .build();
+    }
+
+    private static float maxLineWidth(StaticLayout layout) {
+        float max = 0f;
+        for (int i = 0; i < layout.getLineCount(); i++) {
+            float lw = layout.getLineWidth(i);
+            if (lw > max) max = lw;
+        }
+        return max;
     }
 }

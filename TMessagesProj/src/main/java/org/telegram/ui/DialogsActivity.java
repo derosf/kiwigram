@@ -4029,7 +4029,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         if (child.getAlpha() < 1f) {
                             tilePaint.setAlpha((int) (prevAlpha * child.getAlpha()));
                         }
+                        boolean scaled = child.getScaleX() != 1f || child.getScaleY() != 1f;
+                        if (scaled) {
+                            c.save();
+                            c.scale(child.getScaleX(), child.getScaleY(), tileRect.centerX(), tileRect.centerY());
+                        }
                         c.drawRoundRect(tileRect, radius, radius, tilePaint);
+                        if (scaled) {
+                            c.restore();
+                        }
                         tilePaint.setAlpha(prevAlpha);
                     }
                 }

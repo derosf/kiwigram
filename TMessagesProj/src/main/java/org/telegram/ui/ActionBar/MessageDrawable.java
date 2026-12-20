@@ -99,6 +99,7 @@ public class MessageDrawable extends Drawable {
     public boolean isCrossfadeBackground;
     public boolean lastDrawWithShadow;
     public boolean lastHideTail;
+    public int lastShadowStrength = -1;
     private Bitmap crosfadeFromBitmap;
     private Shader crosfadeFromBitmapShader;
 
@@ -391,11 +392,13 @@ public class MessageDrawable extends Drawable {
             color = getColor(isOut ? Theme.key_chat_outBubble : Theme.key_chat_inBubble);
         }
 
-        boolean drawWithShadow = false; // Kiwigram: flat Google Messages Material You bubbles
+        boolean drawWithShadow = KiwigramThemeConfig.isMessageShadowEnabled();
+        int shadowStrength = KiwigramThemeConfig.getMessageShadowStrength();
         boolean hideTail = KiwigramThemeConfig.isHideMessageTail();
         int shadowColor = getColor(isOut ? Theme.key_chat_outBubbleShadow : Theme.key_chat_inBubbleShadow);
-        if (lastHideTail != hideTail || lastDrawWithShadow != drawWithShadow || currentBackgroundDrawableRadius[idx2][idx] != newRad || (drawWithShadow && shadowDrawableColor[idx] != shadowColor) || backgroundDrawableColor[idx2][idx] != color) {
+        if (lastHideTail != hideTail || lastDrawWithShadow != drawWithShadow || lastShadowStrength != shadowStrength || currentBackgroundDrawableRadius[idx2][idx] != newRad || (drawWithShadow && shadowDrawableColor[idx] != shadowColor) || backgroundDrawableColor[idx2][idx] != color) {
             lastHideTail = hideTail;
+            lastShadowStrength = shadowStrength;
             currentBackgroundDrawableRadius[idx2][idx] = newRad;
             renderingBackgroundCache = true;
             try {
@@ -408,14 +411,18 @@ public class MessageDrawable extends Drawable {
                     shadowDrawableColor[idx] = shadowColor;
 
                     Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    float strengthF = shadowStrength / 100f;
+                    int shadowAlpha = Math.max(18, Math.min(180, (int) (145f * strengthF)));
+                    int shadowBase = Theme.isCurrentThemeDark()
+                            ? android.graphics.Color.argb(shadowAlpha, 0, 0, 0)
+                            : android.graphics.Color.argb(shadowAlpha, 18, 24, 32);
 
-                    LinearGradient gradientShader = new LinearGradient(0, 0, 0, dp(40), new int[]{0x155F6569, 0x295F6569}, null, Shader.TileMode.CLAMP);
-                    shadowPaint.setShader(gradientShader);
-                    shadowPaint.setColorFilter(new PorterDuffColorFilter(shadowColor, PorterDuff.Mode.MULTIPLY));
-
-                    shadowPaint.setShadowLayer(2, 0, 1, 0xffffffff);
+                    shadowPaint.setColor(0x01000000);
+                    float blurRad = Math.max(1.5f, dp(1.5f + 3.2f * strengthF));
+                    float dyOff = dp(0.6f + 1.4f * strengthF);
+                    shadowPaint.setShadowLayer(blurRad, 0, dyOff, shadowBase);
                     if (AndroidUtilities.density > 1) {
-                        setBounds(-1, -1, bitmap.getWidth() + 1, bitmap.getHeight() + 1);
+                        setBounds(dp(2), dp(1), bitmap.getWidth() - dp(2), bitmap.getHeight() - dp(3));
                     } else {
                         setBounds(0, 0, bitmap.getWidth(), bitmap.getHeight());
                     }
@@ -425,14 +432,18 @@ public class MessageDrawable extends Drawable {
                         shadowPaint.setColor(0);
                         shadowPaint.setShadowLayer(0, 0, 0, 0);
                         shadowPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
-                        setBounds(0, 0, bitmap.getWidth(), bitmap.getHeight());
+                        setBounds(dp(2), dp(1), bitmap.getWidth() - dp(2), bitmap.getHeight() - dp(3));
                         draw(canvas, shadowPaint);
                     }
                 }
 
                 Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                 shadowPaint.setColor(color);
-                setBounds(0, 0, bitmap.getWidth(), bitmap.getHeight());
+                if (drawWithShadow && AndroidUtilities.density > 1) {
+                    setBounds(dp(2), dp(1), bitmap.getWidth() - dp(2), bitmap.getHeight() - dp(3));
+                } else {
+                    setBounds(0, 0, bitmap.getWidth(), bitmap.getHeight());
+                }
                 draw(canvas, shadowPaint);
 
                 backgroundDrawable[idx2][idx] = new NinePatchDrawable(bitmap, getByteBuffer(bitmap.getWidth() / 2 - 1, bitmap.getWidth() / 2 + 1, bitmap.getHeight() / 2 - 1, bitmap.getHeight() / 2 + 1, color).array(), new Rect(), null);

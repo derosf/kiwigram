@@ -5,7 +5,6 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
-import org.telegram.messenger.MessagesController;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -18,10 +17,10 @@ import org.telegram.ui.Components.UniversalRecyclerView;
 import java.util.ArrayList;
 
 /**
- * Kiwigram Settings hub with clean logical categories:
+ * Kiwigram Settings hub with top brand card and clean categories:
  * 1. Оформление (Внешний вид, Нижняя панель, Иконка приложения)
- * 2. Чаты (Сохранение удалённых, Автоответчик, Пузырьки)
- * 3. О Kiwigram (создатель и официальный канал)
+ * 2. Чаты (Сохранение удалённых, Автоответчик)
+ * 3. О Kiwigram (Создатель, Канал форка, Поддержать проект)
  */
 public class KiwigramSettingsActivity extends BaseFragment {
 
@@ -29,11 +28,10 @@ public class KiwigramSettingsActivity extends BaseFragment {
     private static final int ID_BOTTOM_BAR = 2;
     private static final int ID_APP_ICON = 3;
     private static final int ID_CHATS = 4;
-    private static final int ID_CREATOR = 5;
-    private static final int ID_CHANNEL = 6;
-    private static final int ID_SUPPORT = 7;
+    private static final int ID_ABOUT = 5;
 
     private UniversalRecyclerView listView;
+    private FrameLayout headerCard;
 
     @Override
     public View createView(Context context) {
@@ -52,6 +50,8 @@ public class KiwigramSettingsActivity extends BaseFragment {
         FrameLayout frameLayout = new FrameLayout(context);
         frameLayout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
 
+        headerCard = KiwigramAboutActivity.createBrandHeaderCard(context);
+
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, null);
         listView.setSections();
         listView.setSectionsDrawBackground(true);
@@ -64,22 +64,22 @@ public class KiwigramSettingsActivity extends BaseFragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (headerCard != null) {
+            KiwigramAboutActivity.updateBrandHeaderCard(headerCard);
+        }
+        if (fragmentView != null) {
+            fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        }
         if (listView != null && listView.adapter != null) {
             listView.adapter.update(true);
         }
     }
 
-    private String getCurrentIconName() {
-        if (LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.AQUA)) {
-            return "Синий неон";
-        }
-        if (LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.NOX)) {
-            return "Тёмный монохром";
-        }
-        return "Kiwi Зелёная";
-    }
-
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        if (headerCard != null) {
+            items.add(UItem.asCustomShadow(headerCard, 102));
+        }
+
         items.add(UItem.asHeader("Оформление"));
         items.add(UItem.asButton(ID_APPEARANCE, org.telegram.messenger.R.drawable.ms_kiwi_palette, "Внешний вид"));
         items.add(UItem.asButton(ID_BOTTOM_BAR, org.telegram.messenger.R.drawable.ms_kiwi_bottom_bar, "Нижняя панель"));
@@ -90,10 +90,8 @@ public class KiwigramSettingsActivity extends BaseFragment {
         items.add(UItem.asButton(ID_CHATS, org.telegram.messenger.R.drawable.ms_settings_chat, "Чаты"));
         items.add(UItem.asShadow(null));
 
-        items.add(UItem.asHeader("О Kiwigram"));
-        items.add(UItem.asButton(ID_SUPPORT, org.telegram.messenger.R.drawable.ms_settings_stars, "Поддержать проект"));
-        items.add(UItem.asButton(ID_CREATOR, org.telegram.messenger.R.drawable.ms_settings_account, "Создатель", "@derosf"));
-        items.add(UItem.asButton(ID_CHANNEL, org.telegram.messenger.R.drawable.ms_settings_features, "Официальный канал", "@kiwigramoffical"));
+        items.add(UItem.asHeader("Информация"));
+        items.add(UItem.asButton(ID_ABOUT, org.telegram.messenger.R.drawable.ms_settings_features, "О Kiwigram"));
         items.add(UItem.asShadow(null));
     }
 
@@ -112,14 +110,8 @@ public class KiwigramSettingsActivity extends BaseFragment {
             case ID_CHATS:
                 presentFragment(new KiwigramChatsActivity());
                 break;
-            case ID_SUPPORT:
-                org.telegram.messenger.KiwigramBadges.showSupportProjectDialog(this);
-                break;
-            case ID_CREATOR:
-                MessagesController.getInstance(currentAccount).openByUserName("derosf", this, 0);
-                break;
-            case ID_CHANNEL:
-                MessagesController.getInstance(currentAccount).openByUserName("kiwigramoffical", this, 0);
+            case ID_ABOUT:
+                presentFragment(new KiwigramAboutActivity());
                 break;
         }
     }
@@ -184,6 +176,9 @@ public class KiwigramSettingsActivity extends BaseFragment {
 
             row.setOnClickListener(v -> {
                 LauncherIconController.setIcon(icons[idx]);
+                if (headerCard != null) {
+                    KiwigramAboutActivity.updateBrandHeaderCard(headerCard);
+                }
                 if (listView != null && listView.adapter != null) {
                     listView.adapter.update(true);
                 }

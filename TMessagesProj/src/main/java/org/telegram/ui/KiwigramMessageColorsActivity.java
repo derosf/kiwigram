@@ -17,6 +17,7 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -30,7 +31,9 @@ import org.telegram.ui.Components.UniversalRecyclerView;
 import java.util.ArrayList;
 
 /**
- * Kiwigram Appearance -> "Цвет сообщений и текста сообщений" tab.
+ * Kiwigram Appearance -> "Сообщения" tab:
+ * Live preview, bubble & text colors, incoming/outgoing fonts, message shadows,
+ * corner radius, tail toggle, and .kiwi config export/import.
  */
 public class KiwigramMessageColorsActivity extends BaseFragment {
 
@@ -41,7 +44,11 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
     private static final int ID_EXPORT_CONFIG = 5;
     private static final int ID_IMPORT_CONFIG = 6;
     private static final int ID_HIDE_TAIL = 7;
-    private static final int ID_PREVIEW = 8;
+    private static final int ID_IN_FONT = 8;
+    private static final int ID_OUT_FONT = 9;
+    private static final int ID_SHADOW_TOGGLE = 10;
+    private static final int ID_SHADOW_STRENGTH = 11;
+    private static final int ID_BUBBLE_RADIUS = 12;
 
     private static final int[] PRESET_COLORS = new int[]{
             0xFF4F8A24, // Kiwi Green
@@ -91,8 +98,19 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         if (previewView != null) {
-            items.add(UItem.asCustomShadow(previewView, 186));
+            items.add(UItem.asCustomShadow(previewView, 190));
         }
+
+        items.add(UItem.asHeader("Шрифт, тени и форма сообщений"));
+        items.add(UItem.asButton(ID_IN_FONT, "Шрифт входящих сообщений", KiwigramThemeConfig.getMessageFontName(KiwigramThemeConfig.getInMessageFont())));
+        items.add(UItem.asButton(ID_OUT_FONT, "Шрифт исходящих сообщений", KiwigramThemeConfig.getMessageFontName(KiwigramThemeConfig.getOutMessageFont())));
+        items.add(UItem.asCheck(ID_SHADOW_TOGGLE, "Тени сообщений").setChecked(KiwigramThemeConfig.isMessageShadowEnabled()));
+        if (KiwigramThemeConfig.isMessageShadowEnabled()) {
+            items.add(UItem.asButton(ID_SHADOW_STRENGTH, "Сила теней", KiwigramThemeConfig.getMessageShadowStrength() + "%"));
+        }
+        items.add(UItem.asButton(ID_BUBBLE_RADIUS, "Скругление углов сообщений", KiwigramThemeConfig.getMessageBubbleRadiusDp() + " dp"));
+        items.add(UItem.asCheck(ID_HIDE_TAIL, "Убрать хвостик у сообщений").setChecked(KiwigramThemeConfig.isHideMessageTail()));
+        items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Цвет пузырьков и текста"));
         items.add(UItem.asButton(
@@ -123,7 +141,6 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getInTextColor())
                         : "По умолчанию"
         ));
-        items.add(UItem.asCheck(ID_HIDE_TAIL, "Убрать хвостик у сообщений").setChecked(KiwigramThemeConfig.isHideMessageTail()));
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Конфиг цветов (.kiwi)"));
@@ -135,6 +152,42 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
     private void onClick(UItem item, View view, int position, float x, float y) {
         if (item == null) return;
         switch (item.id) {
+            case ID_IN_FONT:
+                showFontPickerDialog("Шрифт входящих сообщений", KiwigramThemeConfig.getInMessageFont(), font -> {
+                    KiwigramThemeConfig.setInMessageFont(font);
+                    refresh();
+                });
+                break;
+            case ID_OUT_FONT:
+                showFontPickerDialog("Шрифт исходящих сообщений", KiwigramThemeConfig.getOutMessageFont(), font -> {
+                    KiwigramThemeConfig.setOutMessageFont(font);
+                    refresh();
+                });
+                break;
+            case ID_SHADOW_TOGGLE:
+                KiwigramThemeConfig.setMessageShadowEnabled(!KiwigramThemeConfig.isMessageShadowEnabled());
+                refresh();
+                break;
+            case ID_SHADOW_STRENGTH:
+                showSliderDialog(
+                        "Сила теней сообщений",
+                        10, 100, KiwigramThemeConfig.getMessageShadowStrength(), 45, "%",
+                        val -> {
+                            KiwigramThemeConfig.setMessageShadowStrength(val);
+                            refresh();
+                        }
+                );
+                break;
+            case ID_BUBBLE_RADIUS:
+                showSliderDialog(
+                        "Скругление углов сообщений",
+                        4, 28, KiwigramThemeConfig.getMessageBubbleRadiusDp(), 17, " dp",
+                        val -> {
+                            KiwigramThemeConfig.setMessageBubbleRadiusDp(val);
+                            refresh();
+                        }
+                );
+                break;
             case ID_OUT_BUBBLE:
                 showColorPickerDialog("Фон исходящих сообщений", KiwigramThemeConfig.getOutBubbleColor(), color -> {
                     KiwigramThemeConfig.setOutBubbleColor(color);
@@ -170,6 +223,106 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
                 showImportConfigDialog();
                 break;
         }
+    }
+
+    private interface IntCallback {
+        void onSelected(int val);
+    }
+
+    private void showFontPickerDialog(String title, int currentFont, IntCallback callback) {
+        Context context = getParentActivity();
+        if (context == null) return;
+
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16), dp(8), dp(16), dp(8));
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(context);
+        builder.setTitle(title);
+        builder.setView(root);
+        builder.setNegativeButton("Отмена", null);
+        AlertDialog dialog = builder.create();
+
+        int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
+        int textColor = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
+
+        for (int i = 0; i < KiwigramThemeConfig.MSG_FONT_COUNT; i++) {
+            final int fontId = i;
+            boolean selected = (fontId == currentFont);
+
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(dp(14), dp(10), dp(14), dp(10));
+            if (selected) {
+                GradientDrawable bg = new GradientDrawable();
+                bg.setCornerRadius(dp(16));
+                bg.setColor(Theme.multAlpha(accent, 0.16f));
+                row.setBackground(bg);
+            }
+
+            TextView nameTv = new TextView(context);
+            nameTv.setText(KiwigramThemeConfig.getMessageFontName(fontId) + (selected ? "  ✓" : ""));
+            nameTv.setTypeface(KiwigramThemeConfig.getTypefaceForFont(fontId));
+            nameTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            nameTv.setTextColor(selected ? accent : textColor);
+            row.addView(nameTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            TextView sampleTv = new TextView(context);
+            sampleTv.setText("Пример сообщения Kiwigram 123");
+            sampleTv.setTypeface(KiwigramThemeConfig.getTypefaceForFont(fontId));
+            sampleTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            sampleTv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+            row.addView(sampleTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+
+            row.setOnClickListener(v -> {
+                callback.onSelected(fontId);
+                dialog.dismiss();
+            });
+            root.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 2));
+        }
+
+        showDialog(dialog);
+    }
+
+    private void showSliderDialog(String title, int min, int max, int initial, int defaultVal, String suffix, IntCallback callback) {
+        Context context = getParentActivity();
+        if (context == null) return;
+
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20), dp(14), dp(20), dp(8));
+
+        final int[] value = new int[]{Math.max(min, Math.min(max, initial))};
+
+        TextView label = new TextView(context);
+        label.setText(value[0] + suffix);
+        label.setTypeface(AndroidUtilities.bold());
+        label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        label.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        label.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.addView(label, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+
+        SeekBar sb = new SeekBar(context);
+        sb.setMax(max - min);
+        sb.setProgress(value[0] - min);
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                value[0] = min + progress;
+                label.setText(value[0] + suffix);
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+        root.addView(sb, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        AlertDialog.Builder b = new AlertDialog.Builder(context);
+        b.setTitle(title);
+        b.setView(root);
+        b.setPositiveButton("Применить", (d, w) -> callback.onSelected(value[0]));
+        b.setNeutralButton("Сброс", (d, w) -> callback.onSelected(defaultVal));
+        b.setNegativeButton("Отмена", null);
+        showDialog(b.create());
     }
 
     private void refresh() {

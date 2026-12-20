@@ -68,6 +68,7 @@ public final class GlassRimRenderer {
     /** Draws the rim of the rounded rect (left, top, right, bottom; radii as in Path#addRoundRect), faded by alpha. */
     public void draw(@NonNull Canvas canvas, float left, float top, float right, float bottom,
                      @NonNull float[] shapeRadii, @NonNull GlassRim rim, float alpha) {
+        alpha = Math.min(1f, alpha * org.telegram.ui.ActionBar.KiwigramThemeConfig.getLiquidGlassRimBrightnessFactor());
         final float w = right - left, h = bottom - top;
         if (w < 1 || h < 1 || alpha <= 0) {
             return;
@@ -93,6 +94,7 @@ public final class GlassRimRenderer {
      */
     public void drawPath(@NonNull Canvas canvas, @NonNull Path shape, long shapeKey, float left, float top, float right, float bottom,
                          @NonNull GlassRim rim, float alpha) {
+        alpha = Math.min(1f, alpha * org.telegram.ui.ActionBar.KiwigramThemeConfig.getLiquidGlassRimBrightnessFactor());
         final float w = right - left, h = bottom - top;
         if (w < 1 || h < 1 || alpha <= 0) {
             return;

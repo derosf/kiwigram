@@ -814,8 +814,8 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
             statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
         } else if (allowEmojiStatus && !savedMessages && (org.telegram.messenger.KiwigramBadges.hasBadge(user) || org.telegram.messenger.KiwigramBadges.hasBadge(chat))) {
             Drawable kiwiBadge = user != null
-                    ? org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), resourcesProvider, user, 18)
-                    : org.telegram.messenger.KiwigramBadges.createBadgeDrawableForChat(getContext(), resourcesProvider, chat, 18);
+                    ? org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), resourcesProvider, user, 21)
+                    : org.telegram.messenger.KiwigramBadges.createBadgeDrawableForChat(getContext(), resourcesProvider, chat, 21);
             statusDrawable.set(kiwiBadge, animated);
             statusDrawable.setColor(null);
         } else if (allowEmojiStatus && verified) {

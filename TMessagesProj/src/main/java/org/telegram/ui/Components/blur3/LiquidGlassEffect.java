@@ -102,6 +102,12 @@ public class LiquidGlassEffect {
             radiusRightBottom = height * (1.0f - a);
         }
 
+        // Kiwigram: apply fine-tuned Liquid Glass edge refraction parameters
+        float maxEdge = Math.max(1f, Math.min(width, height) * 0.46f);
+        thickness = Math.max(1f, Math.min(thickness * org.telegram.ui.ActionBar.KiwigramThemeConfig.getLiquidGlassEdgeThicknessFactor(), maxEdge));
+        intensity = Math.max(0f, intensity * org.telegram.ui.ActionBar.KiwigramThemeConfig.getLiquidGlassRefractIntensityFactor());
+        index = org.telegram.ui.ActionBar.KiwigramThemeConfig.getLiquidGlassRefractIndex();
+
         if (
             this.downsample != downsample ||
             Math.abs(this.width - width) > 0.1f ||

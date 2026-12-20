@@ -484,7 +484,12 @@ public class KiwigramBadges {
 
             Bitmap badgeBmp = getKiwiBadgeBitmap(context);
             if (badgeBmp == null || badgeBmp.isRecycled()) return;
-            srcRect.set(0, 0, badgeBmp.getWidth(), badgeBmp.getHeight());
+            // Trim empty transparent outer margin of kiwigram_badge.png (~6.5%) so the badge fills its full bounds
+            int bbw = badgeBmp.getWidth();
+            int bbh = badgeBmp.getHeight();
+            int padX = (int) (bbw * 0.065f);
+            int padY = (int) (bbh * 0.065f);
+            srcRect.set(padX, padY, bbw - padX, bbh - padY);
             boundsF.set(bounds);
 
             int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);

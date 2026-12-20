@@ -164,6 +164,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     protected int selectorPosition;
     protected View selectorView;
     protected android.graphics.Rect selectorRect = new android.graphics.Rect();
+    private final android.graphics.Path kiwigramDialogSelectorPath = new android.graphics.Path();
+    private final android.graphics.RectF kiwigramDialogSelectorRect = new android.graphics.RectF();
     private boolean isChildViewEnabled;
     private int translateSelector = -1;
 
@@ -2728,6 +2730,22 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         if (sectionsItemDecoration != null) {
             canvas.save();
             clipChild(canvas, selectorView);
+            selectorDrawable.draw(canvas);
+            canvas.restore();
+        } else if (selectorView instanceof org.telegram.ui.Cells.DialogCell) {
+            canvas.save();
+            kiwigramDialogSelectorPath.rewind();
+            kiwigramDialogSelectorRect.set(
+                    selectorRect.left + dp(12),
+                    selectorRect.top + dp(3),
+                    selectorRect.right - dp(12),
+                    selectorRect.bottom - dp(3)
+            );
+            if (kiwigramDialogSelectorRect.right > kiwigramDialogSelectorRect.left
+                    && kiwigramDialogSelectorRect.bottom > kiwigramDialogSelectorRect.top) {
+                kiwigramDialogSelectorPath.addRoundRect(kiwigramDialogSelectorRect, dp(24), dp(24), android.graphics.Path.Direction.CW);
+                canvas.clipPath(kiwigramDialogSelectorPath);
+            }
             selectorDrawable.draw(canvas);
             canvas.restore();
         } else {

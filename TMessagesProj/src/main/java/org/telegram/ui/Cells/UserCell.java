@@ -713,9 +713,9 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
             nameTextView.setRightDrawableTopPadding(0);
         }
         if (currentUser != null && org.telegram.messenger.KiwigramBadges.hasBadge(currentUser)) {
-            nameTextView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), resourcesProvider, currentUser, 18));
+            nameTextView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), resourcesProvider, currentUser, 21));
         } else if (currentChat != null && org.telegram.messenger.KiwigramBadges.hasBadge(currentChat)) {
-            nameTextView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForChat(getContext(), resourcesProvider, currentChat, 18));
+            nameTextView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForChat(getContext(), resourcesProvider, currentChat, 21));
         } else {
             nameTextView.setRightDrawable2(null);
         }

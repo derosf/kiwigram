@@ -668,7 +668,15 @@ public class AvatarDrawable extends Drawable {
         if (avatarType == AVATAR_TYPE_ARCHIVED) {
             if (archivedAvatarProgress != 0) {
                 backgroundPaint.setColor(ColorUtils.setAlphaComponent(getThemedColor(Theme.key_avatar_backgroundArchived), alpha));
-                canvas.drawCircle(size / 2.0f, size / 2.0f, size / 2.0f * archivedAvatarProgress, backgroundPaint);
+                if (KiwigramAvatarShape.isCustom()) {
+                    float half = size / 2.0f * archivedAvatarProgress;
+                    float cx = size / 2.0f;
+                    AndroidUtilities.rectTmp.set(cx - half, cx - half, cx + half, cx + half);
+                    KiwigramAvatarShape.buildPath(kiwigramShapePath, AndroidUtilities.rectTmp, KiwigramAvatarShape.current);
+                    canvas.drawPath(kiwigramShapePath, backgroundPaint);
+                } else {
+                    canvas.drawCircle(size / 2.0f, size / 2.0f, size / 2.0f * archivedAvatarProgress, backgroundPaint);
+                }
                 if (Theme.dialogs_archiveAvatarDrawableRecolored) {
                     Theme.dialogs_archiveAvatarDrawable.beginApplyLayerColors();
                     Theme.dialogs_archiveAvatarDrawable.setLayerColor("Arrow1", Theme.getNonAnimatedColor(Theme.key_avatar_backgroundArchived));

@@ -45,6 +45,22 @@ public class KiwigramThemeConfig {
     private static final String KEY_AVATAR_SHAPE = "avatar_shape";
     private static final String KEY_MOTION_BLUR = "motion_blur_enabled";
     private static final String KEY_MOTION_BLUR_STRENGTH = "motion_blur_strength";
+    private static final String KEY_LG_REFRACT_INTENSITY = "lg_refract_intensity";
+    private static final String KEY_LG_REFRACT_INDEX = "lg_refract_index";
+    private static final String KEY_LG_EDGE_THICKNESS = "lg_edge_thickness";
+    private static final String KEY_LG_RIM_BRIGHTNESS = "lg_rim_brightness";
+    private static final String KEY_IN_MESSAGE_FONT = "in_message_font";
+    private static final String KEY_OUT_MESSAGE_FONT = "out_message_font";
+    private static final String KEY_MESSAGE_SHADOW_ENABLED = "message_shadow_enabled";
+    private static final String KEY_MESSAGE_SHADOW_STRENGTH = "message_shadow_strength";
+
+    public static final int MSG_FONT_DEFAULT = 0;
+    public static final int MSG_FONT_BOLD = 1;
+    public static final int MSG_FONT_MONOSPACE = 2;
+    public static final int MSG_FONT_SERIF = 3;
+    public static final int MSG_FONT_ITALIC = 4;
+    public static final int MSG_FONT_LIGHT = 5;
+    public static final int MSG_FONT_COUNT = 6;
 
     public static final int BLUR_MODE_NONE = 0;
     public static final int BLUR_MODE_BLUR = 1;
@@ -81,6 +97,14 @@ public class KiwigramThemeConfig {
     private static int avatarShape = KiwigramAvatarShape.CIRCLE;
     private static boolean motionBlurEnabled = false;
     private static int motionBlurStrength = 50; // 0..100 percent
+    private static int lgRefractIntensity = 100; // 0..200 percent
+    private static int lgRefractIndex = 150;     // 100..240 (1.00..2.40 IOR)
+    private static int lgEdgeThickness = 100;    // 20..250 percent
+    private static int lgRimBrightness = 100;    // 0..200 percent
+    private static int inMessageFont = MSG_FONT_DEFAULT;
+    private static int outMessageFont = MSG_FONT_DEFAULT;
+    private static boolean messageShadowEnabled = false;
+    private static int messageShadowStrength = 45; // 10..100 percent
 
     private static boolean hasAccent;
     private static int accentColor = DEFAULT_ACCENT;
@@ -160,6 +184,14 @@ public class KiwigramThemeConfig {
         motionBlurEnabled = prefs.getBoolean(KEY_MOTION_BLUR, false);
         motionBlurStrength = Math.max(0, Math.min(100, prefs.getInt(KEY_MOTION_BLUR_STRENGTH, 50)));
         KiwigramMotionBlur.configure(motionBlurEnabled, motionBlurStrength);
+        lgRefractIntensity = Math.max(0, Math.min(200, prefs.getInt(KEY_LG_REFRACT_INTENSITY, 100)));
+        lgRefractIndex = Math.max(100, Math.min(240, prefs.getInt(KEY_LG_REFRACT_INDEX, 150)));
+        lgEdgeThickness = Math.max(20, Math.min(250, prefs.getInt(KEY_LG_EDGE_THICKNESS, 100)));
+        lgRimBrightness = Math.max(0, Math.min(200, prefs.getInt(KEY_LG_RIM_BRIGHTNESS, 100)));
+        inMessageFont = sanitizeMessageFont(prefs.getInt(KEY_IN_MESSAGE_FONT, MSG_FONT_DEFAULT));
+        outMessageFont = sanitizeMessageFont(prefs.getInt(KEY_OUT_MESSAGE_FONT, MSG_FONT_DEFAULT));
+        messageShadowEnabled = prefs.getBoolean(KEY_MESSAGE_SHADOW_ENABLED, false);
+        messageShadowStrength = Math.max(10, Math.min(100, prefs.getInt(KEY_MESSAGE_SHADOW_STRENGTH, 45)));
 
         updateHasAny();
     }
@@ -590,6 +622,218 @@ public class KiwigramThemeConfig {
         }
     }
 
+    // --- Liquid Glass fine-tuning ---
+
+    public static int getLiquidGlassRefractIntensity() {
+        ensureLoaded();
+        return lgRefractIntensity;
+    }
+
+    public static float getLiquidGlassRefractIntensityFactor() {
+        return getLiquidGlassRefractIntensity() / 100f;
+    }
+
+    public static void setLiquidGlassRefractIntensity(int percent) {
+        ensureLoaded();
+        lgRefractIntensity = Math.max(0, Math.min(200, percent));
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putInt(KEY_LG_REFRACT_INTENSITY, lgRefractIntensity).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static int getLiquidGlassRefractIndexInt() {
+        ensureLoaded();
+        return lgRefractIndex;
+    }
+
+    public static float getLiquidGlassRefractIndex() {
+        return getLiquidGlassRefractIndexInt() / 100f;
+    }
+
+    public static void setLiquidGlassRefractIndexInt(int value) {
+        ensureLoaded();
+        lgRefractIndex = Math.max(100, Math.min(240, value));
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putInt(KEY_LG_REFRACT_INDEX, lgRefractIndex).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static int getLiquidGlassEdgeThickness() {
+        ensureLoaded();
+        return lgEdgeThickness;
+    }
+
+    public static float getLiquidGlassEdgeThicknessFactor() {
+        return getLiquidGlassEdgeThickness() / 100f;
+    }
+
+    public static void setLiquidGlassEdgeThickness(int percent) {
+        ensureLoaded();
+        lgEdgeThickness = Math.max(20, Math.min(250, percent));
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putInt(KEY_LG_EDGE_THICKNESS, lgEdgeThickness).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static int getLiquidGlassRimBrightness() {
+        ensureLoaded();
+        return lgRimBrightness;
+    }
+
+    public static float getLiquidGlassRimBrightnessFactor() {
+        return getLiquidGlassRimBrightness() / 100f;
+    }
+
+    public static void setLiquidGlassRimBrightness(int percent) {
+        ensureLoaded();
+        lgRimBrightness = Math.max(0, Math.min(200, percent));
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putInt(KEY_LG_RIM_BRIGHTNESS, lgRimBrightness).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static void resetLiquidGlassDefaults() {
+        ensureLoaded();
+        lgRefractIntensity = 100;
+        lgRefractIndex = 150;
+        lgEdgeThickness = 100;
+        lgRimBrightness = 100;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit()
+                    .putInt(KEY_LG_REFRACT_INTENSITY, 100)
+                    .putInt(KEY_LG_REFRACT_INDEX, 150)
+                    .putInt(KEY_LG_EDGE_THICKNESS, 100)
+                    .putInt(KEY_LG_RIM_BRIGHTNESS, 100)
+                    .apply();
+        }
+        notifyThemeChanged();
+    }
+
+    // --- Message fonts, shadows & corner radius ---
+
+    public static int sanitizeMessageFont(int font) {
+        return font < 0 || font >= MSG_FONT_COUNT ? MSG_FONT_DEFAULT : font;
+    }
+
+    public static String getMessageFontName(int font) {
+        switch (font) {
+            case MSG_FONT_BOLD: return "Жирный";
+            case MSG_FONT_MONOSPACE: return "Моноширинный";
+            case MSG_FONT_SERIF: return "С засечками";
+            case MSG_FONT_ITALIC: return "Курсив";
+            case MSG_FONT_LIGHT: return "Тонкий";
+            default: return "Системный";
+        }
+    }
+
+    public static android.graphics.Typeface getTypefaceForFont(int font) {
+        switch (font) {
+            case MSG_FONT_BOLD:
+                return org.telegram.messenger.AndroidUtilities.bold();
+            case MSG_FONT_MONOSPACE:
+                return android.graphics.Typeface.MONOSPACE;
+            case MSG_FONT_SERIF:
+                return android.graphics.Typeface.SERIF;
+            case MSG_FONT_ITALIC:
+                return android.graphics.Typeface.create(android.graphics.Typeface.SANS_SERIF, android.graphics.Typeface.ITALIC);
+            case MSG_FONT_LIGHT:
+                return android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL);
+            default:
+                return android.graphics.Typeface.DEFAULT;
+        }
+    }
+
+    public static int getInMessageFont() {
+        ensureLoaded();
+        return inMessageFont;
+    }
+
+    public static void setInMessageFont(int font) {
+        ensureLoaded();
+        inMessageFont = sanitizeMessageFont(font);
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putInt(KEY_IN_MESSAGE_FONT, inMessageFont).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static int getOutMessageFont() {
+        ensureLoaded();
+        return outMessageFont;
+    }
+
+    public static void setOutMessageFont(int font) {
+        ensureLoaded();
+        outMessageFont = sanitizeMessageFont(font);
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putInt(KEY_OUT_MESSAGE_FONT, outMessageFont).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static int getMessageFontFor(boolean isOut) {
+        return isOut ? getOutMessageFont() : getInMessageFont();
+    }
+
+    public static android.graphics.Typeface getMessageTypeface(boolean isOut) {
+        return getTypefaceForFont(getMessageFontFor(isOut));
+    }
+
+    public static boolean isMessageShadowEnabled() {
+        ensureLoaded();
+        return messageShadowEnabled;
+    }
+
+    public static void setMessageShadowEnabled(boolean enabled) {
+        ensureLoaded();
+        messageShadowEnabled = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putBoolean(KEY_MESSAGE_SHADOW_ENABLED, enabled).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static int getMessageShadowStrength() {
+        ensureLoaded();
+        return messageShadowStrength;
+    }
+
+    public static void setMessageShadowStrength(int percent) {
+        ensureLoaded();
+        messageShadowStrength = Math.max(10, Math.min(100, percent));
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putInt(KEY_MESSAGE_SHADOW_STRENGTH, messageShadowStrength).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static int getMessageBubbleRadiusDp() {
+        return Math.max(4, Math.min(28, org.telegram.messenger.SharedConfig.bubbleRadius));
+    }
+
+    public static void setMessageBubbleRadiusDp(int dpVal) {
+        int clamped = Math.max(4, Math.min(28, dpVal));
+        org.telegram.messenger.SharedConfig.bubbleRadius = clamped;
+        SharedPreferences mainPrefs = org.telegram.messenger.MessagesController.getGlobalMainSettings();
+        if (mainPrefs != null) {
+            mainPrefs.edit().putInt("bubbleRadius", clamped).apply();
+        }
+        notifyThemeChanged();
+    }
+
     public static int getBottomBarRadiusDp() {
         ensureLoaded();
         return bottomBarRadiusDp;
@@ -801,6 +1045,14 @@ public class KiwigramThemeConfig {
         motionBlurEnabled = false;
         motionBlurStrength = 50;
         KiwigramMotionBlur.configure(false, 50);
+        lgRefractIntensity = 100;
+        lgRefractIndex = 150;
+        lgEdgeThickness = 100;
+        lgRimBrightness = 100;
+        inMessageFont = MSG_FONT_DEFAULT;
+        outMessageFont = MSG_FONT_DEFAULT;
+        messageShadowEnabled = false;
+        messageShadowStrength = 45;
         hasAnyOverride = true;
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {
@@ -1050,6 +1302,7 @@ public class KiwigramThemeConfig {
                     || key == Theme.key_glass_tabSelectedText
                     || key == Theme.key_telegram_color
                     || key == Theme.key_chat_messagePanelSend
+                    || key == Theme.key_chat_messagePanelVoiceBackground
                     || key == Theme.key_chat_inlineResultIcon
                     || key == Theme.key_chat_botSwitchToInlineText
                     || key == Theme.key_botKeyboard_button_primary
@@ -1063,13 +1316,16 @@ public class KiwigramThemeConfig {
                 return effAccent;
             }
             if (key == Theme.key_chat_botKeyboardButtonBackground) {
-                return androidx.core.graphics.ColorUtils.setAlphaComponent(effAccent, isDark ? 90 : 56);
+                return androidx.core.graphics.ColorUtils.setAlphaComponent(effAccent, isDark ? 128 : 76);
             }
             if (key == Theme.key_chat_botKeyboardButtonBackgroundPressed) {
-                return androidx.core.graphics.ColorUtils.setAlphaComponent(effAccent, isDark ? 150 : 105);
+                return androidx.core.graphics.ColorUtils.setAlphaComponent(effAccent, isDark ? 185 : 132);
             }
             if (key == Theme.key_chat_botKeyboardButtonText) {
                 return isDark ? 0xFFFFFFFF : effDark;
+            }
+            if (key == Theme.key_chat_botButtonText) {
+                return androidx.core.graphics.ColorUtils.calculateLuminance(effAccent) > 0.48 ? 0xFF1A1C1E : 0xFFFFFFFF;
             }
             if (key == Theme.key_chat_messageLinkIn || key == Theme.key_chat_messageLinkOut) {
                 return effDark;

@@ -457,7 +457,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         titleBadgeView = new ImageView(context);
         titleBadgeView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         titleBadgeView.setVisibility(View.GONE);
-        titleContainer.addView(titleBadgeView, LayoutHelper.createLinear(22, 22, Gravity.CENTER_VERTICAL, 6, 1, 0, 0));
+        titleContainer.addView(titleBadgeView, LayoutHelper.createLinear(25, 25, Gravity.CENTER_VERTICAL, 6, 1, 0, 0));
 
         topView.addView(titleContainer, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 16, 138.333f - 12, 16, 0));
 
@@ -543,7 +543,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         if (titleBadgeView != null) {
             if (user != null && org.telegram.messenger.KiwigramBadges.hasBadge(user)) {
                 titleBadgeView.setVisibility(View.VISIBLE);
-                titleBadgeView.setImageDrawable(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), getResourceProvider(), user, 22));
+                titleBadgeView.setImageDrawable(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), getResourceProvider(), user, 25));
                 final TLRPC.User badgeUser = user;
                 titleBadgeView.setOnClickListener(v -> org.telegram.messenger.KiwigramBadges.showBadgeDialog(SettingsActivity.this, badgeUser, null));
             } else {
@@ -1235,7 +1235,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             textView.setLeftDrawable(!botDrawable.isEmpty() ? botDrawable : null);
             textView.setRightDrawable(!emojiStatusDrawable.isEmpty() ? emojiStatusDrawable : null);
             textView.setRightDrawable2(user != null && org.telegram.messenger.KiwigramBadges.hasBadge(user)
-                    ? org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), resourcesProvider, user, 18)
+                    ? org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), resourcesProvider, user, 21)
                     : null);
 
             int counter = MessagesStorage.getInstance(account).getMainUnreadCount();

@@ -792,7 +792,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         ThemeBind.textColor(textView, Theme.key_dialogTextBlack, getResourceProvider());
         textView.setText(UserObject.getUserName(user));
         if (user != null && org.telegram.messenger.KiwigramBadges.hasBadge(user)) {
-            textView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), getResourceProvider(), user, 18));
+            textView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), getResourceProvider(), user, 21));
         }
         btn.addView(textView, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f, Gravity.CENTER_VERTICAL, 13, 0, 14, 0));
 

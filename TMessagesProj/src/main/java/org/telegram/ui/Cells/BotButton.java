@@ -95,28 +95,29 @@ class BotButton {
 
         path.rewind();
         path.addRoundRect(rect, radii, Path.Direction.CW);
-        canvas.drawPath(path, Theme.getThemePaint(Theme.key_paint_chatActionBackground, resourcesProvider));
 
         final BotInlineKeyboard.BackgroundColor bgColor =
             buttonImpl != null ? buttonImpl.getColor() :
             BotInlineKeyboard.BackgroundColor.NONE;
 
         if (bgColor != BotInlineKeyboard.BackgroundColor.NONE) {
+            canvas.drawPath(path, Theme.getThemePaint(Theme.key_paint_chatActionBackground, resourcesProvider));
             switch (bgColor) {
                 case DANGER:
-                    paint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_botKeyboard_button_danger, resourcesProvider), 0.7f));
+                    paint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_botKeyboard_button_danger, resourcesProvider), 0.78f));
                     break;
                 case SUCCESS:
-                    paint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_botKeyboard_button_success, resourcesProvider), 0.7f));
+                    paint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_botKeyboard_button_success, resourcesProvider), 0.78f));
                     break;
                 case PRIMARY:
-                    paint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), 0.85f));
+                    paint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), 0.90f));
                     break;
             }
             canvas.drawPath(path, paint);
         } else {
-            // Kiwigram: tint inline bot buttons with the active Material You accent color
-            paint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), 0.72f));
+            // Kiwigram: crisp Material You accent-colored inline bot buttons
+            int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+            paint.setColor(Theme.multAlpha(accent, Theme.isCurrentThemeDark() ? 0.84f : 0.90f));
             canvas.drawPath(path, paint);
         }
         final boolean hasGradientService = resourcesProvider != null ? resourcesProvider.hasGradientService() : Theme.hasGradientService();

@@ -1,0 +1,209 @@
+package org.telegram.ui;
+
+import static org.telegram.messenger.AndroidUtilities.dp;
+
+import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.core.graphics.ColorUtils;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.BuildVars;
+import org.telegram.messenger.MessagesController;
+import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.UItem;
+import org.telegram.ui.Components.UniversalAdapter;
+import org.telegram.ui.Components.UniversalRecyclerView;
+
+import java.util.ArrayList;
+
+/**
+ * Dedicated "О Kiwigram" screen containing the brand card, creator (@derosf),
+ * official fork channel (@kiwigramoffical), and "Поддержать проект".
+ */
+public class KiwigramAboutActivity extends BaseFragment {
+
+    private static final int ID_CREATOR = 1;
+    private static final int ID_CHANNEL = 2;
+    private static final int ID_SUPPORT = 3;
+
+    private UniversalRecyclerView listView;
+    private FrameLayout headerCard;
+
+    @Override
+    public View createView(Context context) {
+        actionBar.setBackButtonImage(org.telegram.messenger.R.drawable.ic_ab_back);
+        actionBar.setTitle("О Kiwigram");
+        actionBar.setAllowOverlayTitle(true);
+        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+            @Override
+            public void onItemClick(int id) {
+                if (id == -1) {
+                    finishFragment();
+                }
+            }
+        });
+
+        FrameLayout root = new FrameLayout(context);
+        root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+
+        headerCard = createBrandHeaderCard(context);
+
+        listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, null);
+        listView.setSections();
+        listView.setSectionsDrawBackground(true);
+        root.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        fragmentView = root;
+        return fragmentView;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (headerCard != null) {
+            updateBrandHeaderCard(headerCard);
+        }
+        if (listView != null && listView.adapter != null) {
+            listView.adapter.update(false);
+        }
+    }
+
+    private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        if (headerCard != null) {
+            items.add(UItem.asCustomShadow(headerCard, 102));
+        }
+
+        items.add(UItem.asHeader("Сообщество и поддержка"));
+        items.add(UItem.asButton(ID_CREATOR, org.telegram.messenger.R.drawable.ms_settings_account, "Создатель", "@derosf"));
+        items.add(UItem.asButton(ID_CHANNEL, org.telegram.messenger.R.drawable.ms_settings_features, "Канал форка", "@kiwigramoffical"));
+        items.add(UItem.asButton(ID_SUPPORT, org.telegram.messenger.R.drawable.ms_settings_stars, "Поддержать проект"));
+        items.add(UItem.asShadow(null));
+    }
+
+    private void onClick(UItem item, View view, int position, float x, float y) {
+        if (item == null) return;
+        switch (item.id) {
+            case ID_CREATOR:
+                MessagesController.getInstance(currentAccount).openByUserName("derosf", this, 0);
+                break;
+            case ID_CHANNEL:
+                MessagesController.getInstance(currentAccount).openByUserName("kiwigramoffical", this, 0);
+                break;
+            case ID_SUPPORT:
+                org.telegram.messenger.KiwigramBadges.showSupportProjectDialog(this);
+                break;
+        }
+    }
+
+    public static int getCurrentAppIconRes() {
+        if (LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.AQUA)) {
+            return org.telegram.messenger.R.mipmap.icon_4_launcher_round;
+        }
+        if (LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.NOX)) {
+            return org.telegram.messenger.R.mipmap.icon_2_launcher_round;
+        }
+        return org.telegram.messenger.R.mipmap.ic_launcher_round;
+    }
+
+    /**
+     * Reusable Material 3 Expressive brand banner with circular app icon on the left,
+     * "Kiwigram" title, and live version/build label.
+     */
+    public static FrameLayout createBrandHeaderCard(Context context) {
+        FrameLayout wrapper = new FrameLayout(context);
+        wrapper.setPadding(dp(16), dp(10), dp(16), dp(6));
+
+        LinearLayout card = new LinearLayout(context);
+        card.setTag("card");
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(16), dp(14), dp(18), dp(14));
+
+        FrameLayout iconRing = new FrameLayout(context);
+        iconRing.setTag("iconRing");
+        iconRing.setPadding(dp(2.5f), dp(2.5f), dp(2.5f), dp(2.5f));
+
+        ImageView iconView = new ImageView(context);
+        iconView.setTag("iconView");
+        iconView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iconView.setOutlineProvider(org.telegram.messenger.utils.ViewOutlineProviderImpl.BOUNDS_OVAL);
+        iconView.setClipToOutline(true);
+        iconRing.addView(iconView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        card.addView(iconRing, LayoutHelper.createLinear(58, 58, Gravity.CENTER_VERTICAL, 0, 0, 16, 0));
+
+        LinearLayout textCol = new LinearLayout(context);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        textCol.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView nameTv = new TextView(context);
+        nameTv.setTag("nameTv");
+        nameTv.setText("Kiwigram");
+        nameTv.setTypeface(AndroidUtilities.bold());
+        nameTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+        textCol.addView(nameTv, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+
+        TextView verTv = new TextView(context);
+        verTv.setTag("verTv");
+        verTv.setText("Версия " + BuildVars.BUILD_VERSION_STRING);
+        verTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
+        textCol.addView(verTv, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+
+        card.addView(textCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+        wrapper.addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        updateBrandHeaderCard(wrapper);
+        return wrapper;
+    }
+
+    public static void updateBrandHeaderCard(FrameLayout wrapper) {
+        if (wrapper == null) return;
+        boolean isDark = Theme.isCurrentThemeDark();
+        int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
+        int surface = Theme.getColor(Theme.key_windowBackgroundWhite);
+
+        View card = wrapper.findViewWithTag("card");
+        if (card != null) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(dp(24));
+            bg.setColor(ColorUtils.blendARGB(surface, accent, isDark ? 0.12f : 0.08f));
+            bg.setStroke(dp(1), ColorUtils.setAlphaComponent(accent, isDark ? 48 : 34));
+            card.setBackground(bg);
+        }
+
+        View iconRing = wrapper.findViewWithTag("iconRing");
+        if (iconRing != null) {
+            GradientDrawable ring = new GradientDrawable();
+            ring.setShape(GradientDrawable.OVAL);
+            ring.setColor(ColorUtils.setAlphaComponent(accent, isDark ? 70 : 45));
+            iconRing.setBackground(ring);
+        }
+
+        View iconView = wrapper.findViewWithTag("iconView");
+        if (iconView instanceof ImageView) {
+            ((ImageView) iconView).setImageResource(getCurrentAppIconRes());
+        }
+
+        View nameTv = wrapper.findViewWithTag("nameTv");
+        if (nameTv instanceof TextView) {
+            ((TextView) nameTv).setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        }
+
+        View verTv = wrapper.findViewWithTag("verTv");
+        if (verTv instanceof TextView) {
+            ((TextView) verTv).setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+            ((TextView) verTv).setText("Версия " + BuildVars.BUILD_VERSION_STRING);
+        }
+    }
+}

@@ -1097,7 +1097,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (r > 0) {
                 clipPath.rewind();
                 AndroidUtilities.rectTmp.set(inset, inset, thisWidth - inset, thisHeight - inset);
-                clipPath.addRoundRect(AndroidUtilities.rectTmp, r, r, Path.Direction.CW);
+                float cw = AndroidUtilities.rectTmp.width();
+                float ch = AndroidUtilities.rectTmp.height();
+                if (org.telegram.ui.ActionBar.KiwigramAvatarShape.isCustom()
+                        && Math.abs(cw - ch) <= 1.5f
+                        && r * 2f >= Math.min(cw, ch) - 1.5f) {
+                    org.telegram.ui.ActionBar.KiwigramAvatarShape.buildPath(clipPath, AndroidUtilities.rectTmp, org.telegram.ui.ActionBar.KiwigramAvatarShape.current);
+                } else {
+                    clipPath.addRoundRect(AndroidUtilities.rectTmp, r, r, Path.Direction.CW);
+                }
                 canvas.clipPath(clipPath);
             }
 
@@ -1154,7 +1162,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     rect.set(0f, 0f, thisWidth, thisHeight);
                     placeholderPaint.setAlpha((int) (alpha * foregroundAlpha * 255f));
                     final int radius = foregroundImageReceiver.getRoundRadius()[0];
-                    canvas.drawRoundRect(rect, radius, radius, placeholderPaint);
+                    if (org.telegram.ui.ActionBar.KiwigramAvatarShape.isCustom()
+                            && Math.abs(thisWidth - thisHeight) <= 1.5f
+                            && radius * 2f >= Math.min(thisWidth, thisHeight) - 1.5f) {
+                        clipPath.rewind();
+                        org.telegram.ui.ActionBar.KiwigramAvatarShape.buildPath(clipPath, rect, org.telegram.ui.ActionBar.KiwigramAvatarShape.current);
+                        canvas.drawPath(clipPath, placeholderPaint);
+                    } else {
+                        canvas.drawRoundRect(rect, radius, radius, placeholderPaint);
+                    }
                 }
             }
 
@@ -12473,7 +12489,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     nameTextView.setRightDrawable2OnClick(null);
                     nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.ScamMessage);
                 } else if (org.telegram.messenger.KiwigramBadges.hasBadge(user)) {
-                    nameTextView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), getResourceProvider(), user, 21));
+                    nameTextView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), getResourceProvider(), user, 25));
                     nameTextView.setRightDrawable2OnClick(v -> org.telegram.messenger.KiwigramBadges.showBadgeDialog(ProfileActivity.this, user, null));
                     String kiwiLabel = org.telegram.messenger.KiwigramBadges.getBadgeLabel(user);
                     nameTextViewRightDrawable2ContentDescription = kiwiLabel != null ? kiwiLabel : LocaleController.getString(R.string.AccDescrVerified);
@@ -12747,7 +12763,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.ScamMessage);
                 } else if (org.telegram.messenger.KiwigramBadges.hasBadge(chat)) {
                     final TLRPC.Chat badgeChat = chat;
-                    nameTextView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForChat(getContext(), getResourceProvider(), badgeChat, 21));
+                    nameTextView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForChat(getContext(), getResourceProvider(), badgeChat, 25));
                     nameTextView.setRightDrawable2OnClick(v -> org.telegram.messenger.KiwigramBadges.showBadgeDialog(ProfileActivity.this, null, badgeChat));
                     String kiwiLabel = org.telegram.messenger.KiwigramBadges.getBadgeLabel(chat);
                     nameTextViewRightDrawableContentDescription = kiwiLabel != null ? kiwiLabel : LocaleController.getString(R.string.AccDescrVerified);

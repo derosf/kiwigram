@@ -4109,9 +4109,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
         float cornersRadius = dp(8) * cornerProgress;
         if (isSelected) {
-            rect.set(0, 0, getMeasuredWidth(), AndroidUtilities.lerp(getMeasuredHeight(), getCollapsedHeight(), rightFragmentOpenedProgress));
+            rect.set(dp(12), dp(3), getMeasuredWidth() - dp(12), AndroidUtilities.lerp(getMeasuredHeight(), getCollapsedHeight(), rightFragmentOpenedProgress) - dp(3));
             rect.offset(0, -translateY + collapseOffset);
-            canvas.drawRoundRect(rect, cornersRadius, cornersRadius, Theme.dialogs_tabletSeletedPaint);
+            canvas.drawRoundRect(rect, dp(24), dp(24), Theme.dialogs_tabletSeletedPaint);
         }
 
         canvas.save();
@@ -4589,12 +4589,12 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 }
                 if (drawKiwigramBadge && kiwigramBadgeType != org.telegram.messenger.KiwigramBadges.BadgeType.NONE) {
                     if (kiwigramBadgeDrawable == null || kiwigramBadgeDrawable.getBadgeType() != kiwigramBadgeType) {
-                        kiwigramBadgeDrawable = org.telegram.messenger.KiwigramBadges.createBadgeDrawable(getContext(), resourcesProvider, kiwigramBadgeType, 19);
+                        kiwigramBadgeDrawable = org.telegram.messenger.KiwigramBadges.createBadgeDrawable(getContext(), resourcesProvider, kiwigramBadgeType, 22);
                     } else {
                         kiwigramBadgeDrawable.setResourcesProvider(resourcesProvider);
                     }
                     if (kiwigramBadgeDrawable != null) {
-                        int sz = dp(19);
+                        int sz = dp(22);
                         int bx = nameMuteLeft - dp(1);
                         int textTop = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 10 : 14);
                         if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {

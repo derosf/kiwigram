@@ -1274,12 +1274,8 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
         }
     };
 
-    /**
-     * Draws a full-circle avatar as the Kiwigram Material 3 shape (squircle / cookie / star).
-     * Returns false when the default circle should be used instead.
-     */
-    private boolean drawKiwigramAvatarShape(Canvas canvas, RectF rect, int[] radius, Paint paint) {
-        if (canvas == null || !KiwigramAvatarShape.isCustom()) {
+    private boolean isKiwigramAvatarCircle(RectF rect, int[] radius) {
+        if (!KiwigramAvatarShape.isCustom() || radius == null || radius.length < 4) {
             return false;
         }
         int r = radius[0];
@@ -1288,8 +1284,15 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
         }
         float w = rect.width();
         float h = rect.height();
-        // Only full circles are avatars; smaller radii (rounded previews, forum icons) stay untouched.
-        if (Math.abs(w - h) > 1.5f || r * 2f < Math.min(w, h) - 1.5f) {
+        return w > 0 && h > 0 && Math.abs(w - h) <= 1.5f && r * 2f >= Math.min(w, h) - 1.5f;
+    }
+
+    /**
+     * Draws a full-circle avatar as the Kiwigram Material 3 shape (squircle / cookie / star).
+     * Returns false when the default circle should be used instead.
+     */
+    private boolean drawKiwigramAvatarShape(Canvas canvas, RectF rect, int[] radius, Paint paint) {
+        if (canvas == null || !isKiwigramAvatarCircle(rect, radius)) {
             return false;
         }
         Path shapePath = kiwigramShapePathLocal.get();
@@ -1450,15 +1453,19 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
                                 FileLog.e(e);
                             }
                         } else {
-                            for (int a = 0; a < roundRadius.length; a++) {
-                                radii[a * 2] = roundRadius[a];
-                                radii[a * 2 + 1] = roundRadius[a];
-                            }
-                            roundPath.reset();
-                            roundPath.addRoundRect(roundRect, radii, Path.Direction.CW);
-                            roundPath.close();
-                            if (canvas != null) {
-                                canvas.drawPath(roundPath, roundPaint);
+                            if (canvas != null && drawKiwigramAvatarShape(canvas, roundRect, roundRadius, roundPaint)) {
+                                // Drawn using custom Kiwigram avatar shape
+                            } else {
+                                for (int a = 0; a < roundRadius.length; a++) {
+                                    radii[a * 2] = roundRadius[a];
+                                    radii[a * 2 + 1] = roundRadius[a];
+                                }
+                                roundPath.reset();
+                                roundPath.addRoundRect(roundRect, radii, Path.Direction.CW);
+                                roundPath.close();
+                                if (canvas != null) {
+                                    canvas.drawPath(roundPath, roundPaint);
+                                }
                             }
                         }
                     }
@@ -1568,15 +1575,19 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
                                 FileLog.e(e);
                             }
                         } else {
-                            for (int a = 0; a < roundRadius.length; a++) {
-                                radii[a * 2] = roundRadius[a];
-                                radii[a * 2 + 1] = roundRadius[a];
-                            }
-                            roundPath.reset();
-                            roundPath.addRoundRect(roundRect, radii, Path.Direction.CW);
-                            roundPath.close();
-                            if (canvas != null) {
-                                canvas.drawPath(roundPath, roundPaint);
+                            if (canvas != null && drawKiwigramAvatarShape(canvas, roundRect, roundRadius, roundPaint)) {
+                                // Drawn using custom Kiwigram avatar shape
+                            } else {
+                                for (int a = 0; a < roundRadius.length; a++) {
+                                    radii[a * 2] = roundRadius[a];
+                                    radii[a * 2 + 1] = roundRadius[a];
+                                }
+                                roundPath.reset();
+                                roundPath.addRoundRect(roundRect, radii, Path.Direction.CW);
+                                roundPath.close();
+                                if (canvas != null) {
+                                    canvas.drawPath(roundPath, roundPaint);
+                                }
                             }
                         }
                     }
@@ -1619,6 +1630,17 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
                     }
                 } else {
                     if (canvas != null) {
+                        boolean kiwiNonShaderClip = false;
+                        if (useRoundRadius && roundRadius != null && roundRadius[0] > 0) {
+                            AndroidUtilities.rectTmp.set(imageX, imageY, imageX + imageW, imageY + imageH);
+                            if (isKiwigramAvatarCircle(AndroidUtilities.rectTmp, roundRadius)) {
+                                Path shapePath = kiwigramShapePathLocal.get();
+                                KiwigramAvatarShape.buildPath(shapePath, AndroidUtilities.rectTmp, KiwigramAvatarShape.current);
+                                canvas.save();
+                                canvas.clipPath(shapePath);
+                                kiwiNonShaderClip = true;
+                            }
+                        }
                         if (Math.abs(scaleW - scaleH) > 0.00001f) {
                             canvas.save();
                             if (clip) {
@@ -1726,6 +1748,9 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
                                     FileLog.e(e);
                                 }
                             }
+                            canvas.restore();
+                        }
+                        if (kiwiNonShaderClip) {
                             canvas.restore();
                         }
                     }

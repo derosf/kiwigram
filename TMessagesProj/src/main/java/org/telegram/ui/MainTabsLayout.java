@@ -297,7 +297,8 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     private void setSkipDrawSelector(boolean skipDrawSelector) {
         drawCustomSelector = skipDrawSelector;
         if (drawCustomSelector) {
-            selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), 0.09f));
+            final boolean isDark = Theme.isCurrentThemeDark();
+            selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), isDark ? 0.28f : 0.20f));
         }
         for (int a = 0, N = getChildCount(); a < N; a++) {
             final View child = getChildAt(a);
@@ -322,12 +323,26 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     protected void dispatchDraw(@NonNull Canvas canvas) {
         if (drawCustomSelector) {
             final float x = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
-            final float sWidth = getInterpolatedWidthByX(x, this);
-            final float sHeight = getHeight() - getPaddingTop() - getPaddingBottom();
+            final float tabW = getInterpolatedWidthByX(x, this);
+            final float dragFactor = animatorIsScaled.getFloatValue();
+            final boolean hideLabels = org.telegram.ui.ActionBar.KiwigramThemeConfig.isBottomBarHideLabels();
+
+            final float baseW = Math.min(Math.max(dp(40), tabW - dp(4)), dp(64));
+            final float dragW = Math.min(Math.max(baseW, tabW - dp(2)), baseW + dp(12));
+            final float sWidth = lerp(baseW, dragW, dragFactor);
+
+            final float baseH = dp(30);
+            final float dragH = dp(34);
+            final float sHeight = lerp(baseH, dragH, dragFactor);
+
+            final float baseTop = hideLabels
+                    ? (getHeight() - baseH) / 2f
+                    : getPaddingTop();
+            final float pillCenterY = baseTop + baseH / 2f;
 
             canvas.drawRoundRect(
-                    x - sWidth / 2f, (getHeight() - sHeight) / 2f,
-                    x + sWidth / 2f, (getHeight() + sHeight) / 2f,
+                    x - sWidth / 2f, pillCenterY - sHeight / 2f,
+                    x + sWidth / 2f, pillCenterY + sHeight / 2f,
                     sHeight / 2f, sHeight / 2f, selectorPaint);
         }
 
@@ -447,6 +462,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     private final BoolAnimator animatorIsScaled = new BoolAnimator(0, (a, factor, c, g) -> {
         setScaleX(lerp(1, 1.019f, factor));
         setScaleY(lerp(1, 1.019f, factor));
+        invalidate();
     }, CubicBezierInterpolator.EASE_OUT_QUINT, 380);
 
     private final ClickHelper clickHelper = new ClickHelper(new ClickHelper.Delegate() {

@@ -785,16 +785,26 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
 
         avatarImageView.layout(1 + leftPadding, 1 + viewTop, 1 + leftPadding + avatarImageView.getMeasuredWidth(), 1 + viewTop + avatarImageView.getMeasuredHeight());
         int l = leftPadding + (avatarImageView.getVisibility() == VISIBLE ? dp(glassMode ? 49.66f : 55) : dp(glassMode ? 13 : 1)) + rightAvatarPadding;
+        final boolean kiwigramCenter = org.telegram.ui.ActionBar.KiwigramThemeConfig.isCenterTitle();
+        int titleL = l;
+        if (kiwigramCenter && getMeasuredWidth() > l) {
+            int parentW = getParent() instanceof View ? ((View) getParent()).getMeasuredWidth() : getMeasuredWidth();
+            int screenCenterInSelf = (parentW / 2) - getLeft();
+            int tw = titleTextView.getTextWidth() > 0 ? titleTextView.getTextWidth() : titleTextView.getMeasuredWidth();
+            int centered = screenCenterInSelf - tw / 2;
+            int maxLeft = Math.max(l, getMeasuredWidth() - tw - dp(4));
+            titleL = Math.max(l, Math.min(centered, maxLeft));
+        }
         SimpleTextView titleTextLargerCopyView = this.titleTextLargerCopyView.get();
         if (getSubtitleTextView().getVisibility() != GONE) {
-            titleTextView.layout(l, viewTop + dp(1.66f) - titleTextView.getPaddingTop(), l + titleTextView.getMeasuredWidth(), viewTop + titleTextView.getTextHeight() + dp(1.66f) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
+            titleTextView.layout(titleL, viewTop + dp(1.66f) - titleTextView.getPaddingTop(), titleL + titleTextView.getMeasuredWidth(), viewTop + titleTextView.getTextHeight() + dp(1.66f) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
             if (titleTextLargerCopyView != null) {
-                titleTextLargerCopyView.layout(l, viewTop + dp(1.66f), l + titleTextLargerCopyView.getMeasuredWidth(), viewTop + titleTextLargerCopyView.getTextHeight() + dp(1.66f));
+                titleTextLargerCopyView.layout(titleL, viewTop + dp(1.66f), titleL + titleTextLargerCopyView.getMeasuredWidth(), viewTop + titleTextLargerCopyView.getTextHeight() + dp(1.66f));
             }
         } else {
-            titleTextView.layout(l, viewTop + dp(11) - titleTextView.getPaddingTop(), l + titleTextView.getMeasuredWidth(), viewTop + titleTextView.getTextHeight() + dp(11) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
+            titleTextView.layout(titleL, viewTop + dp(11) - titleTextView.getPaddingTop(), titleL + titleTextView.getMeasuredWidth(), viewTop + titleTextView.getTextHeight() + dp(11) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
             if (titleTextLargerCopyView != null) {
-                titleTextLargerCopyView.layout(l, viewTop + dp(10), l + titleTextLargerCopyView.getMeasuredWidth(), viewTop + titleTextLargerCopyView.getTextHeight() + dp(10));
+                titleTextLargerCopyView.layout(titleL, viewTop + dp(10), titleL + titleTextLargerCopyView.getMeasuredWidth(), viewTop + titleTextLargerCopyView.getTextHeight() + dp(10));
             }
         }
         if (communityItem != null) {
@@ -819,9 +829,26 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             starFgItem.layout(leftPadding + dp(28), viewTop + dp(24), leftPadding + dp(28) + starFgItem.getMeasuredWidth(), viewTop + dp(24) + starFgItem.getMeasuredHeight());
         }
         if (subtitleTextView != null) {
-            subtitleTextView.layout(l, subtitleTop, l + subtitleTextView.getMeasuredWidth(), subtitleTop + subtitleTextView.getTextHeight());
+            int subL = l;
+            if (kiwigramCenter && getMeasuredWidth() > l) {
+                int parentW = getParent() instanceof View ? ((View) getParent()).getMeasuredWidth() : getMeasuredWidth();
+                int screenCenterInSelf = (parentW / 2) - getLeft();
+                int sw = subtitleTextView.getTextWidth() > 0 ? subtitleTextView.getTextWidth() : subtitleTextView.getMeasuredWidth();
+                int maxLeft = Math.max(l, getMeasuredWidth() - sw - dp(4));
+                subL = Math.max(l, Math.min(screenCenterInSelf - sw / 2, maxLeft));
+            }
+            subtitleTextView.layout(subL, subtitleTop, subL + subtitleTextView.getMeasuredWidth(), subtitleTop + subtitleTextView.getTextHeight());
         } else if (animatedSubtitleTextView != null) {
-            animatedSubtitleTextView.layout(l, subtitleTop, l + animatedSubtitleTextView.getMeasuredWidth(), subtitleTop + animatedSubtitleTextView.getTextHeight());
+            int subL = l;
+            if (kiwigramCenter && getMeasuredWidth() > l) {
+                int parentW = getParent() instanceof View ? ((View) getParent()).getMeasuredWidth() : getMeasuredWidth();
+                int screenCenterInSelf = (parentW / 2) - getLeft();
+                int sw = (int) Math.ceil(animatedSubtitleTextView.getDrawable().getCurrentWidth());
+                if (sw <= 0) sw = animatedSubtitleTextView.getMeasuredWidth();
+                int maxLeft = Math.max(l, getMeasuredWidth() - sw - dp(4));
+                subL = Math.max(l, Math.min(screenCenterInSelf - sw / 2, maxLeft));
+            }
+            animatedSubtitleTextView.layout(subL, subtitleTop, subL + animatedSubtitleTextView.getMeasuredWidth(), subtitleTop + animatedSubtitleTextView.getTextHeight());
         }
         SimpleTextView subtitleTextLargerCopyView = this.subtitleTextLargerCopyView.get();
         if (subtitleTextLargerCopyView != null) {

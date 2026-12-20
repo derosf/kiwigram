@@ -88,23 +88,26 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
         items.add(UItem.asHeader("Цвет пузырьков"));
         items.add(UItem.asButton(
                 ID_OUT_BUBBLE,
+                org.telegram.messenger.R.drawable.ms_kiwi_palette,
                 "Фон исходящих сообщений",
                 KiwigramThemeConfig.hasCustomOutBubble()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getOutBubbleColor())
-                        : "Material You (авто)"
+                        : "Material You"
         ));
         items.add(UItem.asButton(
                 ID_IN_BUBBLE,
+                org.telegram.messenger.R.drawable.ms_kiwi_palette,
                 "Фон входящих сообщений",
                 KiwigramThemeConfig.hasCustomInBubble()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getInBubbleColor())
-                        : "Material You (авто)"
+                        : "Material You"
         ));
-        items.add(UItem.asShadow("По умолчанию пузырьки подстраиваются под палитру Material 3 / Google Messages."));
+        items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Цвет текста сообщений"));
         items.add(UItem.asButton(
                 ID_OUT_TEXT,
+                org.telegram.messenger.R.drawable.ms_settings_chat,
                 "Текст исходящих сообщений",
                 KiwigramThemeConfig.hasCustomOutText()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getOutTextColor())
@@ -112,16 +115,17 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
         ));
         items.add(UItem.asButton(
                 ID_IN_TEXT,
+                org.telegram.messenger.R.drawable.ms_settings_chat,
                 "Текст входящих сообщений",
                 KiwigramThemeConfig.hasCustomInText()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getInTextColor())
                         : "По умолчанию"
         ));
-        items.add(UItem.asShadow("Выберите любой цвет ползунками RGB, пресетом или HEX-кодом. Кнопка «Сбросить» вернёт автоцвет."));
+        items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Конфиг цветов (.kiwi)"));
-        items.add(UItem.asButton(ID_EXPORT_CONFIG, "Поделиться конфигом", "Сохранить и отправить файл .kiwi"));
-        items.add(UItem.asButton(ID_IMPORT_CONFIG, "Загрузить конфиг", "Вставить текст .kiwi от друзей"));
+        items.add(UItem.asButton(ID_EXPORT_CONFIG, org.telegram.messenger.R.drawable.ms_settings_folders, "Поделиться конфигом"));
+        items.add(UItem.asButton(ID_IMPORT_CONFIG, org.telegram.messenger.R.drawable.ms_settings_data, "Загрузить конфиг"));
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {

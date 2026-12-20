@@ -93,6 +93,7 @@ public class KiwigramBottomBarActivity extends BaseFragment {
         items.add(UItem.asHeader("Цвета нижней панели"));
         items.add(UItem.asButton(
                 ID_BG_COLOR,
+                org.telegram.messenger.R.drawable.ms_kiwi_palette,
                 "Цвет фона панели",
                 KiwigramThemeConfig.hasCustomBottomBarBgColor()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getBottomBarBgColor())
@@ -100,6 +101,7 @@ public class KiwigramBottomBarActivity extends BaseFragment {
         ));
         items.add(UItem.asButton(
                 ID_ACTIVE_COLOR,
+                org.telegram.messenger.R.drawable.ms_kiwi_palette,
                 "Цвет активной вкладки",
                 KiwigramThemeConfig.hasCustomBottomBarActiveColor()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getBottomBarActiveColor())
@@ -107,24 +109,25 @@ public class KiwigramBottomBarActivity extends BaseFragment {
         ));
         items.add(UItem.asButton(
                 ID_INACTIVE_COLOR,
+                org.telegram.messenger.R.drawable.ms_kiwi_palette,
                 "Цвет неактивных иконок",
                 KiwigramThemeConfig.hasCustomBottomBarInactiveColor()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getBottomBarInactiveColor())
                         : "По умолчанию"
         ));
-        items.add(UItem.asShadow("Настройте любые оттенки нижней панели ползунками RGB, пресетами или HEX-кодом. Кнопка «Сбросить» вернёт стандартный цвет."));
+        items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Форма и стиль"));
-        items.add(UItem.asButton(ID_RADIUS, "Закругление углов", KiwigramThemeConfig.getBottomBarRadiusDp() + " dp"));
+        items.add(UItem.asButton(ID_RADIUS, org.telegram.messenger.R.drawable.ms_kiwi_bottom_bar, "Закругление углов", KiwigramThemeConfig.getBottomBarRadiusDp() + " dp"));
         items.add(UItem.asCheck(ID_HIDE_LABELS, "Скрыть подписи под иконками").setChecked(KiwigramThemeConfig.isBottomBarHideLabels()));
-        items.add(UItem.asButton(ID_BLUR_STYLE, "Эффект блюра и стекла", KiwigramThemeConfig.getBlurModeName()));
-        items.add(UItem.asShadow("0 dp — прямоугольная панель, 28–32 dp — капсула в стиле Material You / Liquid Glass."));
+        items.add(UItem.asButton(ID_BLUR_STYLE, org.telegram.messenger.R.drawable.ms_kiwi_transparency, "Эффект блюра и стекла", KiwigramThemeConfig.getBlurModeName()));
+        items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Вкладки нижней панели"));
         items.add(UItem.asCheck(ID_TAB_CONTACTS, "Контакты / Новости").setChecked(KiwigramThemeConfig.isBottomBarShowContacts()));
         items.add(UItem.asCheck(ID_TAB_CALLS_SETTINGS, "Настройки / Звонки").setChecked(KiwigramThemeConfig.isBottomBarShowCallsSettings()));
         items.add(UItem.asCheck(ID_TAB_PROFILE, "Профиль").setChecked(KiwigramThemeConfig.isBottomBarShowProfile()));
-        items.add(UItem.asShadow("Уберите ненужные вкладки для минимализма. Вкладка «Чаты» всегда остаётся закреплённой."));
+        items.add(UItem.asShadow("Вкладка «Чаты» всегда остаётся закреплённой."));
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {

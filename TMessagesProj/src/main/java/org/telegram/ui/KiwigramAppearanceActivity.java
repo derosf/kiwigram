@@ -109,26 +109,14 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         } else {
             accentSummary = "Kiwi (" + KiwigramThemeConfig.toHex(KiwigramThemeConfig.DEFAULT_ACCENT) + ")";
         }
-        items.add(UItem.asButton(ID_ACCENT, "Свой акцентный цвет", accentSummary));
-        items.add(UItem.asShadow("Material You автоматически строит тональную палитру для всего приложения: панелей, плиток, кнопок, диалогов и пузырьков."));
+        items.add(UItem.asButton(ID_ACCENT, org.telegram.messenger.R.drawable.ms_kiwi_palette, "Свой акцентный цвет", accentSummary));
+        items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Разделы оформления"));
-        items.add(UItem.asButton(
-                ID_TAB_TRANSPARENCY,
-                "Настройки прозрачности",
-                KiwigramThemeConfig.getBlurModeName() + " • " + KiwigramThemeConfig.getSurfaceTransparency() + "%"
-        ));
-        items.add(UItem.asButton(
-                ID_TAB_MESSAGE_COLORS,
-                "Цвет сообщений и текста сообщений",
-                "Фон, текст пузырьков и конфиги .kiwi"
-        ));
-        items.add(UItem.asButton(
-                ID_TAB_OTHER,
-                "Другое",
-                "Заголовки, разделители, хвостики и сброс"
-        ));
-        items.add(UItem.asShadow("Kiwigram • Material 3 Expressive & Google Design"));
+        items.add(UItem.asButton(ID_TAB_TRANSPARENCY, org.telegram.messenger.R.drawable.ms_kiwi_transparency, "Настройки прозрачности"));
+        items.add(UItem.asButton(ID_TAB_MESSAGE_COLORS, org.telegram.messenger.R.drawable.ms_settings_chat, "Цвет сообщений и текста сообщений"));
+        items.add(UItem.asButton(ID_TAB_OTHER, org.telegram.messenger.R.drawable.ms_kiwi_tune, "Другое"));
+        items.add(UItem.asShadow("Kiwigram • Material 3 Expressive"));
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {

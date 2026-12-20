@@ -63,13 +63,13 @@ public class KiwigramTransparencyActivity extends BaseFragment {
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader("Блюр и Liquid Glass"));
-        items.add(UItem.asButton(ID_BLUR_MODE, "Панели и меню", KiwigramThemeConfig.getBlurModeName()));
-        items.add(UItem.asButton(ID_PROFILE_BLUR_MODE, "Верхняя панель профиля", KiwigramThemeConfig.getProfileBlurModeName()));
-        items.add(UItem.asShadow("Выберите плоский стиль Google Material 3 (без блюра), мягкий Блюр или эффект Liquid Glass."));
+        items.add(UItem.asButton(ID_BLUR_MODE, org.telegram.messenger.R.drawable.ms_kiwi_transparency, "Панели и меню", KiwigramThemeConfig.getBlurModeName()));
+        items.add(UItem.asButton(ID_PROFILE_BLUR_MODE, org.telegram.messenger.R.drawable.ms_settings_account, "Верхняя панель профиля", KiwigramThemeConfig.getProfileBlurModeName()));
+        items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Прозрачность"));
-        items.add(UItem.asButton(ID_TRANSPARENCY, "Прозрачность панелей и плиток", KiwigramThemeConfig.getSurfaceTransparency() + "%"));
-        items.add(UItem.asShadow("Регулирует прозрачность нижней панели, меню и плиток чатов (0% — полностью непрозрачно)."));
+        items.add(UItem.asButton(ID_TRANSPARENCY, org.telegram.messenger.R.drawable.ms_kiwi_tune, "Прозрачность панелей и плиток", KiwigramThemeConfig.getSurfaceTransparency() + "%"));
+        items.add(UItem.asShadow("Регулирует прозрачность нижней панели, меню и плиток чатов."));
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {

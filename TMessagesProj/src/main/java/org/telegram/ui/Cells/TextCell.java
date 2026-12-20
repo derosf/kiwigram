@@ -131,7 +131,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
 
         imageView = new RLottieImageView(context);
         imageView.setScaleType(ImageView.ScaleType.CENTER);
-        ThemeBind.colorFilter(imageView, dialog ? Theme.key_dialogIcon : Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider, PorterDuff.Mode.SRC_IN);
+        ThemeBind.colorFilter(imageView, Theme.key_featuredStickers_addButton, resourcesProvider, PorterDuff.Mode.SRC_IN);
         addView(imageView);
 
         valueImageView = new ImageView(context);
@@ -323,8 +323,11 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         }
         if (iconKeyColors && imageView.getTag() instanceof Integer) {
             int colorKey = (int) imageView.getTag();
+            if (colorKey == Theme.key_dialogIcon || colorKey == Theme.key_windowBackgroundWhiteGrayIcon) {
+                colorKey = Theme.key_featuredStickers_addButton;
+            }
             int color = Theme.getColor(colorKey, resourcesProvider);
-            if (colorKey != Theme.key_dialogIcon && colorKey != Theme.key_windowBackgroundWhiteGrayIcon) {
+            if (colorKey != Theme.key_featuredStickers_addButton) {
                 color = processColor(color);
             }
             if (color != lastIconKeyColor || imageView.getColorFilter() != lastIconKeyFilter) {
@@ -975,8 +978,32 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     private boolean incrementLoadingProgress;
     private int changeProgressStartDelay;
 
+    private Paint kiwigramIconPillPaint;
+
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        if (imageView != null && imageView.getVisibility() == VISIBLE
+                && imageView.getDrawable() != null
+                && imageView.getBackground() == null
+                && imageView.getMeasuredWidth() > 0
+                && imageView.getMeasuredWidth() <= dp(34)
+                && imageView.getMeasuredHeight() <= dp(34)) {
+            if (kiwigramIconPillPaint == null) {
+                kiwigramIconPillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            }
+            final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+            int pillBase = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+            if (iconKeyColors && imageView.getTag() instanceof Integer) {
+                int k = (int) imageView.getTag();
+                if (k != Theme.key_dialogIcon && k != Theme.key_windowBackgroundWhiteGrayIcon) {
+                    pillBase = Theme.getColor(k, resourcesProvider);
+                }
+            }
+            kiwigramIconPillPaint.setColor(Theme.multAlpha(pillBase, isDark ? 0.24f : 0.16f));
+            float cx = imageView.getLeft() + imageView.getMeasuredWidth() / 2f;
+            float cy = imageView.getTop() + imageView.getMeasuredHeight() / 2f;
+            canvas.drawCircle(cx, cy, dp(18), kiwigramIconPillPaint);
+        }
         if (drawLoading || drawLoadingProgress != 0) {
             if (paint == null) {
                 paint = new Paint(Paint.ANTI_ALIAS_FLAG);

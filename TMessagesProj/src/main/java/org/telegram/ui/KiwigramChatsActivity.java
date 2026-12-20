@@ -76,15 +76,12 @@ public class KiwigramChatsActivity extends BaseFragment {
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader("Удалённые сообщения"));
         items.add(UItem.asCheck(ID_SAVE_DELETED, "Сохранять удалённые сообщения").setChecked(KiwigramDeletedMessages.isSaveDeletedMessages()));
-        items.add(UItem.asButton(ID_CLEAR_DELETED, "Очистить список пометок", "Сохранено: " + KiwigramDeletedMessages.getSavedCount()));
-        items.add(UItem.asShadow("Если собеседник или админ удалит сообщение, оно останется в переписке с пометкой «удалено» возле времени."));
+        items.add(UItem.asButton(ID_CLEAR_DELETED, org.telegram.messenger.R.drawable.ms_kiwi_deleted, "Очистить список пометок", String.valueOf(KiwigramDeletedMessages.getSavedCount())));
+        items.add(UItem.asShadow("Удалённые собеседником сообщения остаются в чате с пометкой «удалено»."));
 
         items.add(UItem.asHeader("Автоматизация"));
-        String autoReplyStatus = KiwigramAutoReply.isEnabled()
-                ? "Включён • " + KiwigramAutoReply.getTargetModeName()
-                : "Выключен";
-        items.add(UItem.asButton(ID_AUTO_REPLY, "Автоответчик", autoReplyStatus));
-        items.add(UItem.asShadow("Автоматические ответы в личных чатах по вашим правилам. Лента каналов доступна в меню (⋮) на главном экране."));
+        items.add(UItem.asButton(ID_AUTO_REPLY, org.telegram.messenger.R.drawable.ms_kiwi_autoreply, "Автоответчик"));
+        items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Сообщения и пузырьки"));
         items.add(UItem.asCheck(ID_HIDE_TAIL, "Убрать хвостик у сообщений").setChecked(KiwigramThemeConfig.isHideMessageTail()));

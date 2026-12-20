@@ -80,30 +80,18 @@ public class KiwigramSettingsActivity extends BaseFragment {
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader("Оформление"));
-        items.add(UItem.asButton(ID_APPEARANCE, "Внешний вид", "Material You, прозрачность, цвета сообщений и другое"));
-        items.add(UItem.asButton(ID_BOTTOM_BAR, "Нижняя панель", "Цвета, закругление " + org.telegram.ui.ActionBar.KiwigramThemeConfig.getBottomBarRadiusDp() + " dp, вкладки и подписи"));
-        items.add(UItem.asButton(ID_APP_ICON, "Иконка приложения", getCurrentIconName()));
-        items.add(UItem.asShadow("Гибкая настройка Material You, Liquid Glass, прозрачности, нижней панели и иконки приложения."));
+        items.add(UItem.asButton(ID_APPEARANCE, org.telegram.messenger.R.drawable.ms_kiwi_palette, "Внешний вид"));
+        items.add(UItem.asButton(ID_BOTTOM_BAR, org.telegram.messenger.R.drawable.ms_kiwi_bottom_bar, "Нижняя панель"));
+        items.add(UItem.asButton(ID_APP_ICON, org.telegram.messenger.R.drawable.ms_kiwi_app_icon, "Иконка приложения"));
+        items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Чаты"));
-        String chatsSummary;
-        boolean saveDel = org.telegram.messenger.KiwigramDeletedMessages.isSaveDeletedMessages();
-        boolean autoRep = org.telegram.messenger.KiwigramAutoReply.isEnabled();
-        if (saveDel && autoRep) {
-            chatsSummary = "Анти-удаление и автоответчик включены";
-        } else if (saveDel) {
-            chatsSummary = "Сохранение удалённых включено";
-        } else if (autoRep) {
-            chatsSummary = "Автоответчик включён";
-        } else {
-            chatsSummary = "Удалённые сообщения, автоответчик, пузырьки";
-        }
-        items.add(UItem.asButton(ID_CHATS, "Чаты", chatsSummary));
-        items.add(UItem.asShadow("Сохранение удалённых сообщений, автоответчик и стиль пузырьков. Лента каналов доступна в меню (⋮) на главном экране."));
+        items.add(UItem.asButton(ID_CHATS, org.telegram.messenger.R.drawable.ms_settings_chat, "Чаты"));
+        items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("О Kiwigram"));
-        items.add(UItem.asButton(ID_CREATOR, "Создатель", "@derosf"));
-        items.add(UItem.asButton(ID_CHANNEL, "Официальный канал", "@kiwigramoffical"));
+        items.add(UItem.asButton(ID_CREATOR, org.telegram.messenger.R.drawable.ms_settings_account, "Создатель", "@derosf"));
+        items.add(UItem.asButton(ID_CHANNEL, org.telegram.messenger.R.drawable.ms_settings_features, "Официальный канал", "@kiwigramoffical"));
         items.add(UItem.asShadow("Значки обновляются автоматически из репозитория GitHub (badges.json)."));
     }
 

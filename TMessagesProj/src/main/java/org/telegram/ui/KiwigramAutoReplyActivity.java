@@ -64,15 +64,16 @@ public class KiwigramAutoReplyActivity extends BaseFragment {
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader("Автоответчик Kiwigram"));
         items.add(UItem.asCheck(ID_ENABLED, "Включить автоответчик").setChecked(KiwigramAutoReply.isEnabled()));
-        items.add(UItem.asShadow("Автоматически отвечает на входящие личные сообщения. Боты, каналы, группы и Избранное игнорируются."));
+        items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Настройки ответа"));
-        items.add(UItem.asButton(ID_TEXT, org.telegram.messenger.R.drawable.ms_settings_chat, "Текст автоответа", KiwigramAutoReply.getReplyText()));
-        items.add(UItem.asButton(ID_TARGET, org.telegram.messenger.R.drawable.ms_settings_account, "Кому отвечать", KiwigramAutoReply.getTargetModeName()));
-        items.add(UItem.asButton(ID_COOLDOWN, org.telegram.messenger.R.drawable.ms_kiwi_tune, "Пауза одному собеседнику", KiwigramAutoReply.getCooldownName()));
-        items.add(UItem.asShadow("Пауза защищает от спама: автоответчик не отправит повторное сообщение тому же человеку раньше выбранного времени."));
+        items.add(UItem.asButton(ID_TEXT, "Текст автоответа", KiwigramAutoReply.getReplyText()));
+        items.add(UItem.asButton(ID_TARGET, "Кому отвечать", KiwigramAutoReply.getTargetModeName()));
+        items.add(UItem.asButton(ID_COOLDOWN, "Пауза одному собеседнику", KiwigramAutoReply.getCooldownName()));
+        items.add(UItem.asShadow(null));
 
-        items.add(UItem.asButton(ID_RESET_COOLDOWN, org.telegram.messenger.R.drawable.ms_kiwi_deleted, "Сбросить таймеры паузы"));
+        items.add(UItem.asButton(ID_RESET_COOLDOWN, "Сбросить таймеры паузы"));
+        items.add(UItem.asShadow(null));
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {

@@ -92,7 +92,7 @@ public class KiwigramSettingsActivity extends BaseFragment {
         items.add(UItem.asHeader("О Kiwigram"));
         items.add(UItem.asButton(ID_CREATOR, org.telegram.messenger.R.drawable.ms_settings_account, "Создатель", "@derosf"));
         items.add(UItem.asButton(ID_CHANNEL, org.telegram.messenger.R.drawable.ms_settings_features, "Официальный канал", "@kiwigramoffical"));
-        items.add(UItem.asShadow("Значки обновляются автоматически из репозитория GitHub (badges.json)."));
+        items.add(UItem.asShadow(null));
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {

@@ -45,6 +45,7 @@ public class KiwigramBottomBarActivity extends BaseFragment {
     private static final int ID_BG_COLOR = 7;
     private static final int ID_ACTIVE_COLOR = 8;
     private static final int ID_INACTIVE_COLOR = 9;
+    private static final int ID_PREVIEW = 10;
 
     private static final int[] PRESET_COLORS = new int[]{
             0xFF141414, // Deep AMOLED
@@ -62,6 +63,7 @@ public class KiwigramBottomBarActivity extends BaseFragment {
     };
 
     private UniversalRecyclerView listView;
+    private KiwigramBottomBarPreviewView previewView;
 
     @Override
     public View createView(Context context) {
@@ -80,6 +82,8 @@ public class KiwigramBottomBarActivity extends BaseFragment {
         FrameLayout root = new FrameLayout(context);
         root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
 
+        previewView = new KiwigramBottomBarPreviewView(context);
+
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, null);
         listView.setSections();
         listView.setSectionsDrawBackground(true);
@@ -90,10 +94,13 @@ public class KiwigramBottomBarActivity extends BaseFragment {
     }
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        if (previewView != null) {
+            items.add(UItem.asCustomShadow(previewView, 150));
+        }
+
         items.add(UItem.asHeader("Цвета нижней панели"));
         items.add(UItem.asButton(
                 ID_BG_COLOR,
-                org.telegram.messenger.R.drawable.ms_kiwi_palette,
                 "Цвет фона панели",
                 KiwigramThemeConfig.hasCustomBottomBarBgColor()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getBottomBarBgColor())
@@ -101,7 +108,6 @@ public class KiwigramBottomBarActivity extends BaseFragment {
         ));
         items.add(UItem.asButton(
                 ID_ACTIVE_COLOR,
-                org.telegram.messenger.R.drawable.ms_kiwi_palette,
                 "Цвет активной вкладки",
                 KiwigramThemeConfig.hasCustomBottomBarActiveColor()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getBottomBarActiveColor())
@@ -109,7 +115,6 @@ public class KiwigramBottomBarActivity extends BaseFragment {
         ));
         items.add(UItem.asButton(
                 ID_INACTIVE_COLOR,
-                org.telegram.messenger.R.drawable.ms_kiwi_palette,
                 "Цвет неактивных иконок",
                 KiwigramThemeConfig.hasCustomBottomBarInactiveColor()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getBottomBarInactiveColor())
@@ -118,16 +123,16 @@ public class KiwigramBottomBarActivity extends BaseFragment {
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Форма и стиль"));
-        items.add(UItem.asButton(ID_RADIUS, org.telegram.messenger.R.drawable.ms_kiwi_bottom_bar, "Закругление углов", KiwigramThemeConfig.getBottomBarRadiusDp() + " dp"));
+        items.add(UItem.asButton(ID_RADIUS, "Закругление углов", KiwigramThemeConfig.getBottomBarRadiusDp() + " dp"));
         items.add(UItem.asCheck(ID_HIDE_LABELS, "Скрыть подписи под иконками").setChecked(KiwigramThemeConfig.isBottomBarHideLabels()));
-        items.add(UItem.asButton(ID_BLUR_STYLE, org.telegram.messenger.R.drawable.ms_kiwi_transparency, "Эффект блюра и стекла", KiwigramThemeConfig.getBlurModeName()));
+        items.add(UItem.asButton(ID_BLUR_STYLE, "Эффект блюра и стекла", KiwigramThemeConfig.getBlurModeName()));
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Вкладки нижней панели"));
         items.add(UItem.asCheck(ID_TAB_CONTACTS, "Контакты / Новости").setChecked(KiwigramThemeConfig.isBottomBarShowContacts()));
         items.add(UItem.asCheck(ID_TAB_CALLS_SETTINGS, "Настройки / Звонки").setChecked(KiwigramThemeConfig.isBottomBarShowCallsSettings()));
         items.add(UItem.asCheck(ID_TAB_PROFILE, "Профиль").setChecked(KiwigramThemeConfig.isBottomBarShowProfile()));
-        items.add(UItem.asShadow("Вкладка «Чаты» всегда остаётся закреплённой."));
+        items.add(UItem.asShadow(null));
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {
@@ -391,6 +396,9 @@ public class KiwigramBottomBarActivity extends BaseFragment {
     }
 
     private void refresh() {
+        if (previewView != null) {
+            previewView.refresh();
+        }
         if (listView != null && listView.adapter != null) {
             listView.adapter.update(true);
         }

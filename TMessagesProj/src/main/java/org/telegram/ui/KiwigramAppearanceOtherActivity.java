@@ -58,11 +58,11 @@ public class KiwigramAppearanceOtherActivity extends BaseFragment {
         items.add(UItem.asHeader("Интерфейс Material 3"));
         items.add(UItem.asCheck(ID_CENTER_TITLE, "Центрировать заголовки").setChecked(KiwigramThemeConfig.isCenterTitle()));
         items.add(UItem.asCheck(ID_HIDE_DIVIDERS, "Убрать разделители и промежутки").setChecked(KiwigramThemeConfig.isHideDividers()));
-        items.add(UItem.asCheck(ID_HIDE_TAIL, "Убрать хвостик у сообщений").setChecked(KiwigramThemeConfig.isHideMessageTail()));
-        items.add(UItem.asShadow("Центрирование работает на главном экране, в чатах и в настройках."));
+        items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Сброс"));
-        items.add(UItem.asButton(ID_RESET_ALL, org.telegram.messenger.R.drawable.ms_kiwi_deleted, "Сбросить все настройки оформления"));
+        items.add(UItem.asButton(ID_RESET_ALL, "Сбросить все настройки оформления"));
+        items.add(UItem.asShadow(null));
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {

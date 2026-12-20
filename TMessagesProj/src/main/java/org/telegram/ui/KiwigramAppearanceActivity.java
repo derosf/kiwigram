@@ -109,14 +109,14 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         } else {
             accentSummary = "Kiwi (" + KiwigramThemeConfig.toHex(KiwigramThemeConfig.DEFAULT_ACCENT) + ")";
         }
-        items.add(UItem.asButton(ID_ACCENT, org.telegram.messenger.R.drawable.ms_kiwi_palette, "Свой акцентный цвет", accentSummary));
+        items.add(UItem.asButton(ID_ACCENT, "Свой акцентный цвет", accentSummary));
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Разделы оформления"));
-        items.add(UItem.asButton(ID_TAB_TRANSPARENCY, org.telegram.messenger.R.drawable.ms_kiwi_transparency, "Настройки прозрачности"));
-        items.add(UItem.asButton(ID_TAB_MESSAGE_COLORS, org.telegram.messenger.R.drawable.ms_settings_chat, "Цвет сообщений и текста сообщений"));
-        items.add(UItem.asButton(ID_TAB_OTHER, org.telegram.messenger.R.drawable.ms_kiwi_tune, "Другое"));
-        items.add(UItem.asShadow("Kiwigram • Material 3 Expressive"));
+        items.add(UItem.asButton(ID_TAB_TRANSPARENCY, "Настройки прозрачности"));
+        items.add(UItem.asButton(ID_TAB_MESSAGE_COLORS, "Сообщения"));
+        items.add(UItem.asButton(ID_TAB_OTHER, "Другое"));
+        items.add(UItem.asShadow(null));
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {

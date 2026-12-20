@@ -40,6 +40,8 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
     private static final int ID_IN_TEXT = 4;
     private static final int ID_EXPORT_CONFIG = 5;
     private static final int ID_IMPORT_CONFIG = 6;
+    private static final int ID_HIDE_TAIL = 7;
+    private static final int ID_PREVIEW = 8;
 
     private static final int[] PRESET_COLORS = new int[]{
             0xFF4F8A24, // Kiwi Green
@@ -57,11 +59,12 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
     };
 
     private UniversalRecyclerView listView;
+    private KiwigramMessagesPreviewView previewView;
 
     @Override
     public View createView(Context context) {
         actionBar.setBackButtonImage(org.telegram.messenger.R.drawable.ic_ab_back);
-        actionBar.setTitle("Цвет сообщений и текста");
+        actionBar.setTitle("Сообщения");
         actionBar.setAllowOverlayTitle(true);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
@@ -75,6 +78,8 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
         FrameLayout root = new FrameLayout(context);
         root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
 
+        previewView = new KiwigramMessagesPreviewView(context);
+
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, null);
         listView.setSections();
         listView.setSectionsDrawBackground(true);
@@ -85,10 +90,13 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
     }
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        items.add(UItem.asHeader("Цвет пузырьков"));
+        if (previewView != null) {
+            items.add(UItem.asCustomShadow(previewView, 186));
+        }
+
+        items.add(UItem.asHeader("Цвет пузырьков и текста"));
         items.add(UItem.asButton(
                 ID_OUT_BUBBLE,
-                org.telegram.messenger.R.drawable.ms_kiwi_palette,
                 "Фон исходящих сообщений",
                 KiwigramThemeConfig.hasCustomOutBubble()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getOutBubbleColor())
@@ -96,18 +104,13 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
         ));
         items.add(UItem.asButton(
                 ID_IN_BUBBLE,
-                org.telegram.messenger.R.drawable.ms_kiwi_palette,
                 "Фон входящих сообщений",
                 KiwigramThemeConfig.hasCustomInBubble()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getInBubbleColor())
                         : "Material You"
         ));
-        items.add(UItem.asShadow(null));
-
-        items.add(UItem.asHeader("Цвет текста сообщений"));
         items.add(UItem.asButton(
                 ID_OUT_TEXT,
-                org.telegram.messenger.R.drawable.ms_settings_chat,
                 "Текст исходящих сообщений",
                 KiwigramThemeConfig.hasCustomOutText()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getOutTextColor())
@@ -115,17 +118,18 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
         ));
         items.add(UItem.asButton(
                 ID_IN_TEXT,
-                org.telegram.messenger.R.drawable.ms_settings_chat,
                 "Текст входящих сообщений",
                 KiwigramThemeConfig.hasCustomInText()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getInTextColor())
                         : "По умолчанию"
         ));
+        items.add(UItem.asCheck(ID_HIDE_TAIL, "Убрать хвостик у сообщений").setChecked(KiwigramThemeConfig.isHideMessageTail()));
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Конфиг цветов (.kiwi)"));
-        items.add(UItem.asButton(ID_EXPORT_CONFIG, org.telegram.messenger.R.drawable.ms_settings_folders, "Поделиться конфигом"));
-        items.add(UItem.asButton(ID_IMPORT_CONFIG, org.telegram.messenger.R.drawable.ms_settings_data, "Загрузить конфиг"));
+        items.add(UItem.asButton(ID_EXPORT_CONFIG, "Поделиться конфигом"));
+        items.add(UItem.asButton(ID_IMPORT_CONFIG, "Загрузить конфиг"));
+        items.add(UItem.asShadow(null));
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {
@@ -155,6 +159,10 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
                     refresh();
                 });
                 break;
+            case ID_HIDE_TAIL:
+                KiwigramThemeConfig.setHideMessageTail(!KiwigramThemeConfig.isHideMessageTail());
+                refresh();
+                break;
             case ID_EXPORT_CONFIG:
                 exportConfig();
                 break;
@@ -165,6 +173,9 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
     }
 
     private void refresh() {
+        if (previewView != null) {
+            previewView.refresh();
+        }
         if (fragmentView != null) {
             fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
         }

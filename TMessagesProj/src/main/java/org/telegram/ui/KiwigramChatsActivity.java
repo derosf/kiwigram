@@ -76,16 +76,16 @@ public class KiwigramChatsActivity extends BaseFragment {
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader("Удалённые сообщения"));
         items.add(UItem.asCheck(ID_SAVE_DELETED, "Сохранять удалённые сообщения").setChecked(KiwigramDeletedMessages.isSaveDeletedMessages()));
-        items.add(UItem.asButton(ID_CLEAR_DELETED, org.telegram.messenger.R.drawable.ms_kiwi_deleted, "Очистить список пометок", String.valueOf(KiwigramDeletedMessages.getSavedCount())));
-        items.add(UItem.asShadow("Удалённые собеседником сообщения остаются в чате с пометкой «удалено»."));
-
-        items.add(UItem.asHeader("Автоматизация"));
-        items.add(UItem.asButton(ID_AUTO_REPLY, org.telegram.messenger.R.drawable.ms_kiwi_autoreply, "Автоответчик"));
+        items.add(UItem.asButton(ID_CLEAR_DELETED, "Очистить список пометок", String.valueOf(KiwigramDeletedMessages.getSavedCount())));
         items.add(UItem.asShadow(null));
 
-        items.add(UItem.asHeader("Сообщения и пузырьки"));
-        items.add(UItem.asCheck(ID_HIDE_TAIL, "Убрать хвостик у сообщений").setChecked(KiwigramThemeConfig.isHideMessageTail()));
-        items.add(UItem.asShadow("Убирает острый хвостик у сообщений для современного стиля Material 3."));
+        items.add(UItem.asHeader("Автоматизация"));
+        items.add(UItem.asButton(ID_AUTO_REPLY, "Автоответчик"));
+        items.add(UItem.asShadow(null));
+
+        items.add(UItem.asHeader("Оформление"));
+        items.add(UItem.asButton(ID_HIDE_TAIL, "Оформление сообщений"));
+        items.add(UItem.asShadow(null));
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {
@@ -117,8 +117,7 @@ public class KiwigramChatsActivity extends BaseFragment {
                 showMsgTransparencyDialog();
                 break;
             case ID_HIDE_TAIL:
-                KiwigramThemeConfig.setHideMessageTail(!KiwigramThemeConfig.isHideMessageTail());
-                refresh();
+                presentFragment(new KiwigramMessageColorsActivity());
                 break;
         }
     }

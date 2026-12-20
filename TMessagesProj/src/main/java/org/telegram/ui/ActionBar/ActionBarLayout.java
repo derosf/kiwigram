@@ -124,6 +124,15 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
 
         private boolean wasPortrait;
 
+        @Override
+        public void setTranslationX(float translationX) {
+            float delta = translationX - getTranslationX();
+            super.setTranslationX(translationX);
+            if (delta != 0 && !isLayersLayout) {
+                KiwigramMotionBlur.onMove(this, delta, 0);
+            }
+        }
+
         public LayoutContainer(Context context) {
             super(context);
             setWillNotDraw(false);

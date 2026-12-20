@@ -3,7 +3,11 @@ package org.telegram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.InputFilter;
@@ -21,6 +25,8 @@ import android.widget.Toast;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.KiwigramAvatarShape;
+import org.telegram.ui.ActionBar.KiwigramMotionBlur;
 import org.telegram.ui.ActionBar.KiwigramThemeConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
@@ -45,6 +51,9 @@ public class KiwigramAppearanceActivity extends BaseFragment {
     private static final int ID_TAB_TRANSPARENCY = 4;
     private static final int ID_TAB_MESSAGE_COLORS = 5;
     private static final int ID_TAB_OTHER = 6;
+    private static final int ID_AVATAR_SHAPE = 7;
+    private static final int ID_MOTION_BLUR = 8;
+    private static final int ID_MOTION_BLUR_STRENGTH = 9;
 
     private static final int[] PRESET_COLORS = new int[]{
             0xFF4F8A24, // Kiwi Green
@@ -112,6 +121,17 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         items.add(UItem.asButton(ID_ACCENT, "Свой акцентный цвет", accentSummary));
         items.add(UItem.asShadow(null));
 
+        items.add(UItem.asHeader("Аватарки"));
+        items.add(UItem.asButton(ID_AVATAR_SHAPE, "Форма аватарки", KiwigramAvatarShape.getName(KiwigramThemeConfig.getAvatarShape())));
+        items.add(UItem.asShadow("Круг, квадрат со скруглёнными углами, печенье или звёздочка в стиле Material 3."));
+
+        items.add(UItem.asHeader("Motion Blur"));
+        items.add(UItem.asCheck(ID_MOTION_BLUR, "Motion Blur").setChecked(KiwigramThemeConfig.isMotionBlurEnabled()));
+        if (KiwigramThemeConfig.isMotionBlurEnabled()) {
+            items.add(UItem.asButton(ID_MOTION_BLUR_STRENGTH, "Сила размытия", KiwigramThemeConfig.getMotionBlurStrength() + "%"));
+        }
+        items.add(UItem.asShadow("При движении (прокрутка, переходы между экранами) края плавно размываются вдоль направления движения. Работает на Android 12 и выше."));
+
         items.add(UItem.asHeader("Разделы оформления"));
         items.add(UItem.asButton(ID_TAB_TRANSPARENCY, "Настройки прозрачности"));
         items.add(UItem.asButton(ID_TAB_MESSAGE_COLORS, "Сообщения"));
@@ -150,6 +170,22 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                         }
                 );
                 break;
+            case ID_AVATAR_SHAPE:
+                showAvatarShapeDialog();
+                break;
+            case ID_MOTION_BLUR:
+                if (!KiwigramMotionBlur.isSupported()) {
+                    if (getParentActivity() != null) {
+                        Toast.makeText(getParentActivity(), "Motion Blur доступен на Android 12 и выше", Toast.LENGTH_SHORT).show();
+                    }
+                    return;
+                }
+                KiwigramThemeConfig.setMotionBlurEnabled(!KiwigramThemeConfig.isMotionBlurEnabled());
+                refreshUi();
+                break;
+            case ID_MOTION_BLUR_STRENGTH:
+                showMotionBlurStrengthDialog();
+                break;
             case ID_TAB_TRANSPARENCY:
                 presentFragment(new KiwigramTransparencyActivity());
                 break;
@@ -160,6 +196,148 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 presentFragment(new KiwigramAppearanceOtherActivity());
                 break;
         }
+    }
+
+    private void showAvatarShapeDialog() {
+        Context context = getParentActivity();
+        if (context == null) return;
+
+        final int[] selected = new int[]{KiwigramThemeConfig.getAvatarShape()};
+        final ShapeTile[] tiles = new ShapeTile[KiwigramAvatarShape.COUNT];
+
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.HORIZONTAL);
+        root.setGravity(Gravity.CENTER);
+        root.setPadding(dp(8), dp(16), dp(8), dp(8));
+
+        for (int i = 0; i < KiwigramAvatarShape.COUNT; i++) {
+            final int shape = i;
+            LinearLayout cell = new LinearLayout(context);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+
+            ShapeTile tile = new ShapeTile(context, shape);
+            tile.setChecked(shape == selected[0]);
+            tiles[i] = tile;
+            cell.addView(tile, LayoutHelper.createLinear(64, 64));
+
+            TextView name = new TextView(context);
+            String[] shortNames = {"Круг", "Квадрат", "Печенье", "Звезда"};
+            name.setText(shortNames[i]);
+            name.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+            name.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+            name.setGravity(Gravity.CENTER);
+            cell.addView(name, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 6, 0, 0));
+
+            cell.setOnClickListener(v -> {
+                selected[0] = shape;
+                for (ShapeTile t : tiles) {
+                    t.setChecked(t.shape == shape);
+                }
+            });
+            root.addView(cell, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+        }
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(context);
+        builder.setTitle("Форма аватарки");
+        builder.setView(root);
+        builder.setPositiveButton("Применить", (dialog, which) -> {
+            KiwigramThemeConfig.setAvatarShape(selected[0]);
+            refreshUi();
+        });
+        builder.setNegativeButton("Отмена", null);
+        showDialog(builder.create());
+    }
+
+    /** Preview tile that draws a shape with the accent color and a selection ring. */
+    private static class ShapeTile extends View {
+        final int shape;
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+        private final RectF rect = new RectF();
+        private boolean checked;
+
+        ShapeTile(Context context, int shape) {
+            super(context);
+            this.shape = shape;
+            ring.setStyle(Paint.Style.STROKE);
+            ring.setStrokeWidth(dp(2.5f));
+        }
+
+        void setChecked(boolean value) {
+            checked = value;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
+            fill.setColor(checked ? accent : (accent & 0x00FFFFFF) | 0x66000000);
+            ring.setColor(accent);
+            float pad = dp(7);
+            rect.set(pad, pad, getWidth() - pad, getHeight() - pad);
+            KiwigramAvatarShape.buildPath(path, rect, shape);
+            canvas.drawPath(path, fill);
+            if (checked) {
+                rect.set(dp(2), dp(2), getWidth() - dp(2), getHeight() - dp(2));
+                KiwigramAvatarShape.buildPath(path, rect, shape);
+                canvas.drawPath(path, ring);
+            }
+        }
+    }
+
+    private void showMotionBlurStrengthDialog() {
+        Context context = getParentActivity();
+        if (context == null) return;
+
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20), dp(14), dp(20), dp(8));
+
+        final int[] value = new int[]{KiwigramThemeConfig.getMotionBlurStrength()};
+
+        TextView label = new TextView(context);
+        label.setText("Сила: " + value[0] + "%");
+        label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        label.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        label.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.addView(label, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+
+        SeekBar seekBar = new SeekBar(context);
+        seekBar.setMax(100);
+        seekBar.setProgress(value[0]);
+        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
+                value[0] = progress;
+                label.setText("Сила: " + progress + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+        root.addView(seekBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        TextView hint = new TextView(context);
+        hint.setText("Чем выше значение, тем сильнее размываются края при движении");
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+        hint.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+        hint.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.addView(hint, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        AlertDialog.Builder b = new AlertDialog.Builder(context);
+        b.setTitle("Сила Motion Blur");
+        b.setView(root);
+        b.setPositiveButton("Применить", (d, w) -> {
+            KiwigramThemeConfig.setMotionBlurStrength(value[0]);
+            refreshUi();
+        });
+        b.setNeutralButton("По умолчанию", (d, w) -> {
+            KiwigramThemeConfig.setMotionBlurStrength(50);
+            refreshUi();
+        });
+        b.setNegativeButton("Отмена", null);
+        showDialog(b.create());
     }
 
     private void refreshUi() {

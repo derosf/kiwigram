@@ -43,6 +43,7 @@ import org.telegram.ui.Components.AnimatedFileDrawable;
 import org.telegram.ui.Components.AttachableDrawable;
 import org.telegram.ui.Components.AvatarDrawable;
 import org.telegram.ui.Components.ClipRoundedDrawable;
+import org.telegram.ui.ActionBar.KiwigramAvatarShape;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LoadingStickerDrawable;
 import org.telegram.ui.Components.RLottieDrawable;
@@ -1266,6 +1267,37 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
         useRoundForThumb = value;
     }
 
+    private static final ThreadLocal<Path> kiwigramShapePathLocal = new ThreadLocal<Path>() {
+        @Override
+        protected Path initialValue() {
+            return new Path();
+        }
+    };
+
+    /**
+     * Draws a full-circle avatar as the Kiwigram Material 3 shape (squircle / cookie / star).
+     * Returns false when the default circle should be used instead.
+     */
+    private boolean drawKiwigramAvatarShape(Canvas canvas, RectF rect, int[] radius, Paint paint) {
+        if (canvas == null || !KiwigramAvatarShape.isCustom()) {
+            return false;
+        }
+        int r = radius[0];
+        if (r <= 0 || radius[1] != r || radius[2] != r || radius[3] != r) {
+            return false;
+        }
+        float w = rect.width();
+        float h = rect.height();
+        // Only full circles are avatars; smaller radii (rounded previews, forum icons) stay untouched.
+        if (Math.abs(w - h) > 1.5f || r * 2f < Math.min(w, h) - 1.5f) {
+            return false;
+        }
+        Path shapePath = kiwigramShapePathLocal.get();
+        KiwigramAvatarShape.buildPath(shapePath, rect, KiwigramAvatarShape.current);
+        canvas.drawPath(shapePath, paint);
+        return true;
+    }
+
     protected void drawDrawable(Canvas canvas, Drawable drawable, int alpha, BitmapShader shader, int orientation, int invert, int isPressed, BackgroundThreadDrawHolder backgroundThreadDrawHolder) {
         float imageX, imageY, imageH, imageW;
         RectF drawRegion;
@@ -1409,7 +1441,7 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
                                 if (canvas != null) {
                                     if (roundRadius[0] == 0) {
                                         canvas.drawRect(roundRect, roundPaint);
-                                    } else {
+                                    } else if (!drawKiwigramAvatarShape(canvas, roundRect, roundRadius, roundPaint)) {
                                         canvas.drawRoundRect(roundRect, roundRadius[0], roundRadius[0], roundPaint);
                                     }
                                 }
@@ -1525,7 +1557,7 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
                                         } else {
                                             canvas.drawRect(roundRect, roundPaint);
                                         }
-                                    } else {
+                                    } else if (!drawKiwigramAvatarShape(canvas, roundRect, roundRadius, roundPaint)) {
                                         canvas.drawRoundRect(roundRect, roundRadius[0], roundRadius[0], roundPaint);
                                     }
                                 }

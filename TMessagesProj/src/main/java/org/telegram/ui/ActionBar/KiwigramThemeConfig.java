@@ -42,6 +42,9 @@ public class KiwigramThemeConfig {
     private static final String KEY_BOTTOM_BAR_BG_COLOR = "bottom_bar_bg_color";
     private static final String KEY_BOTTOM_BAR_ACTIVE_COLOR = "bottom_bar_active_color";
     private static final String KEY_BOTTOM_BAR_INACTIVE_COLOR = "bottom_bar_inactive_color";
+    private static final String KEY_AVATAR_SHAPE = "avatar_shape";
+    private static final String KEY_MOTION_BLUR = "motion_blur_enabled";
+    private static final String KEY_MOTION_BLUR_STRENGTH = "motion_blur_strength";
 
     public static final int BLUR_MODE_NONE = 0;
     public static final int BLUR_MODE_BLUR = 1;
@@ -74,6 +77,10 @@ public class KiwigramThemeConfig {
     private static int bottomBarActiveColor = DEFAULT_ACCENT;
     private static boolean hasBottomBarInactiveColor = false;
     private static int bottomBarInactiveColor = 0xFF707579;
+
+    private static int avatarShape = KiwigramAvatarShape.CIRCLE;
+    private static boolean motionBlurEnabled = false;
+    private static int motionBlurStrength = 50; // 0..100 percent
 
     private static boolean hasAccent;
     private static int accentColor = DEFAULT_ACCENT;
@@ -148,6 +155,11 @@ public class KiwigramThemeConfig {
         bottomBarActiveColor = prefs.getInt(KEY_BOTTOM_BAR_ACTIVE_COLOR, DEFAULT_ACCENT);
         hasBottomBarInactiveColor = prefs.contains(KEY_BOTTOM_BAR_INACTIVE_COLOR);
         bottomBarInactiveColor = prefs.getInt(KEY_BOTTOM_BAR_INACTIVE_COLOR, 0xFF707579);
+        avatarShape = KiwigramAvatarShape.sanitize(prefs.getInt(KEY_AVATAR_SHAPE, KiwigramAvatarShape.CIRCLE));
+        KiwigramAvatarShape.current = avatarShape;
+        motionBlurEnabled = prefs.getBoolean(KEY_MOTION_BLUR, false);
+        motionBlurStrength = Math.max(0, Math.min(100, prefs.getInt(KEY_MOTION_BLUR_STRENGTH, 50)));
+        KiwigramMotionBlur.configure(motionBlurEnabled, motionBlurStrength);
 
         updateHasAny();
     }
@@ -532,6 +544,52 @@ public class KiwigramThemeConfig {
         notifyThemeChanged();
     }
 
+    public static int getAvatarShape() {
+        ensureLoaded();
+        return avatarShape;
+    }
+
+    public static void setAvatarShape(int shape) {
+        ensureLoaded();
+        avatarShape = KiwigramAvatarShape.sanitize(shape);
+        KiwigramAvatarShape.current = avatarShape;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putInt(KEY_AVATAR_SHAPE, avatarShape).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static boolean isMotionBlurEnabled() {
+        ensureLoaded();
+        return motionBlurEnabled;
+    }
+
+    public static void setMotionBlurEnabled(boolean enabled) {
+        ensureLoaded();
+        motionBlurEnabled = enabled;
+        KiwigramMotionBlur.configure(motionBlurEnabled, motionBlurStrength);
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putBoolean(KEY_MOTION_BLUR, enabled).apply();
+        }
+    }
+
+    public static int getMotionBlurStrength() {
+        ensureLoaded();
+        return motionBlurStrength;
+    }
+
+    public static void setMotionBlurStrength(int percent) {
+        ensureLoaded();
+        motionBlurStrength = Math.max(0, Math.min(100, percent));
+        KiwigramMotionBlur.configure(motionBlurEnabled, motionBlurStrength);
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putInt(KEY_MOTION_BLUR_STRENGTH, motionBlurStrength).apply();
+        }
+    }
+
     public static int getBottomBarRadiusDp() {
         ensureLoaded();
         return bottomBarRadiusDp;
@@ -738,6 +796,11 @@ public class KiwigramThemeConfig {
         hasBottomBarBgColor = false;
         hasBottomBarActiveColor = false;
         hasBottomBarInactiveColor = false;
+        avatarShape = KiwigramAvatarShape.CIRCLE;
+        KiwigramAvatarShape.current = avatarShape;
+        motionBlurEnabled = false;
+        motionBlurStrength = 50;
+        KiwigramMotionBlur.configure(false, 50);
         hasAnyOverride = true;
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {

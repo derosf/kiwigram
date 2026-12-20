@@ -53,6 +53,7 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_stories;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.SimpleTextView;
+import org.telegram.ui.ActionBar.KiwigramAvatarShape;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.Components.AnimatedColor;
@@ -599,16 +600,16 @@ public class StoriesUtilities {
         view.invalidate();
 
         if (params.inc) {
-            canvas.drawArc(rectTmp, params.globalAngle, 360 * params.sweepAngle, false, paint);
+            drawRingArc(canvas, rectTmp, params.globalAngle, 360 * params.sweepAngle, paint);
         } else {
-            canvas.drawArc(rectTmp, params.globalAngle + 360, -360 * (params.sweepAngle), false, paint);
+            drawRingArc(canvas, rectTmp, params.globalAngle + 360, -360 * (params.sweepAngle), paint);
         }
 
         for (int i = 0; i < ANIMATION_SEGMENT_COUNT; i++) {
             float startAngle = i * len + 10;
             float endAngle = startAngle + len - 10;
             float segmentLen = endAngle - startAngle;
-            canvas.drawArc(rectTmp, params.globalAngle + startAngle, segmentLen, false, paint);
+            drawRingArc(canvas, rectTmp, params.globalAngle + startAngle, segmentLen, paint);
         }
     }
 
@@ -662,12 +663,38 @@ public class StoriesUtilities {
     }
 
     private static final RectF forumRect = new RectF();
+    private static final Path kiwigramRingPath = new Path();
+
+    private static boolean useKiwigramShapeRing(AvatarStoryParams params) {
+        return KiwigramAvatarShape.isCustom()
+                && !params.useArcProgress
+                && params.progressToArc == 0
+                && Math.abs(params.rightTopAngleToExclude) < 0.01f
+                && Math.abs(params.rightBottomAngleToExclude) < 0.01f
+                && Math.abs(params.leftTopAngleToExclude) < 0.01f
+                && Math.abs(params.leftBottomAngleToExclude) < 0.01f;
+    }
+
+    /** Draws an arc of the story ring, following the current avatar shape. */
+    private static void drawRingArc(Canvas canvas, RectF rect, float startAngle, float sweepAngle, Paint paint) {
+        if (KiwigramAvatarShape.isCustom()) {
+            KiwigramAvatarShape.getRingSegment(kiwigramRingPath, rect, KiwigramAvatarShape.current, startAngle, sweepAngle);
+            canvas.drawPath(kiwigramRingPath, paint);
+        } else {
+            canvas.drawArc(rect, startAngle, sweepAngle, false, paint);
+        }
+    }
 
     private static void drawCircleInternal(Canvas canvas, View view, AvatarStoryParams params, Paint paint, boolean isForum) {
         if (isForum) {
             forumRect.set(rectTmp);
             forumRect.inset(dp(0.5f), dp(0.5f));
             canvas.drawRoundRect(forumRect, dp(18), dp(18), paint);
+            return;
+        }
+        if (params.progressToArc == 0 && KiwigramAvatarShape.isCustom()) {
+            KiwigramAvatarShape.getRingPath(kiwigramRingPath, rectTmp, KiwigramAvatarShape.current);
+            canvas.drawPath(kiwigramRingPath, paint);
             return;
         }
         if (params.progressToArc == 0) {
@@ -703,6 +730,10 @@ public class StoriesUtilities {
             forumRoundRectPathMeasure.getSegment(length * percentFrom, length * percentTo, forumSegmentPath, true);
             forumSegmentPath.rLineTo(0, 0);
             canvas.drawPath(forumSegmentPath, paint);
+            return;
+        }
+        if (useKiwigramShapeRing(params)) {
+            drawRingArc(canvas, rectTmp, startAngle, endAngle - startAngle, paint);
             return;
         }
         if (params.useArcProgress) {

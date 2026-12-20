@@ -1568,6 +1568,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                 if (onScrollListener != null) {
                     onScrollListener.onScrolled(recyclerView, dx, dy);
                 }
+                if (dx != 0 || dy != 0) {
+                    org.telegram.ui.ActionBar.KiwigramMotionBlur.onMove(RecyclerListView.this, dx, dy);
+                }
                 if (selectorPosition != NO_POSITION) {
                     selectorRect.offset(-dx, -dy);
                     if (selectorDrawable != null) {

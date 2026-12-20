@@ -38,6 +38,7 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.ui.ActionBar.KiwigramAvatarShape;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 
@@ -62,6 +63,7 @@ public class AvatarDrawable extends Drawable {
     private float scaleSize = 1f;
     private StringBuilder stringBuilder = new StringBuilder(5);
     private int roundRadius = -1;
+    private final android.graphics.Path kiwigramShapePath = new android.graphics.Path();
 
     private int gradientTop, gradientBottom;
     private int gradientColor1, gradientColor2;
@@ -647,7 +649,12 @@ public class AvatarDrawable extends Drawable {
                 canvas.save();
                 canvas.rotate(-45, size / 2.0f, size / 2.0f);
             }
-            if (roundRadius > 0) {
+            boolean fullCircle = roundRadius <= 0 || roundRadius * 2f >= size - 1.5f;
+            if (fullCircle && !rotate45Background && KiwigramAvatarShape.isCustom()) {
+                AndroidUtilities.rectTmp.set(0, 0, size, size);
+                KiwigramAvatarShape.buildPath(kiwigramShapePath, AndroidUtilities.rectTmp, KiwigramAvatarShape.current);
+                canvas.drawPath(kiwigramShapePath, backgroundPaint);
+            } else if (roundRadius > 0) {
                 AndroidUtilities.rectTmp.set(0, 0, size, size);
                 canvas.drawRoundRect(AndroidUtilities.rectTmp, roundRadius, roundRadius, backgroundPaint);
             } else {

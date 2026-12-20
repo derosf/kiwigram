@@ -11845,7 +11845,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     nameTextView.setRightDrawable2OnClick(null);
                     nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.ScamMessage);
                 } else if (org.telegram.messenger.KiwigramBadges.hasBadge(user)) {
-                    nameTextView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), getResourceProvider(), user));
+                    nameTextView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), getResourceProvider(), user, 21));
                     nameTextView.setRightDrawable2OnClick(v -> org.telegram.messenger.KiwigramBadges.showBadgeDialog(ProfileActivity.this, user, null));
                     String kiwiLabel = org.telegram.messenger.KiwigramBadges.getBadgeLabel(user);
                     nameTextViewRightDrawable2ContentDescription = kiwiLabel != null ? kiwiLabel : LocaleController.getString(R.string.AccDescrVerified);
@@ -12119,7 +12119,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.ScamMessage);
                 } else if (org.telegram.messenger.KiwigramBadges.hasBadge(chat)) {
                     final TLRPC.Chat badgeChat = chat;
-                    nameTextView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForChat(getContext(), getResourceProvider(), badgeChat));
+                    nameTextView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForChat(getContext(), getResourceProvider(), badgeChat, 21));
                     nameTextView.setRightDrawable2OnClick(v -> org.telegram.messenger.KiwigramBadges.showBadgeDialog(ProfileActivity.this, null, badgeChat));
                     String kiwiLabel = org.telegram.messenger.KiwigramBadges.getBadgeLabel(chat);
                     nameTextViewRightDrawableContentDescription = kiwiLabel != null ? kiwiLabel : LocaleController.getString(R.string.AccDescrVerified);

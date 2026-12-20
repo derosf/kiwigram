@@ -182,6 +182,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     private FrameLayout cameraBackground;
     private ImageView cameraImageView;
     private TextView titleView;
+    private ImageView titleBadgeView;
     private TextView subtitleView;
     private TextView versionView;
     public boolean hasMainTabs;
@@ -441,13 +442,25 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         cameraButton.setPivotY(0);
         contentView.addView(cameraButton, contentView.indexOfChild(avatarGooey) + 1, LayoutHelper.createFrame(34, 34, Gravity.LEFT | Gravity.TOP));
 
+        LinearLayout titleContainer = new LinearLayout(context);
+        titleContainer.setOrientation(LinearLayout.HORIZONTAL);
+        titleContainer.setGravity(Gravity.CENTER);
+
         titleView = new TextView(context);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22);
         titleView.setTypeface(AndroidUtilities.bold());
         titleView.setGravity(Gravity.CENTER);
         titleView.setSingleLine();
         titleView.setEllipsize(TextUtils.TruncateAt.END);
-        topView.addView(titleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 16, 138.333f - 12, 16, 0));
+        titleView.setMaxWidth(AndroidUtilities.displaySize.x - dp(84));
+        titleContainer.addView(titleView, new LinearLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+
+        titleBadgeView = new ImageView(context);
+        titleBadgeView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        titleBadgeView.setVisibility(View.GONE);
+        titleContainer.addView(titleBadgeView, LayoutHelper.createLinear(22, 22, Gravity.CENTER_VERTICAL, 6, 1, 0, 0));
+
+        topView.addView(titleContainer, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 16, 138.333f - 12, 16, 0));
 
         subtitleView = new TextView(context);
         subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
@@ -528,6 +541,18 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         avatarDrawable.setInfo(user);
         avatarView.setForUserOrChat(user, avatarDrawable);
         titleView.setText(UserObject.getUserName(user));
+        if (titleBadgeView != null) {
+            if (user != null && org.telegram.messenger.KiwigramBadges.hasBadge(user)) {
+                titleBadgeView.setVisibility(View.VISIBLE);
+                titleBadgeView.setImageDrawable(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), getResourceProvider(), user, 22));
+                final TLRPC.User badgeUser = user;
+                titleBadgeView.setOnClickListener(v -> org.telegram.messenger.KiwigramBadges.showBadgeDialog(SettingsActivity.this, badgeUser, null));
+            } else {
+                titleBadgeView.setVisibility(View.GONE);
+                titleBadgeView.setImageDrawable(null);
+                titleBadgeView.setOnClickListener(null);
+            }
+        }
         final StringBuilder sb = new StringBuilder();
         if (user != null) {
             sb.append(PhoneFormat.getInstance().format("+" + user.phone));
@@ -546,6 +571,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     public void updateColors() {
         titleView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+        if (titleBadgeView != null) {
+            titleBadgeView.invalidate();
+        }
         subtitleView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
         searchItem.updateColor();
 
@@ -1227,6 +1255,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             }
             textView.setLeftDrawable(!botDrawable.isEmpty() ? botDrawable : null);
             textView.setRightDrawable(!emojiStatusDrawable.isEmpty() ? emojiStatusDrawable : null);
+            textView.setRightDrawable2(user != null && org.telegram.messenger.KiwigramBadges.hasBadge(user)
+                    ? org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), resourcesProvider, user, 18)
+                    : null);
 
             int counter = MessagesStorage.getInstance(account).getMainUnreadCount();
             counterView.setVisibility(counter > 0 ? View.VISIBLE : View.GONE);

@@ -4,10 +4,25 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -16,7 +31,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.core.content.ContextCompat;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -35,10 +51,20 @@ import java.util.Locale;
 
 /**
  * Kiwigram badge system (always enabled).
- * Supports regular supporter/community kiwi badges and unique Trusted Shield badges,
- * fetched live from GitHub (badges.json) on app start and every 60s.
+ * Supports:
+ *  - CREATOR_DEROSF: rounded-corner colorful Kiwigram app icon for @derosf
+ *  - TRUSTED: animated shimmering accent-gradient kiwi badge for trusted accounts & chats
+ *  - REGULAR: Cherrygram-style translucent scalloped background + opaque kiwi logo tinted to accent
+ * Fetched live from GitHub (badges.json) on app start and every 60s.
  */
 public class KiwigramBadges {
+
+    public enum BadgeType {
+        NONE,
+        REGULAR,
+        TRUSTED,
+        CREATOR_DEROSF
+    }
 
     private static final String BADGES_URL = "https://raw.githubusercontent.com/derosf/kiwigram/main/badges.json";
     private static final String PREFS_NAME = "kiwigram_badges_cache";
@@ -54,6 +80,9 @@ public class KiwigramBadges {
     private static volatile boolean initialized = false;
     private static volatile boolean fetching = false;
     private static volatile long lastFetchInSessionMs = 0L;
+
+    private static volatile Bitmap cachedKiwiBadgeBitmap;
+    private static volatile Bitmap cachedCreatorIconBitmap;
 
     static {
         addOfflineDefaults();
@@ -194,6 +223,10 @@ public class KiwigramBadges {
         }
     }
 
+    public static boolean isCreatorDerosf(TLRPC.User user) {
+        return user != null && matchesExact(user.username, user.usernames, "derosf");
+    }
+
     public static synchronized boolean isTrusted(TLRPC.User user) {
         ensureLoaded();
         return user != null && matchesSet(user.username, user.usernames, TRUSTED);
@@ -230,19 +263,48 @@ public class KiwigramBadges {
     }
 
     public static boolean hasBadge(TLRPC.User user) {
-        return isTrusted(user) || isCreator(user) || isOfficial(user) || isDeveloper(user) || isTester(user);
+        return getBadgeType(user) != BadgeType.NONE;
     }
 
-    public static synchronized boolean hasBadge(TLRPC.Chat chat) {
+    public static boolean hasBadge(TLRPC.Chat chat) {
+        return getBadgeType(chat) != BadgeType.NONE;
+    }
+
+    public static synchronized BadgeType getBadgeType(TLRPC.User user) {
+        if (user == null) return BadgeType.NONE;
         ensureLoaded();
-        return chat != null && (matchesSet(chat.username, chat.usernames, TRUSTED)
-                || matchesSet(chat.username, chat.usernames, CREATORS)
-                || isOfficial(chat)
+        if (isCreatorDerosf(user)) {
+            return BadgeType.CREATOR_DEROSF;
+        }
+        if (matchesSet(user.username, user.usernames, TRUSTED)) {
+            return BadgeType.TRUSTED;
+        }
+        if (matchesSet(user.username, user.usernames, CREATORS)
+                || matchesSet(user.username, user.usernames, OFFICIAL)
+                || matchesSet(user.username, user.usernames, DEVELOPERS)
+                || matchesSet(user.username, user.usernames, TESTERS)) {
+            return BadgeType.REGULAR;
+        }
+        return BadgeType.NONE;
+    }
+
+    public static synchronized BadgeType getBadgeType(TLRPC.Chat chat) {
+        if (chat == null) return BadgeType.NONE;
+        ensureLoaded();
+        if (matchesSet(chat.username, chat.usernames, TRUSTED)) {
+            return BadgeType.TRUSTED;
+        }
+        if (matchesSet(chat.username, chat.usernames, CREATORS)
+                || matchesSet(chat.username, chat.usernames, OFFICIAL)
                 || matchesSet(chat.username, chat.usernames, DEVELOPERS)
-                || matchesSet(chat.username, chat.usernames, TESTERS));
+                || matchesSet(chat.username, chat.usernames, TESTERS)) {
+            return BadgeType.REGULAR;
+        }
+        return BadgeType.NONE;
     }
 
     public static String getBadgeLabel(TLRPC.User user) {
+        if (isCreatorDerosf(user)) return "Создатель Kiwigram";
         if (isTrusted(user)) return "Доверенное лицо Kiwigram";
         if (isCreator(user)) return "Значок Kiwigram";
         if (isOfficial(user)) return "Официальный Kiwigram";
@@ -257,33 +319,269 @@ public class KiwigramBadges {
         return null;
     }
 
+    private static Bitmap getKiwiBadgeBitmap(Context ctx) {
+        if (cachedKiwiBadgeBitmap != null && !cachedKiwiBadgeBitmap.isRecycled()) {
+            return cachedKiwiBadgeBitmap;
+        }
+        Context appCtx = ctx != null ? ctx.getApplicationContext() : ApplicationLoader.applicationContext;
+        if (appCtx == null) return null;
+        try {
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inScaled = false;
+            opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+            cachedKiwiBadgeBitmap = BitmapFactory.decodeResource(appCtx.getResources(), R.drawable.kiwigram_badge, opts);
+        } catch (Throwable ignored) {
+        }
+        return cachedKiwiBadgeBitmap;
+    }
+
+    private static Bitmap getCreatorIconBitmap(Context ctx) {
+        if (cachedCreatorIconBitmap != null && !cachedCreatorIconBitmap.isRecycled()) {
+            return cachedCreatorIconBitmap;
+        }
+        Context appCtx = ctx != null ? ctx.getApplicationContext() : ApplicationLoader.applicationContext;
+        if (appCtx == null) return null;
+        try {
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inScaled = false;
+            opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+            cachedCreatorIconBitmap = BitmapFactory.decodeResource(appCtx.getResources(), R.drawable.kiwigram_creator_badge, opts);
+        } catch (Throwable ignored) {
+        }
+        return cachedCreatorIconBitmap;
+    }
+
     public static Drawable createBadgeDrawable(Context context, Theme.ResourcesProvider resourcesProvider) {
-        return createBadgeDrawable(context, resourcesProvider, false);
+        return createBadgeDrawable(context, resourcesProvider, BadgeType.REGULAR, 20);
     }
 
     public static Drawable createBadgeDrawable(Context context, Theme.ResourcesProvider resourcesProvider, boolean trusted) {
+        return createBadgeDrawable(context, resourcesProvider, trusted ? BadgeType.TRUSTED : BadgeType.REGULAR, 20);
+    }
+
+    public static KiwigramBadgeDrawable createBadgeDrawable(Context context, Theme.ResourcesProvider resourcesProvider, BadgeType type, int sizeDp) {
+        if (type == null || type == BadgeType.NONE) return null;
         Context ctx = context != null ? context : ApplicationLoader.applicationContext;
         if (ctx == null) return null;
-        Drawable d = ContextCompat.getDrawable(ctx, trusted ? R.drawable.kiwigram_badge_trusted : R.drawable.kiwigram_badge);
-        if (d == null) return null;
-        Drawable mutated = d.mutate();
-        int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
-        mutated.setColorFilter(new PorterDuffColorFilter(accent, PorterDuff.Mode.SRC_IN));
-        return mutated;
+        return new KiwigramBadgeDrawable(ctx, resourcesProvider, type, sizeDp);
     }
 
-    public static Drawable createBadgeDrawableForUser(Context context, Theme.ResourcesProvider resourcesProvider, TLRPC.User user) {
-        return createBadgeDrawable(context, resourcesProvider, isTrusted(user));
+    public static KiwigramBadgeDrawable createBadgeDrawableForUser(Context context, Theme.ResourcesProvider resourcesProvider, TLRPC.User user) {
+        return createBadgeDrawableForUser(context, resourcesProvider, user, 20);
     }
 
-    public static Drawable createBadgeDrawableForChat(Context context, Theme.ResourcesProvider resourcesProvider, TLRPC.Chat chat) {
-        return createBadgeDrawable(context, resourcesProvider, isTrusted(chat));
+    public static KiwigramBadgeDrawable createBadgeDrawableForUser(Context context, Theme.ResourcesProvider resourcesProvider, TLRPC.User user, int sizeDp) {
+        return createBadgeDrawable(context, resourcesProvider, getBadgeType(user), sizeDp);
+    }
+
+    public static KiwigramBadgeDrawable createBadgeDrawableForChat(Context context, Theme.ResourcesProvider resourcesProvider, TLRPC.Chat chat) {
+        return createBadgeDrawableForChat(context, resourcesProvider, chat, 20);
+    }
+
+    public static KiwigramBadgeDrawable createBadgeDrawableForChat(Context context, Theme.ResourcesProvider resourcesProvider, TLRPC.Chat chat, int sizeDp) {
+        return createBadgeDrawable(context, resourcesProvider, getBadgeType(chat), sizeDp);
     }
 
     public static void tintBadgeDrawable(Drawable d, Theme.ResourcesProvider resourcesProvider) {
+        if (d instanceof KiwigramBadgeDrawable) {
+            ((KiwigramBadgeDrawable) d).setResourcesProvider(resourcesProvider);
+            return;
+        }
         if (d == null) return;
         int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
         d.setColorFilter(new PorterDuffColorFilter(accent, PorterDuff.Mode.SRC_IN));
+    }
+
+    /**
+     * Custom crisp badge drawable with explicit dp intrinsic sizing:
+     *  - CREATOR_DEROSF: rounded-square colorful Kiwigram app icon
+     *  - TRUSTED: live shimmering accent-derived gradient over the kiwi badge
+     *  - REGULAR: accent-tinted Cherrygram-style translucent-bg + opaque kiwi badge
+     */
+    public static class KiwigramBadgeDrawable extends Drawable {
+
+        private static final long SHIMMER_PERIOD_MS = 2200L;
+
+        private final Context context;
+        private Theme.ResourcesProvider resourcesProvider;
+        private final BadgeType badgeType;
+        private final int sizePx;
+
+        private final Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Paint gradientPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Rect srcRect = new Rect();
+        private final RectF boundsF = new RectF();
+        private final Path clipPath = new Path();
+        private final Matrix shaderMatrix = new Matrix();
+
+        private int cachedAccent = 0;
+        private boolean hasCachedAccent = false;
+        private float cachedSpan = 0f;
+        private LinearGradient cachedGradient;
+        private PorterDuffColorFilter cachedRegularFilter;
+        private int alpha = 255;
+
+        public KiwigramBadgeDrawable(Context context, Theme.ResourcesProvider resourcesProvider, BadgeType badgeType, int sizeDp) {
+            this.context = context != null ? context.getApplicationContext() : ApplicationLoader.applicationContext;
+            this.resourcesProvider = resourcesProvider;
+            this.badgeType = badgeType != null ? badgeType : BadgeType.REGULAR;
+            this.sizePx = Math.max(1, dp(sizeDp));
+            this.gradientPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_IN));
+        }
+
+        public BadgeType getBadgeType() {
+            return badgeType;
+        }
+
+        public boolean isAnimated() {
+            return badgeType == BadgeType.TRUSTED;
+        }
+
+        public void setResourcesProvider(Theme.ResourcesProvider resourcesProvider) {
+            this.resourcesProvider = resourcesProvider;
+        }
+
+        @Override
+        public int getIntrinsicWidth() {
+            return sizePx;
+        }
+
+        @Override
+        public int getIntrinsicHeight() {
+            return sizePx;
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            Rect bounds = getBounds();
+            if (bounds.isEmpty() || alpha <= 0) return;
+
+            int w = bounds.width();
+            int h = bounds.height();
+            if (w <= 0 || h <= 0) return;
+
+            if (badgeType == BadgeType.CREATOR_DEROSF) {
+                Bitmap bmp = getCreatorIconBitmap(context);
+                if (bmp == null || bmp.isRecycled()) return;
+                int bw = bmp.getWidth();
+                int bh = bmp.getHeight();
+                // Crop 8% margin so the kiwi fills the rounded square cleanly with zero edge artifact
+                int insetX = (int) (bw * 0.08f);
+                int insetY = (int) (bh * 0.08f);
+                srcRect.set(insetX, insetY, bw - insetX, bh - insetY);
+                boundsF.set(bounds);
+                float radius = Math.min(w, h) * 0.28f;
+                clipPath.reset();
+                clipPath.addRoundRect(boundsF, radius, radius, Path.Direction.CW);
+                bitmapPaint.setColorFilter(null);
+                bitmapPaint.setAlpha(alpha);
+                canvas.save();
+                canvas.clipPath(clipPath);
+                canvas.drawBitmap(bmp, srcRect, boundsF, bitmapPaint);
+                canvas.restore();
+                return;
+            }
+
+            Bitmap badgeBmp = getKiwiBadgeBitmap(context);
+            if (badgeBmp == null || badgeBmp.isRecycled()) return;
+            srcRect.set(0, 0, badgeBmp.getWidth(), badgeBmp.getHeight());
+            boundsF.set(bounds);
+
+            int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+
+            if (badgeType == BadgeType.TRUSTED) {
+                float span = Math.max(w, h) * 1.85f;
+                if (cachedGradient == null || !hasCachedAccent || cachedAccent != accent || Math.abs(cachedSpan - span) > 0.5f) {
+                    cachedAccent = accent;
+                    hasCachedAccent = true;
+                    cachedSpan = span;
+
+                    float[] hsv = new float[3];
+                    Color.colorToHSV(accent, hsv);
+
+                    // Deep dark tone of accent (e.g., dark navy blue for blue accent)
+                    float[] hsvDark = new float[] {
+                            (hsv[0] + 12f) % 360f,
+                            Math.min(1f, hsv[1] * 1.25f + 0.08f),
+                            Math.max(0.28f, hsv[2] * 0.46f)
+                    };
+                    // Base vibrant accent
+                    float[] hsvMid = new float[] {
+                            hsv[0],
+                            Math.min(1f, hsv[1] * 1.06f),
+                            Math.max(0.54f, hsv[2])
+                    };
+                    // Luminous bright highlight of accent
+                    float[] hsvBright = new float[] {
+                            (hsv[0] - 10f + 360f) % 360f,
+                            Math.max(0.18f, hsv[1] * 0.56f),
+                            Math.min(1f, hsv[2] + (1f - hsv[2]) * 0.62f + 0.14f)
+                    };
+
+                    int darkColor = Color.HSVToColor(255, hsvDark);
+                    int midColor = Color.HSVToColor(255, hsvMid);
+                    int brightColor = Color.HSVToColor(255, hsvBright);
+
+                    cachedGradient = new LinearGradient(
+                            0f, 0f, span, span,
+                            new int[] { darkColor, midColor, brightColor, midColor, darkColor },
+                            new float[] { 0f, 0.25f, 0.5f, 0.75f, 1f },
+                            Shader.TileMode.REPEAT
+                    );
+                }
+
+                float phase = (SystemClock.uptimeMillis() % SHIMMER_PERIOD_MS) / (float) SHIMMER_PERIOD_MS;
+                shaderMatrix.reset();
+                shaderMatrix.setTranslate(bounds.left + phase * span, bounds.top + phase * span);
+                cachedGradient.setLocalMatrix(shaderMatrix);
+                gradientPaint.setShader(cachedGradient);
+
+                bitmapPaint.setColorFilter(null);
+                bitmapPaint.setAlpha(alpha);
+
+                int saveCount = canvas.saveLayer(boundsF, null);
+                canvas.drawBitmap(badgeBmp, srcRect, boundsF, bitmapPaint);
+                canvas.drawRect(boundsF, gradientPaint);
+                canvas.restoreToCount(saveCount);
+
+                // Keep shimmering smoothly while drawn on screen
+                invalidateSelf();
+                return;
+            }
+
+            // BadgeType.REGULAR: Cherrygram-style translucent bg + opaque kiwi tinted to accent
+            if (cachedRegularFilter == null || !hasCachedAccent || cachedAccent != accent) {
+                cachedAccent = accent;
+                hasCachedAccent = true;
+                cachedRegularFilter = new PorterDuffColorFilter(accent, PorterDuff.Mode.SRC_IN);
+            }
+            bitmapPaint.setColorFilter(cachedRegularFilter);
+            bitmapPaint.setAlpha(alpha);
+            canvas.drawBitmap(badgeBmp, srcRect, boundsF, bitmapPaint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            if (this.alpha != alpha) {
+                this.alpha = alpha;
+                invalidateSelf();
+            }
+        }
+
+        @Override
+        public int getAlpha() {
+            return alpha;
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter colorFilter) {
+            // Intentionally managed internally so creator icon & trusted gradient are never overwritten by external tints
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
     }
 
     /**
@@ -294,16 +592,17 @@ public class KiwigramBadges {
         Context ctx = fragment.getParentActivity();
         Theme.ResourcesProvider rp = fragment.getResourceProvider();
 
-        boolean trusted = (user != null && isTrusted(user)) || (chat != null && isTrusted(chat));
-        boolean isDerosf = user != null && matchesExact(user.username, user.usernames, "derosf");
+        BadgeType type = user != null ? getBadgeType(user) : getBadgeType(chat);
+        boolean isCreatorDerosf = type == BadgeType.CREATOR_DEROSF;
+        boolean isTrusted = isCreatorDerosf || type == BadgeType.TRUSTED;
 
         String title;
         String body;
-        if (trusted) {
-            if (isDerosf) {
-                title = "Доверенное лицо Kiwigram";
-                body = "Это официальный аккаунт создателя Kiwigram (@derosf). Доверенное лицо проекта.";
-            } else if (chat != null) {
+        if (isCreatorDerosf) {
+            title = "Создатель Kiwigram";
+            body = "Это официальный аккаунт создателя Kiwigram (@derosf). Доверенное лицо проекта.";
+        } else if (type == BadgeType.TRUSTED) {
+            if (chat != null) {
                 title = "Доверенное лицо Kiwigram";
                 body = "Этот канал или чат официально подтверждён как доверенный ресурс Kiwigram.";
             } else {
@@ -316,11 +615,11 @@ public class KiwigramBadges {
             body = "Этот пользователь поддержал развитие Kiwigram и получил уникальный значок рядом с ником.";
         }
 
-        LinearLayout root = buildBadgeDialogContent(ctx, rp, trusted, title, body);
+        LinearLayout root = buildBadgeDialogContent(ctx, rp, type != BadgeType.NONE ? type : BadgeType.REGULAR, title, body);
         AlertDialog.Builder builder = new AlertDialog.Builder(ctx, rp);
         builder.setView(root);
         builder.setPositiveButton("Понятно", null);
-        if (!trusted) {
+        if (!isTrusted) {
             builder.setNeutralButton("Получить значок", (d, w) -> showSupportProjectDialog(fragment));
         }
         fragment.showDialog(builder.create());
@@ -335,9 +634,9 @@ public class KiwigramBadges {
         Theme.ResourcesProvider rp = fragment.getResourceProvider();
 
         String title = "Поддержать проект";
-        String body = "Пожертвуйте 25 звёзд в @derosf, чтобы поддержать разработку Kiwigram и получить фирменный значок рядом с ником!";
+        String body = "Пожертвовать 25 звёзд на аккаунт @derosf, чтобы поддержать разработку Kiwigram и получить фирменный значок рядом с ником.";
 
-        LinearLayout root = buildBadgeDialogContent(ctx, rp, false, title, body);
+        LinearLayout root = buildBadgeDialogContent(ctx, rp, BadgeType.REGULAR, title, body);
         AlertDialog.Builder builder = new AlertDialog.Builder(ctx, rp);
         builder.setView(root);
         builder.setPositiveButton("Открыть @derosf", (d, w) -> {
@@ -347,7 +646,7 @@ public class KiwigramBadges {
         fragment.showDialog(builder.create());
     }
 
-    private static LinearLayout buildBadgeDialogContent(Context ctx, Theme.ResourcesProvider rp, boolean trusted, String title, String body) {
+    private static LinearLayout buildBadgeDialogContent(Context ctx, Theme.ResourcesProvider rp, BadgeType type, String title, String body) {
         LinearLayout root = new LinearLayout(ctx);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -364,7 +663,7 @@ public class KiwigramBadges {
 
         ImageView badgeIv = new ImageView(ctx);
         badgeIv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        badgeIv.setImageDrawable(createBadgeDrawable(ctx, rp, trusted));
+        badgeIv.setImageDrawable(createBadgeDrawable(ctx, rp, type, 52));
         iconHolder.addView(badgeIv, LayoutHelper.createFrame(52, 52, Gravity.CENTER));
         root.addView(iconHolder, LayoutHelper.createLinear(76, 76, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 14));
 

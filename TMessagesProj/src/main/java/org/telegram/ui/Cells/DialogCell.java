@@ -683,9 +683,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
     private boolean drawVerified;
     private boolean drawKiwigramBadge;
-    private boolean drawKiwigramTrustedBadge;
-    private Drawable kiwigramBadgeDrawable;
-    private Drawable kiwigramTrustedBadgeDrawable;
+    private org.telegram.messenger.KiwigramBadges.BadgeType kiwigramBadgeType = org.telegram.messenger.KiwigramBadges.BadgeType.NONE;
+    private org.telegram.messenger.KiwigramBadges.KiwigramBadgeDrawable kiwigramBadgeDrawable;
     private boolean drawBotVerified;
     private boolean drawPremium;
     private final View emojiStatusView;
@@ -1355,7 +1354,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         drawNameLock = false;
         drawVerified = false;
         drawKiwigramBadge = false;
-        drawKiwigramTrustedBadge = false;
+        kiwigramBadgeType = org.telegram.messenger.KiwigramBadges.BadgeType.NONE;
         drawBotVerified = false;
         drawPremium = false;
         drawForwardIcon = false;
@@ -1550,6 +1549,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         } else if (chat.fake) {
                             drawScam = 2;
                             Theme.dialogs_fakeDrawable.checkText();
+                        } else if (!forbidVerified && org.telegram.messenger.KiwigramBadges.hasBadge(chat)) {
+                            kiwigramBadgeType = org.telegram.messenger.KiwigramBadges.getBadgeType(chat);
+                            drawKiwigramBadge = kiwigramBadgeType != org.telegram.messenger.KiwigramBadges.BadgeType.NONE;
+                            drawVerified = drawKiwigramBadge || chat.verified;
+                            drawBotVerified = chat.bot_verification_icon != 0;
                         } else if (DialogObject.getEmojiStatusDocumentId(chat.emoji_status) != 0) {
                             drawPremium = true;
                             nameLayoutEllipsizeByGradient = true;
@@ -1557,9 +1561,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             emojiStatus.set(DialogObject.getEmojiStatusDocumentId(chat.emoji_status), false);
                             emojiStatus.setParticles(DialogObject.isEmojiStatusCollectible(chat.emoji_status), false);
                         } else {
-                            drawKiwigramBadge = !forbidVerified && org.telegram.messenger.KiwigramBadges.hasBadge(chat);
-                            drawKiwigramTrustedBadge = drawKiwigramBadge && org.telegram.messenger.KiwigramBadges.isTrusted(chat);
-                drawVerified = !forbidVerified && (chat.verified || drawKiwigramBadge);
+                            drawVerified = !forbidVerified && chat.verified;
                             drawBotVerified = !forbidVerified && chat.bot_verification_icon != 0;
                         }
                     } else if (user != null) {
@@ -1574,9 +1576,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             drawScam = DRAW_SCAM_SPAM;
                             Theme.dialogs_spamDrawable.checkText();
                         } else {
-                            drawKiwigramBadge = !forbidVerified && org.telegram.messenger.KiwigramBadges.hasBadge(user);
-                            drawKiwigramTrustedBadge = drawKiwigramBadge && org.telegram.messenger.KiwigramBadges.isTrusted(user);
-                drawVerified = !forbidVerified && (user.verified || drawKiwigramBadge);
+                            kiwigramBadgeType = !forbidVerified
+                                    ? org.telegram.messenger.KiwigramBadges.getBadgeType(user)
+                                    : org.telegram.messenger.KiwigramBadges.BadgeType.NONE;
+                            drawKiwigramBadge = kiwigramBadgeType != org.telegram.messenger.KiwigramBadges.BadgeType.NONE;
+                            drawVerified = !forbidVerified && (user.verified || drawKiwigramBadge);
                             drawBotVerified = !forbidVerified && !UserObject.isUserSelf(user) && user.bot_verification_icon != 0;
                         }
                         drawPremium = drawScam != DRAW_SCAM_SPAM && MessagesController.getInstance(currentAccount).isPremiumUser(user) && UserConfig.getInstance(currentAccount).clientUserId != user.id && user.id != 0;
@@ -4581,25 +4585,14 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
                     y -= dp(9);
                 }
-                if (drawKiwigramBadge) {
-                    Drawable activeBadge;
-                    if (drawKiwigramTrustedBadge) {
-                        if (kiwigramTrustedBadgeDrawable == null) {
-                            kiwigramTrustedBadgeDrawable = org.telegram.messenger.KiwigramBadges.createBadgeDrawable(getContext(), resourcesProvider, true);
-                        } else {
-                            org.telegram.messenger.KiwigramBadges.tintBadgeDrawable(kiwigramTrustedBadgeDrawable, resourcesProvider);
-                        }
-                        activeBadge = kiwigramTrustedBadgeDrawable;
+                if (drawKiwigramBadge && kiwigramBadgeType != org.telegram.messenger.KiwigramBadges.BadgeType.NONE) {
+                    if (kiwigramBadgeDrawable == null || kiwigramBadgeDrawable.getBadgeType() != kiwigramBadgeType) {
+                        kiwigramBadgeDrawable = org.telegram.messenger.KiwigramBadges.createBadgeDrawable(getContext(), resourcesProvider, kiwigramBadgeType, 19);
                     } else {
-                        if (kiwigramBadgeDrawable == null) {
-                            kiwigramBadgeDrawable = org.telegram.messenger.KiwigramBadges.createBadgeDrawable(getContext(), resourcesProvider, false);
-                        } else {
-                            org.telegram.messenger.KiwigramBadges.tintBadgeDrawable(kiwigramBadgeDrawable, resourcesProvider);
-                        }
-                        activeBadge = kiwigramBadgeDrawable;
+                        kiwigramBadgeDrawable.setResourcesProvider(resourcesProvider);
                     }
-                    if (activeBadge != null) {
-                        int sz = dp(16);
+                    if (kiwigramBadgeDrawable != null) {
+                        int sz = dp(19);
                         int bx = nameMuteLeft - dp(1);
                         int textTop = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 10 : 14);
                         if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
@@ -4609,8 +4602,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                                 ? nameLayout.getLineBottom(0) - nameLayout.getLineTop(0)
                                 : dp(20);
                         int by = textTop + (lineHeight - sz) / 2;
-                        activeBadge.setBounds(bx, by, bx + sz, by + sz);
-                        activeBadge.draw(canvas);
+                        kiwigramBadgeDrawable.setBounds(bx, by, bx + sz, by + sz);
+                        kiwigramBadgeDrawable.draw(canvas);
+                        if (kiwigramBadgeDrawable.isAnimated()) {
+                            postInvalidateOnAnimation();
+                        }
                     }
                 } else {
                     setDrawableBounds(Theme.dialogs_verifiedDrawable, nameMuteLeft - dp(1), y);

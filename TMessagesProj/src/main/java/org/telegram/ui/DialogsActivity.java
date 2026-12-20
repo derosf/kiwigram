@@ -14335,13 +14335,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         avatarView.setForUserOrChat(user, avatarDrawable);
         avatarContainer.addView(avatarView, LayoutHelper.createLinear(32, 32, Gravity.CENTER, 1, 1, 1, 1));
 
-        final TextView textView = new TextView(getContext());
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        final SimpleTextView textView = new SimpleTextView(getContext());
+        textView.setTextSize(16);
+        textView.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        textView.setDrawablePadding(dp(5));
         ThemeBind.textColor(textView, Theme.key_dialogTextBlack, getResourceProvider());
         textView.setText(UserObject.getUserName(user));
-        textView.setMaxLines(2);
-        textView.setEllipsize(TextUtils.TruncateAt.END);
-        btn.addView(textView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 13, 0, 14, 0));
+        if (user != null && org.telegram.messenger.KiwigramBadges.hasBadge(user)) {
+            textView.setRightDrawable2(org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), getResourceProvider(), user, 18));
+        }
+        btn.addView(textView, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f, Gravity.CENTER_VERTICAL, 13, 0, 14, 0));
 
         return btn;
     }

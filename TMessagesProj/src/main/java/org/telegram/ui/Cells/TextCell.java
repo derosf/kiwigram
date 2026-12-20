@@ -421,7 +421,8 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
                 || resId == org.telegram.messenger.R.drawable.ms_kiwi_deleted
                 || resId == org.telegram.messenger.R.drawable.ms_settings_chat
                 || resId == org.telegram.messenger.R.drawable.ms_settings_account
-                || resId == org.telegram.messenger.R.drawable.ms_settings_features;
+                || resId == org.telegram.messenger.R.drawable.ms_settings_features
+                || resId == org.telegram.messenger.R.drawable.ms_settings_stars;
     }
 
     public void setTextAndIcon(CharSequence text, int resId, boolean divider) {

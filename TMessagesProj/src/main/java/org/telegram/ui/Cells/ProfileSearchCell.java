@@ -812,6 +812,12 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         if (isSpamMarked(user)) {
             statusDrawable.set((Drawable) null, animated);
             statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
+        } else if (allowEmojiStatus && !savedMessages && (org.telegram.messenger.KiwigramBadges.hasBadge(user) || org.telegram.messenger.KiwigramBadges.hasBadge(chat))) {
+            Drawable kiwiBadge = user != null
+                    ? org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), resourcesProvider, user, 18)
+                    : org.telegram.messenger.KiwigramBadges.createBadgeDrawableForChat(getContext(), resourcesProvider, chat, 18);
+            statusDrawable.set(kiwiBadge, animated);
+            statusDrawable.setColor(null);
         } else if (allowEmojiStatus && verified) {
             statusDrawable.set(new CombinedDrawable(Theme.dialogs_verifiedDrawable, Theme.dialogs_verifiedCheckDrawable, 0, 0), animated);
             statusDrawable.setColor(null);
@@ -1018,6 +1024,10 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
             }
             setDrawableBounds(statusDrawable, x, nameTop + (nameLayout.getHeight() - statusDrawable.getIntrinsicHeight()) / 2f);
             statusDrawable.draw(canvas);
+            if (statusDrawable.getDrawable() instanceof org.telegram.messenger.KiwigramBadges.KiwigramBadgeDrawable
+                    && ((org.telegram.messenger.KiwigramBadges.KiwigramBadgeDrawable) statusDrawable.getDrawable()).isAnimated()) {
+                postInvalidateOnAnimation();
+            }
 
             if (drawSpam) {
                 final ScamDrawable spamDrawable = Theme.dialogs_spamDrawable;

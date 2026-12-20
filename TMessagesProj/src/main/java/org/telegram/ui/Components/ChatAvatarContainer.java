@@ -1002,8 +1002,8 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             TLRPC.User curUser = parentFragment.getCurrentUser();
             TLRPC.Chat curChat = parentFragment.getCurrentChat();
             Drawable kiwiDrawable = curUser != null
-                    ? org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), resourcesProvider, curUser)
-                    : org.telegram.messenger.KiwigramBadges.createBadgeDrawableForChat(getContext(), resourcesProvider, curChat);
+                    ? org.telegram.messenger.KiwigramBadges.createBadgeDrawableForUser(getContext(), resourcesProvider, curUser, 20)
+                    : org.telegram.messenger.KiwigramBadges.createBadgeDrawableForChat(getContext(), resourcesProvider, curChat, 20);
             titleTextView.setRightDrawable2(kiwiDrawable);
             titleTextView.setRightDrawable2OnClick(v -> org.telegram.messenger.KiwigramBadges.showBadgeDialog(parentFragment, curUser, curChat));
             rightDrawableIsScamOrVerified = true;
@@ -1021,8 +1021,10 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             titleTextView.setRightDrawable2(verifiedDrawable);
             rightDrawableIsScamOrVerified = true;
             rightDrawable2ContentDescription = getString(R.string.AccDescrVerified);
-        } else if (titleTextView.getRightDrawable2() instanceof ScamDrawable) {
+        } else if (titleTextView.getRightDrawable2() instanceof ScamDrawable
+                || titleTextView.getRightDrawable2() instanceof org.telegram.messenger.KiwigramBadges.KiwigramBadgeDrawable) {
             titleTextView.setRightDrawable2(null);
+            titleTextView.setRightDrawable2OnClick(null);
             rightDrawableIsScamOrVerified = false;
             rightDrawable2ContentDescription = null;
         }

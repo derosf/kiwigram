@@ -1058,6 +1058,8 @@ public class KiwigramThemeConfig {
         if (prefs != null) {
             prefs.edit().clear().apply();
         }
+        KiwigramProfileBanner.reset();
+        KiwigramProfileBanner.setNewYearMode(false);
         notifyThemeChanged();
     }
 

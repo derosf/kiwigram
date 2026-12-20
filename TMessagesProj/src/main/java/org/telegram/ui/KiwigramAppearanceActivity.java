@@ -27,6 +27,7 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.KiwigramAvatarShape;
 import org.telegram.ui.ActionBar.KiwigramMotionBlur;
+import org.telegram.ui.ActionBar.KiwigramProfileBanner;
 import org.telegram.ui.ActionBar.KiwigramThemeConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
@@ -54,6 +55,8 @@ public class KiwigramAppearanceActivity extends BaseFragment {
     private static final int ID_AVATAR_SHAPE = 7;
     private static final int ID_MOTION_BLUR = 8;
     private static final int ID_MOTION_BLUR_STRENGTH = 9;
+    private static final int ID_PROFILE_BANNER = 10;
+    private static final int ID_NEW_YEAR = 11;
 
     private static final int[] PRESET_COLORS = new int[]{
             0xFF4F8A24, // Kiwi Green
@@ -135,6 +138,8 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         items.add(UItem.asHeader("Разделы оформления"));
         items.add(UItem.asButton(ID_TAB_TRANSPARENCY, "Настройки прозрачности"));
         items.add(UItem.asButton(ID_TAB_MESSAGE_COLORS, "Сообщения"));
+        items.add(UItem.asButton(ID_PROFILE_BANNER, "Баннер профиля", profileBannerSummary()));
+        items.add(UItem.asCheck(ID_NEW_YEAR, "Новогодний режим в профиле").setChecked(KiwigramProfileBanner.isNewYearMode()));
         items.add(UItem.asButton(ID_TAB_OTHER, "Другое"));
         items.add(UItem.asShadow(null));
     }
@@ -192,9 +197,27 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             case ID_TAB_MESSAGE_COLORS:
                 presentFragment(new KiwigramMessageColorsActivity());
                 break;
+            case ID_PROFILE_BANNER:
+                presentFragment(new KiwigramProfileBannerActivity());
+                break;
+            case ID_NEW_YEAR:
+                KiwigramProfileBanner.setNewYearMode(!KiwigramProfileBanner.isNewYearMode());
+                refreshUi();
+                break;
             case ID_TAB_OTHER:
                 presentFragment(new KiwigramAppearanceOtherActivity());
                 break;
+        }
+    }
+
+    private String profileBannerSummary() {
+        switch (KiwigramProfileBanner.getMode()) {
+            case KiwigramProfileBanner.MODE_CUSTOM:
+                return "Своё изображение";
+            case KiwigramProfileBanner.MODE_PRESET:
+                return KiwigramProfileBanner.getPresetName(KiwigramProfileBanner.getPreset());
+            default:
+                return "Авто";
         }
     }
 

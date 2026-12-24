@@ -63,7 +63,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     public int leftPadding;
     private boolean needDivider;
     public int offsetFromImage = 71;
-    public int heightDp = 50;
+    public int heightDp = 56;
     public int imageLeft = 21;
     private boolean inDialogs;
     private boolean prioritizeTitleOverValue;
@@ -141,7 +141,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         if (needCheck) {
             checkBox = new Switch(context, resourcesProvider);
             checkBox.setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
-            addView(checkBox, LayoutHelper.createFrame(37, 20, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 22, 0, 22, 0));
+            addView(checkBox, LayoutHelper.createFrame(52, 30, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 18, 0, 18, 0));
         }
 
         setFocusable(true);
@@ -193,26 +193,31 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         lastWidth = width;
 
         int valueWidth;
+        int checkExtra = (checkBox != null && checkBox.getVisibility() == VISIBLE) ? dp(16) : 0;
         if (prioritizeTitleOverValue) {
-            textView.measure(MeasureSpec.makeMeasureSpec(width - dp(71 + leftPadding), MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
-            subtitleView.measure(MeasureSpec.makeMeasureSpec(width - dp(71 + leftPadding), MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
+            textView.measure(MeasureSpec.makeMeasureSpec(Math.max(0, width - dp(71 + leftPadding) - checkExtra), MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
+            subtitleView.measure(MeasureSpec.makeMeasureSpec(Math.max(0, width - dp(71 + leftPadding) - checkExtra), MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
             valueTextView.measure(MeasureSpec.makeMeasureSpec(width - dp(103 + leftPadding) - textView.getTextWidth(), LocaleController.isRTL ? MeasureSpec.AT_MOST : MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
             valueSpoilersTextView.measure(MeasureSpec.makeMeasureSpec(width - dp(103 + leftPadding) - textView.getTextWidth(), LocaleController.isRTL ? MeasureSpec.AT_MOST : MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
         } else {
             valueTextView.measure(MeasureSpec.makeMeasureSpec(width - dp(leftPadding), LocaleController.isRTL ? MeasureSpec.AT_MOST : MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
             valueSpoilersTextView.measure(MeasureSpec.makeMeasureSpec(width - dp(leftPadding), LocaleController.isRTL ? MeasureSpec.AT_MOST : MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
             valueWidth = Math.max(valueTextView.width(), valueSpoilersTextView.getTextWidth());
-            textView.measure(MeasureSpec.makeMeasureSpec(Math.max(0, width - dp(71 + leftPadding) - valueWidth), MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
-            subtitleView.measure(MeasureSpec.makeMeasureSpec(width - dp(71 + leftPadding) - valueWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
+            textView.measure(MeasureSpec.makeMeasureSpec(Math.max(0, width - dp(71 + leftPadding) - valueWidth - checkExtra), MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
+            subtitleView.measure(MeasureSpec.makeMeasureSpec(Math.max(0, width - dp(71 + leftPadding) - valueWidth - checkExtra), MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
         }
         if (imageView.getVisibility() == VISIBLE) {
-            imageView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST));
+            if (isKiwigramCircleIcon) {
+                imageView.measure(MeasureSpec.makeMeasureSpec(dp(21), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(21), MeasureSpec.EXACTLY));
+            } else {
+                imageView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST));
+            }
         }
         if (valueImageView.getVisibility() == VISIBLE) {
             valueImageView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST));
         }
         if (checkBox != null) {
-            checkBox.measure(MeasureSpec.makeMeasureSpec(dp(37), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
+            checkBox.measure(MeasureSpec.makeMeasureSpec(dp(52), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(30), MeasureSpec.EXACTLY));
         }
         setMeasuredDimension(width, height + (needDivider ? 1 : 0));
     }
@@ -281,11 +286,13 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         }
         if (imageView.getVisibility() == VISIBLE) {
             if (isKiwigramCircleIcon) {
+                final int circleLeft = !LocaleController.isRTL ? dp(imageLeft) : width - dp(38) - dp(imageLeft);
+                viewLeft = circleLeft + (dp(38) - imageView.getMeasuredWidth()) / 2;
                 viewTop = (height - imageView.getMeasuredHeight()) / 2;
             } else {
                 viewTop = dp(heightDp > 50 ? 0 : 2) + (height - imageView.getMeasuredHeight()) / 2 - imageView.getPaddingTop() + dp(1);
+                viewLeft = !LocaleController.isRTL ? dp(imageLeft) : width - imageView.getMeasuredWidth() - dp(imageLeft);
             }
-            viewLeft = !LocaleController.isRTL ? dp(imageLeft) : width - imageView.getMeasuredWidth() - dp(imageLeft);
             imageView.layout(viewLeft, viewTop, viewLeft + imageView.getMeasuredWidth(), viewTop + imageView.getMeasuredHeight());
         }
 
@@ -296,7 +303,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         }
         if (checkBox != null && checkBox.getVisibility() == VISIBLE) {
             viewTop = (height - checkBox.getMeasuredHeight()) / 2;
-            viewLeft = LocaleController.isRTL ? dp(22) : width - checkBox.getMeasuredWidth() - dp(22);
+            viewLeft = LocaleController.isRTL ? dp(18) : width - checkBox.getMeasuredWidth() - dp(18);
             checkBox.layout(viewLeft, viewTop, viewLeft + checkBox.getMeasuredWidth(), viewTop + checkBox.getMeasuredHeight());
         }
     }
@@ -325,11 +332,10 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         if (textKeyColors) {
             textView.setTextColor(textColor);
         }
-        if (iconKeyColors && imageView.getTag() instanceof Integer) {
+        if (isKiwigramCircleIcon) {
+            applyPixelIconTint();
+        } else if (iconKeyColors && imageView.getTag() instanceof Integer) {
             int colorKey = (int) imageView.getTag();
-            if (isKiwigramCircleIcon && (colorKey == Theme.key_dialogIcon || colorKey == Theme.key_windowBackgroundWhiteGrayIcon)) {
-                colorKey = Theme.key_featuredStickers_addButton;
-            }
             int color = Theme.getColor(colorKey, resourcesProvider);
             if (colorKey != Theme.key_dialogIcon && colorKey != Theme.key_windowBackgroundWhiteGrayIcon && colorKey != Theme.key_featuredStickers_addButton) {
                 color = processColor(color);
@@ -385,6 +391,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     private CharSequence valueText;
 
     public void setText(CharSequence text, boolean divider) {
+        clearPixelIcon();
         imageLeft = getDefaultImageLeft();
         textView.setText(text);
         textView.setRightDrawable(null);
@@ -410,37 +417,66 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     }
 
     private boolean isKiwigramCircleIcon;
+    private int currentIconResId;
+    private int currentHintColor;
 
-    private static boolean isKiwigramMsIcon(int resId) {
-        return resId == org.telegram.messenger.R.drawable.ms_kiwi_palette
-                || resId == org.telegram.messenger.R.drawable.ms_kiwi_bottom_bar
-                || resId == org.telegram.messenger.R.drawable.ms_kiwi_app_icon
-                || resId == org.telegram.messenger.R.drawable.ms_kiwi_transparency
-                || resId == org.telegram.messenger.R.drawable.ms_kiwi_tune
-                || resId == org.telegram.messenger.R.drawable.ms_kiwi_autoreply
-                || resId == org.telegram.messenger.R.drawable.ms_kiwi_deleted
-                || resId == org.telegram.messenger.R.drawable.ms_settings_chat
-                || resId == org.telegram.messenger.R.drawable.ms_settings_account
-                || resId == org.telegram.messenger.R.drawable.ms_settings_features
-                || resId == org.telegram.messenger.R.drawable.ms_settings_stars;
+    private void clearPixelIcon() {
+        isKiwigramCircleIcon = false;
+        currentIconResId = 0;
+        currentHintColor = 0;
+        imageView.setBackground(null);
+        imageView.setScaleType(ImageView.ScaleType.CENTER);
+        imageView.setTranslationX(0);
+        imageView.setTranslationY(0);
+    }
+
+    private void configurePixelIcon(int resId, int hintColor) {
+        currentIconResId = resId;
+        currentHintColor = hintColor;
+        boolean usePixelCircle = resId != 0
+                && !inDialogs
+                && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()
+                && resId != org.telegram.messenger.R.drawable.settings_kiwigram;
+        isKiwigramCircleIcon = usePixelCircle;
+        imageView.setBackground(null);
+        imageView.setTranslationX(0);
+        imageView.setTranslationY(0);
+        if (usePixelCircle) {
+            imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            imageView.setPadding(0, 0, 0, 0);
+            imageLeft = compactLayout ? 14 : 16;
+            offsetFromImage = compactLayout ? 60 : 68;
+            applyPixelIconTint();
+        } else {
+            imageView.setScaleType(ImageView.ScaleType.CENTER);
+            imageView.setPadding(0, dp(7), 0, 0);
+        }
+    }
+
+    private void applyPixelIconTint() {
+        if (!isKiwigramCircleIcon) return;
+        final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+        final int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+        int[] pair = org.telegram.ui.ActionBar.PixelSettingsStyle.getIconColors(currentIconResId, currentHintColor, isDark, accent);
+        int glyph = pair[1];
+        if (glyph != lastIconKeyColor || imageView.getColorFilter() != lastIconKeyFilter) {
+            lastIconKeyColor = glyph;
+            imageView.setColorFilter(lastIconKeyFilter = new PorterDuffColorFilter(glyph, PorterDuff.Mode.SRC_IN));
+        }
     }
 
     public void setTextAndIcon(CharSequence text, int resId, boolean divider) {
-        isKiwigramCircleIcon = isKiwigramMsIcon(resId);
         imageLeft = getDefaultImageLeft();
         offsetFromImage = getOffsetFromImage(false);
         textView.setText(text);
         textView.setRightDrawable(null);
         valueTextView.setText(valueText = null, false);
+        configurePixelIcon(resId, 0);
         imageView.setImageResource(resId);
         imageView.setVisibility(VISIBLE);
         valueTextView.setVisibility(GONE);
         valueSpoilersTextView.setVisibility(GONE);
         valueImageView.setVisibility(GONE);
-        imageView.setPadding(0, isKiwigramCircleIcon ? 0 : dp(7), 0, 0);
-        if (isKiwigramCircleIcon) {
-            imageView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), PorterDuff.Mode.SRC_IN));
-        }
         needDivider = divider;
         setWillNotDraw(!needDivider);
         if (emojiDrawable != null) {
@@ -465,6 +501,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     }
 
     public void setTextAndIcon(CharSequence text, Drawable drawable, boolean divider) {
+        clearPixelIcon();
         offsetFromImage = getOffsetFromImage(false);
         imageLeft = 18;
         textView.setText(text);
@@ -488,6 +525,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     }
 
     public void setTextAndValueAndIcon(CharSequence text, CharSequence value, Drawable drawable, boolean divider) {
+        clearPixelIcon();
         offsetFromImage = getOffsetFromImage(false);
         imageLeft = 18;
         textView.setText(text);
@@ -523,7 +561,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     }
 
     public void setTextAndValue(CharSequence text, CharSequence value, boolean animated, boolean divider) {
-        isKiwigramCircleIcon = false;
+        clearPixelIcon();
         imageLeft = getDefaultImageLeft();
         offsetFromImage = getOffsetFromImage(false);
         textView.setText(text);
@@ -580,7 +618,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         if (checkBox == null) {
             checkBox = new Switch(getContext(), resourcesProvider);
             checkBox.setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
-            addView(checkBox, LayoutHelper.createFrame(37, 20, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 22, 0, 22, 0));
+            addView(checkBox, LayoutHelper.createFrame(52, 30, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 18, 0, 18, 0));
         }
         if (checkBox != null) {
             checkBox.setVisibility(VISIBLE);
@@ -603,13 +641,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         valueTextView.setVisibility(GONE);
         valueImageView.setVisibility(GONE);
         imageView.setVisibility(VISIBLE);
-        imageView.setTranslationX(0);
-        imageView.setTranslationY(0);
-        isKiwigramCircleIcon = isKiwigramMsIcon(resId);
-        imageView.setPadding(0, isKiwigramCircleIcon ? 0 : dp(7), 0, 0);
-        if (isKiwigramCircleIcon) {
-            imageView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), PorterDuff.Mode.SRC_IN));
-        }
+        configurePixelIcon(resId, 0);
         imageView.setImageResource(resId);
         needDivider = divider;
         setWillNotDraw(!needDivider);
@@ -651,6 +683,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         textView.setText(text);
         textView.setRightDrawable(null);
         imageView.setVisibility(VISIBLE);
+        configurePixelIcon(resId, 0);
         if (value != null) {
             int availableWidth = (int) Math.max(1, AndroidUtilities.displaySize.x - (dp(offsetFromImage) + HintView2.measureCorrectly(text, textView.getTextPaint()) + dp(16)));
             valueTextView.setText(value == null ? "" : TextUtils.ellipsize(valueText = value, valueTextView.getPaint(), availableWidth, TextUtils.TruncateAt.END), animated);
@@ -660,13 +693,6 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         valueTextView.setVisibility(VISIBLE);
         valueSpoilersTextView.setVisibility(GONE);
         valueImageView.setVisibility(GONE);
-        imageView.setTranslationX(0);
-        imageView.setTranslationY(0);
-        isKiwigramCircleIcon = isKiwigramMsIcon(resId);
-        imageView.setPadding(0, isKiwigramCircleIcon ? 0 : dp(7), 0, 0);
-        if (isKiwigramCircleIcon) {
-            imageView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), PorterDuff.Mode.SRC_IN));
-        }
         imageView.setImageResource(resId);
         needDivider = divider;
         setWillNotDraw(!needDivider);
@@ -701,6 +727,15 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     }
 
     public void setColorfulIcon(int colorTop, int colorBottom, int resId) {
+        if (!inDialogs && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()
+                && resId != 0 && resId != org.telegram.messenger.R.drawable.settings_kiwigram) {
+            iconKeyColors = false;
+            imageView.setVisibility(VISIBLE);
+            configurePixelIcon(resId, colorTop);
+            imageView.setImageResource(resId);
+            return;
+        }
+        clearPixelIcon();
         offsetFromImage = getOffsetFromImage(true);
         imageView.setVisibility(VISIBLE);
         imageView.setPadding(dp(2), dp(2), dp(2), dp(2));
@@ -717,6 +752,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     }
 
     public void setTextAndCheck(CharSequence text, boolean checked, boolean divider) {
+        clearPixelIcon();
         imageLeft = getDefaultImageLeft();
         offsetFromImage = getOffsetFromImage(false);
         textView.setText(text);
@@ -747,7 +783,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
             checkBox.setChecked(checked, false);
         }
         imageView.setVisibility(VISIBLE);
-        imageView.setPadding(0, dp(7), 0, 0);
+        configurePixelIcon(resId, 0);
         imageView.setImageResource(resId);
         needDivider = divider;
         setWillNotDraw(!needDivider);
@@ -757,6 +793,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     }
 
     public void setTextAndCheckAndIcon(String text, boolean checked, Drawable resDrawable, boolean divider) {
+        clearPixelIcon();
         imageLeft = getDefaultImageLeft();
         offsetFromImage = getOffsetFromImage(false);
         textView.setText(text);
@@ -779,6 +816,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     }
 
     public void setTextAndValueDrawable(CharSequence text, Drawable drawable, boolean divider) {
+        clearPixelIcon();
         imageLeft = getDefaultImageLeft();
         offsetFromImage = getOffsetFromImage(false);
         textView.setText(text);
@@ -801,6 +839,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     }
 
     public void setTextAndSticker(CharSequence text, TLRPC.Document document, boolean divider) {
+        clearPixelIcon();
         imageLeft = getDefaultImageLeft();
         offsetFromImage = getOffsetFromImage(false);
         textView.setText(text);
@@ -820,6 +859,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     }
 
     public void setTextAndSticker(CharSequence text, String localPath, boolean divider) {
+        clearPixelIcon();
         imageLeft = getDefaultImageLeft();
         offsetFromImage = getOffsetFromImage(false);
         textView.setText(text);
@@ -926,7 +966,11 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (needDivider) {
+        boolean hideInPixelSections = !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()
+                && !inDialogs
+                && getParent() instanceof org.telegram.ui.Components.RecyclerListView
+                && ((org.telegram.ui.Components.RecyclerListView) getParent()).hasSections();
+        if (needDivider && !hideInPixelSections) {
             Paint paint = resourcesProvider != null ? resourcesProvider.getPaint(Theme.key_paint_divider) : null;
             if (paint == null) {
                 paint = Theme.dividerPaint;
@@ -1025,12 +1069,12 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
             }
             final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
             final int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
-            kiwigramIconPillPaint.setColor(Theme.multAlpha(accent, isDark ? 0.24f : 0.16f));
-            float cx = imageView.getLeft() + imageView.getPaddingLeft()
-                    + (imageView.getMeasuredWidth() - imageView.getPaddingLeft() - imageView.getPaddingRight()) / 2f;
-            float cy = imageView.getTop() + imageView.getPaddingTop()
-                    + (imageView.getMeasuredHeight() - imageView.getPaddingTop() - imageView.getPaddingBottom()) / 2f;
-            canvas.drawCircle(cx, cy, dp(18), kiwigramIconPillPaint);
+            int[] pair = org.telegram.ui.ActionBar.PixelSettingsStyle.getIconColors(currentIconResId, currentHintColor, isDark, accent);
+            kiwigramIconPillPaint.setColor(pair[0]);
+            applyPixelIconTint();
+            float cx = imageView.getLeft() + imageView.getMeasuredWidth() / 2f;
+            float cy = imageView.getTop() + imageView.getMeasuredHeight() / 2f;
+            canvas.drawCircle(cx, cy, dp(19), kiwigramIconPillPaint);
         }
         if (drawLoading || drawLoadingProgress != 0) {
             if (paint == null) {

@@ -822,7 +822,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        items.add(SettingCell.Factory.of(99, 0, 0, R.drawable.settings_kiwigram, "Настройки Kiwigram", "Внешний вид, нижняя панель и чаты"));
+        items.add(SettingCell.Factory.of(99, 0, 0, R.drawable.settings_kiwigram, "Настройки Kiwigram", "Внешний вид, функции и оформление"));
         items.add(UItem.asShadow(null));
 
         items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.ms_settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
@@ -1302,6 +1302,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         private final TextView titleView;
         private final TextView subtitleView;
         private final TextView valueView;
+        private final ImageView arrowView;
         private final boolean mini;
         private boolean hasBackground = true;
 
@@ -1321,47 +1322,61 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             iconView = new ImageView(context);
             iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            iconLayout.addView(iconView, LayoutHelper.createFrame(24, 24, Gravity.CENTER));
+            iconLayout.addView(iconView, LayoutHelper.createFrame(22, 22, Gravity.CENTER));
 
             textLayout = new LinearLayout(context);
             textLayout.setOrientation(VERTICAL);
 
             titleView = new TextView(context);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16.5f);
             textLayout.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 0));
 
             subtitleView = new TextView(context);
-            subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-            textLayout.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 0));
+            subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
+            textLayout.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
 
             valueView = new TextView(context);
-            valueView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            valueView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f);
+
+            arrowView = new ImageView(context);
+            arrowView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            arrowView.setImageResource(R.drawable.msg_arrowright);
+            arrowView.setAlpha(0.42f);
             if (LocaleController.isRTL) {
-                addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 20, 0, 0, 0));
-                addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL, 20, 0, mini ? 12 : 16, 0));
-                addView(iconLayout, LayoutHelper.createLinear(36, 36, Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, mini ? 9 : 16, 0));
+                arrowView.setScaleX(-1f);
+            }
+
+            final int circleSize = mini ? 36 : 40;
+            if (LocaleController.isRTL) {
+                addView(arrowView, LayoutHelper.createLinear(18, 18, Gravity.CENTER_VERTICAL, 14, 0, 0, 0));
+                addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 16, 0, 0, 0));
+                addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL, 12, 0, mini ? 12 : 16, 0));
+                addView(iconLayout, LayoutHelper.createLinear(circleSize, circleSize, Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, mini ? 9 : 16, 0));
             } else {
-                addView(iconLayout, LayoutHelper.createLinear(36, 36, Gravity.CENTER_VERTICAL | Gravity.LEFT, mini ? 9 : 16, 0, 0, 0));
-                addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL,  mini ? 12 : 16, 0, 20, 0));
-                addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, 20, 0));
+                addView(iconLayout, LayoutHelper.createLinear(circleSize, circleSize, Gravity.CENTER_VERTICAL | Gravity.LEFT, mini ? 9 : 16, 0, 0, 0));
+                addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL, mini ? 12 : 16, 0, 12, 0));
+                addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, 16, 0));
+                addView(arrowView, LayoutHelper.createLinear(18, 18, Gravity.CENTER_VERTICAL, 0, 0, 14, 0));
             }
             updateColors();
         }
 
         private int currentIconRes;
+        private int currentColorTop;
 
         @Override
         public void updateColors() {
             titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
             subtitleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
             valueView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider));
+            arrowView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider), PorterDuff.Mode.SRC_IN));
             final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
             final int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
             if (hasBackground) {
-                int pillColor = Theme.multAlpha(accent, isDark ? 0.24f : 0.16f);
-                iconBackground.setColor(pillColor, pillColor);
+                int[] pair = org.telegram.ui.ActionBar.PixelSettingsStyle.getIconColors(currentIconRes, currentColorTop, isDark, accent);
+                iconBackground.setColor(pair[0], pair[0]);
                 iconBackground.setDrawBorder(false);
-                iconView.setColorFilter(new PorterDuffColorFilter(accent, PorterDuff.Mode.SRC_IN));
+                iconView.setColorFilter(new PorterDuffColorFilter(pair[1], PorterDuff.Mode.SRC_IN));
             } else {
                 iconBackground.setColor(0, 0);
                 iconBackground.setDrawBorder(false);
@@ -1373,6 +1388,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             colors.add(Theme.key_windowBackgroundWhiteBlackText);
             colors.add(Theme.key_windowBackgroundWhiteGrayText);
             colors.add(Theme.key_windowBackgroundWhiteBlueText);
+            colors.add(Theme.key_windowBackgroundWhiteGrayIcon);
             colors.add(Theme.key_featuredStickers_addButton);
         }
 
@@ -1385,13 +1401,14 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             CharSequence value
         ) {
             currentIconRes = icon;
+            currentColorTop = iconColorTop;
             hasBackground = iconColorTop != 0 || iconColorBottom != 0;
             iconLayout.setVisibility(icon != 0 ? View.VISIBLE : View.GONE);
             titleView.setTranslationX(icon == 0 ? dp(2) : 0);
             subtitleView.setTranslationX(icon == 0 ? dp(2) : 0);
 
             boolean isKiwiIcon = icon == R.drawable.settings_kiwigram;
-            int iconSize = isKiwiIcon ? dp(36) : dp(22);
+            int iconSize = isKiwiIcon ? dp(mini ? 36 : 40) : dp(22);
             if (iconView.getLayoutParams() != null && (iconView.getLayoutParams().width != iconSize || iconView.getLayoutParams().height != iconSize)) {
                 iconView.getLayoutParams().width = iconSize;
                 iconView.getLayoutParams().height = iconSize;
@@ -1411,19 +1428,23 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             subtitleView.setVisibility((twoLines = !TextUtils.isEmpty(subtitle)) ? View.VISIBLE : View.GONE);
             subtitleView.setText(subtitle);
             setValue(value);
+            arrowView.setVisibility(!mini && icon != 0 && TextUtils.isEmpty(value) ? View.VISIBLE : View.GONE);
             updateColors();
         }
 
         public void setValue(CharSequence value) {
             valueView.setVisibility(!TextUtils.isEmpty(value) ? View.VISIBLE : View.GONE);
             valueView.setText(value);
+            if (arrowView != null) {
+                arrowView.setVisibility(!mini && currentIconRes != 0 && TextUtils.isEmpty(value) ? View.VISIBLE : View.GONE);
+            }
         }
 
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             super.onMeasure(
                 MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(dp(mini ? 44 : twoLines ? 60 : 50), MeasureSpec.EXACTLY)
+                MeasureSpec.makeMeasureSpec(dp(mini ? 48 : twoLines ? 66 : 58), MeasureSpec.EXACTLY)
             );
         }
 

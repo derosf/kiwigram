@@ -110,51 +110,51 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
             items.add(UItem.asCustomShadow(previewView, 212));
         }
 
-        items.add(UItem.asHeader("Шрифт, тени и форма сообщений"));
+        items.add(UItem.asHeader("Шрифт и форма"));
         items.add(UItem.asButton(ID_IN_FONT, "Шрифт входящих сообщений", KiwigramThemeConfig.getMessageFontDisplayName(KiwigramThemeConfig.getInMessageFont(), false)));
         items.add(UItem.asButton(ID_OUT_FONT, "Шрифт исходящих сообщений", KiwigramThemeConfig.getMessageFontDisplayName(KiwigramThemeConfig.getOutMessageFont(), true)));
-        items.add(UItem.asCheck(ID_SHADOW_TOGGLE, "Тени сообщений").setChecked(KiwigramThemeConfig.isMessageShadowEnabled()));
+        items.add(UItem.asCheck(ID_SHADOW_TOGGLE, "Тень под сообщениями").setChecked(KiwigramThemeConfig.isMessageShadowEnabled()));
         if (KiwigramThemeConfig.isMessageShadowEnabled()) {
-            items.add(UItem.asButton(ID_SHADOW_STRENGTH, "Сила теней", KiwigramThemeConfig.getMessageShadowStrength() + "%"));
+            items.add(UItem.asButton(ID_SHADOW_STRENGTH, "Яркость тени", KiwigramThemeConfig.getMessageShadowStrength() + "%"));
         }
-        items.add(UItem.asButton(ID_BUBBLE_RADIUS, "Скругление углов сообщений", KiwigramThemeConfig.getMessageBubbleRadiusDp() + " dp"));
-        items.add(UItem.asCheck(ID_HIDE_TAIL, "Убрать хвостик у сообщений").setChecked(KiwigramThemeConfig.isHideMessageTail()));
+        items.add(UItem.asButton(ID_BUBBLE_RADIUS, "Закругление углов", KiwigramThemeConfig.getMessageBubbleRadiusDp() + " dp"));
+        items.add(UItem.asCheck(ID_HIDE_TAIL, "Скрыть хвостик сообщений").setChecked(KiwigramThemeConfig.isHideMessageTail()));
         items.add(UItem.asShadow(null));
 
-        items.add(UItem.asHeader("Цвет пузырьков и текста"));
+        items.add(UItem.asHeader("Цвета сообщений"));
         items.add(UItem.asButton(
                 ID_OUT_BUBBLE,
-                "Фон исходящих сообщений",
+                "Фон исходящих",
                 KiwigramThemeConfig.hasCustomOutBubble()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getOutBubbleColor())
-                        : "Material You"
+                        : "По теме"
         ));
         items.add(UItem.asButton(
                 ID_IN_BUBBLE,
-                "Фон входящих сообщений",
+                "Фон входящих",
                 KiwigramThemeConfig.hasCustomInBubble()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getInBubbleColor())
-                        : "Material You"
+                        : "По теме"
         ));
         items.add(UItem.asButton(
                 ID_OUT_TEXT,
-                "Текст исходящих сообщений",
+                "Текст исходящих",
                 KiwigramThemeConfig.hasCustomOutText()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getOutTextColor())
                         : "По умолчанию"
         ));
         items.add(UItem.asButton(
                 ID_IN_TEXT,
-                "Текст входящих сообщений",
+                "Текст входящих",
                 KiwigramThemeConfig.hasCustomInText()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getInTextColor())
                         : "По умолчанию"
         ));
         items.add(UItem.asShadow(null));
 
-        items.add(UItem.asHeader("Конфиг цветов (.kiwi)"));
-        items.add(UItem.asButton(ID_EXPORT_CONFIG, "Поделиться конфигом"));
-        items.add(UItem.asButton(ID_IMPORT_CONFIG, "Загрузить конфиг"));
+        items.add(UItem.asHeader("Обмен оформлением"));
+        items.add(UItem.asButton(ID_EXPORT_CONFIG, "Поделиться настройками"));
+        items.add(UItem.asButton(ID_IMPORT_CONFIG, "Загрузить настройки"));
         items.add(UItem.asShadow(null));
     }
 

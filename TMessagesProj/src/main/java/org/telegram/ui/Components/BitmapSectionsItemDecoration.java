@@ -164,9 +164,8 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
             drawSectionsBackgrounds(canvas);
             return;
         }
-        // Kiwigram Material 3 Expressive: draw segmented tiles only when dividers/gaps are enabled
-        if (radius > 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()
-                && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideDividers()) {
+        // Pixel OS Android 16 Material 3 Expressive segmented cards
+        if (isPixelExpressiveMode()) {
             canvas.drawRect(0.0f, 0.0f, parent.getWidth(), parent.getHeight(), backgroundPaint);
             drawSegmentedExpressiveSections(canvas);
             return;
@@ -342,10 +341,14 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
         }
     }
 
+    private boolean isPixelExpressiveMode() {
+        return radius > 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout();
+    }
+
     private void drawSegmentedExpressiveSections(Canvas canvas) {
-        final float outerR = Math.min(radius, AndroidUtilities.dp(26));
+        final float outerR = Math.min(radius, AndroidUtilities.dp(24));
         final float innerR = AndroidUtilities.dp(6);
-        final float halfGap = AndroidUtilities.dp(1.35f);
+        final float halfGap = AndroidUtilities.dp(1.4f);
         final float left = parent.getPaddingLeft() + padding;
         final float right = parent.getWidth() - parent.getPaddingRight() - padding;
         if (right <= left) return;
@@ -356,6 +359,7 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
             final boolean isSec = child != parent.getEmptyView()
                     && child.getVisibility() == View.VISIBLE
                     && child.getAlpha() > 0.0f
+                    && !(child instanceof org.telegram.ui.Cells.HeaderCell)
                     && isSectionItem(child)
                     && !parent.isInsideForcedSection(parent.getChildAdapterPosition(child));
             if (!isSec) {
@@ -395,8 +399,7 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
     }
 
     private void drawSectionsBackgrounds(Canvas canvas) {
-        if (radius > 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()
-                && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideDividers() && !capturingSections) {
+        if (isPixelExpressiveMode() && !capturingSections) {
             drawSegmentedExpressiveSections(canvas);
             return;
         }
@@ -751,7 +754,7 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
 
     @Override
     public void onDrawOver(@NonNull Canvas canvas, @NonNull RecyclerView recyclerView, @NonNull RecyclerView.State state) {
-        if (recyclerView != parent || radius <= 0.0f || ownCorners) return;
+        if (recyclerView != parent || radius <= 0.0f || ownCorners || isPixelExpressiveMode()) return;
         updateBackgroundColor();
         ensureBitmaps();
         final int saveCount = clipOutContentAboveTops(canvas);

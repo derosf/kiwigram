@@ -61,7 +61,7 @@ public class KiwigramAppearanceOtherActivity extends BaseFragment {
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Сброс"));
-        items.add(UItem.asButton(ID_RESET_ALL, "Сбросить все настройки оформления"));
+        items.add(UItem.asButton(ID_RESET_ALL, "Сбросить всё оформление"));
         items.add(UItem.asShadow(null));
     }
 

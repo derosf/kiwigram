@@ -1228,6 +1228,8 @@ public class KiwigramThemeConfig {
         outMessageFont = MSG_FONT_DEFAULT;
         messageShadowEnabled = false;
         messageShadowStrength = 45;
+        KiwigramProfileBanner.reset();
+        KiwigramProfileBanner.setNewYearMode(false);
         hasAnyOverride = true;
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {

@@ -55,6 +55,12 @@ public class KiwigramAutoReplyActivity extends BaseFragment {
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, null);
         listView.setSections();
         listView.setSectionsDrawBackground(true);
+        androidx.recyclerview.widget.DefaultItemAnimator anim = new androidx.recyclerview.widget.DefaultItemAnimator();
+        anim.setSupportsChangeAnimations(false);
+        anim.setAddDuration(240);
+        anim.setRemoveDuration(200);
+        anim.setMoveDuration(240);
+        listView.setItemAnimator(anim);
         root.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         fragmentView = root;
@@ -62,17 +68,17 @@ public class KiwigramAutoReplyActivity extends BaseFragment {
     }
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        items.add(UItem.asHeader("Автоответчик Kiwigram"));
+        items.add(UItem.asHeader("Работа автоответчика"));
         items.add(UItem.asCheck(ID_ENABLED, "Включить автоответчик").setChecked(KiwigramAutoReply.isEnabled()));
         items.add(UItem.asShadow(null));
 
-        items.add(UItem.asHeader("Настройки ответа"));
-        items.add(UItem.asButton(ID_TEXT, "Текст автоответа", KiwigramAutoReply.getReplyText()));
+        items.add(UItem.asHeader("Параметры ответа"));
+        items.add(UItem.asButton(ID_TEXT, "Текст ответа", KiwigramAutoReply.getReplyText()));
         items.add(UItem.asButton(ID_TARGET, "Кому отвечать", KiwigramAutoReply.getTargetModeName()));
-        items.add(UItem.asButton(ID_COOLDOWN, "Пауза одному собеседнику", KiwigramAutoReply.getCooldownName()));
+        items.add(UItem.asButton(ID_COOLDOWN, "Повторный ответ не чаще", KiwigramAutoReply.getCooldownName()));
         items.add(UItem.asShadow(null));
 
-        items.add(UItem.asButton(ID_RESET_COOLDOWN, "Сбросить таймеры паузы"));
+        items.add(UItem.asButton(ID_RESET_COOLDOWN, "Сбросить паузы для всех чатов"));
         items.add(UItem.asShadow(null));
     }
 

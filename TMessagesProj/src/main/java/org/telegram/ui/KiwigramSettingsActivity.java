@@ -3,10 +3,8 @@ package org.telegram.ui;
 import android.content.Context;
 import android.view.View;
 import android.widget.FrameLayout;
-import android.widget.Toast;
 
 import org.telegram.ui.ActionBar.ActionBar;
-import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
@@ -17,18 +15,17 @@ import org.telegram.ui.Components.UniversalRecyclerView;
 import java.util.ArrayList;
 
 /**
- * Kiwigram Settings hub with top brand card and clean categories:
- * 1. Оформление (Внешний вид, Нижняя панель, Иконка приложения)
- * 2. Чаты (Сохранение удалённых, Автоответчик)
- * 3. О Kiwigram (Создатель, Канал форка, Поддержать проект)
+ * Kiwigram Settings hub with top brand card and 3 crystal-clear sections:
+ * 1. Внешний вид (all visual & appearance customization)
+ * 2. Функции (all non-appearance features: anti-delete, auto-responder, etc.)
+ * 3. О Kiwigram (creator, official channel, support)
+ * Pixel OS colorful circular icons are used ONLY on this top-level screen for Kiwigram.
  */
 public class KiwigramSettingsActivity extends BaseFragment {
 
     private static final int ID_APPEARANCE = 1;
-    private static final int ID_BOTTOM_BAR = 2;
-    private static final int ID_APP_ICON = 3;
-    private static final int ID_CHATS = 4;
-    private static final int ID_ABOUT = 5;
+    private static final int ID_FEATURES = 2;
+    private static final int ID_ABOUT = 3;
 
     private UniversalRecyclerView listView;
     private FrameLayout headerCard;
@@ -55,6 +52,12 @@ public class KiwigramSettingsActivity extends BaseFragment {
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, null);
         listView.setSections();
         listView.setSectionsDrawBackground(true);
+        androidx.recyclerview.widget.DefaultItemAnimator anim = new androidx.recyclerview.widget.DefaultItemAnimator();
+        anim.setSupportsChangeAnimations(false);
+        anim.setAddDuration(240);
+        anim.setRemoveDuration(200);
+        anim.setMoveDuration(240);
+        listView.setItemAnimator(anim);
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         fragmentView = frameLayout;
@@ -80,17 +83,12 @@ public class KiwigramSettingsActivity extends BaseFragment {
             items.add(UItem.asCustomShadow(headerCard, 102));
         }
 
-        items.add(UItem.asHeader("Оформление"));
+        items.add(UItem.asHeader("Основные разделы"));
         items.add(UItem.asButton(ID_APPEARANCE, org.telegram.messenger.R.drawable.ms_kiwi_palette, "Внешний вид"));
-        items.add(UItem.asButton(ID_BOTTOM_BAR, org.telegram.messenger.R.drawable.ms_kiwi_bottom_bar, "Нижняя панель"));
-        items.add(UItem.asButton(ID_APP_ICON, org.telegram.messenger.R.drawable.ms_kiwi_app_icon, "Иконка приложения"));
+        items.add(UItem.asButton(ID_FEATURES, org.telegram.messenger.R.drawable.ms_kiwi_tune, "Функции"));
         items.add(UItem.asShadow(null));
 
-        items.add(UItem.asHeader("Чаты"));
-        items.add(UItem.asButton(ID_CHATS, org.telegram.messenger.R.drawable.ms_settings_chat, "Чаты"));
-        items.add(UItem.asShadow(null));
-
-        items.add(UItem.asHeader("Информация"));
+        items.add(UItem.asHeader("О приложении"));
         items.add(UItem.asButton(ID_ABOUT, org.telegram.messenger.R.drawable.ms_settings_features, "О Kiwigram"));
         items.add(UItem.asShadow(null));
     }
@@ -101,93 +99,12 @@ public class KiwigramSettingsActivity extends BaseFragment {
             case ID_APPEARANCE:
                 presentFragment(new KiwigramAppearanceActivity());
                 break;
-            case ID_BOTTOM_BAR:
-                presentFragment(new KiwigramBottomBarActivity());
-                break;
-            case ID_APP_ICON:
-                showIconPickerDialog();
-                break;
-            case ID_CHATS:
-                presentFragment(new KiwigramChatsActivity());
+            case ID_FEATURES:
+                presentFragment(new KiwigramFeaturesActivity());
                 break;
             case ID_ABOUT:
                 presentFragment(new KiwigramAboutActivity());
                 break;
         }
-    }
-
-    private void showIconPickerDialog() {
-        Context context = getParentActivity();
-        if (context == null) return;
-        String[] labels = new String[]{
-                "Kiwi Зелёная",
-                "Синий неон",
-                "Тёмный монохром"
-        };
-        int[] iconRes = new int[]{
-                org.telegram.messenger.R.mipmap.ic_launcher_round,
-                org.telegram.messenger.R.mipmap.icon_4_launcher_round,
-                org.telegram.messenger.R.mipmap.icon_2_launcher_round
-        };
-        LauncherIconController.LauncherIcon[] icons = new LauncherIconController.LauncherIcon[]{
-                LauncherIconController.LauncherIcon.DEFAULT,
-                LauncherIconController.LauncherIcon.AQUA,
-                LauncherIconController.LauncherIcon.NOX
-        };
-
-        android.widget.LinearLayout root = new android.widget.LinearLayout(context);
-        root.setOrientation(android.widget.LinearLayout.VERTICAL);
-        int p = org.telegram.messenger.AndroidUtilities.dp(16);
-        root.setPadding(p, org.telegram.messenger.AndroidUtilities.dp(8), p, org.telegram.messenger.AndroidUtilities.dp(8));
-
-        AlertDialog.Builder b = new AlertDialog.Builder(context);
-        b.setTitle("Иконка приложения");
-        b.setView(root);
-        b.setNegativeButton("Закрыть", null);
-        AlertDialog dialog = b.create();
-
-        for (int i = 0; i < icons.length; i++) {
-            final int idx = i;
-            boolean active = LauncherIconController.isEnabled(icons[i]);
-            android.widget.LinearLayout row = new android.widget.LinearLayout(context);
-            row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            row.setPadding(org.telegram.messenger.AndroidUtilities.dp(12), org.telegram.messenger.AndroidUtilities.dp(10),
-                    org.telegram.messenger.AndroidUtilities.dp(12), org.telegram.messenger.AndroidUtilities.dp(10));
-            if (active) {
-                android.graphics.drawable.GradientDrawable activeBg = new android.graphics.drawable.GradientDrawable();
-                activeBg.setCornerRadius(org.telegram.messenger.AndroidUtilities.dp(20));
-                activeBg.setColor(Theme.multAlpha(Theme.getColor(Theme.key_featuredStickers_addButton), 0.16f));
-                row.setBackground(activeBg);
-            }
-
-            android.widget.ImageView iv = new android.widget.ImageView(context);
-            iv.setImageResource(iconRes[i]);
-            iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-            iv.setOutlineProvider(org.telegram.messenger.utils.ViewOutlineProviderImpl.BOUNDS_OVAL);
-            iv.setClipToOutline(true);
-            row.addView(iv, LayoutHelper.createLinear(48, 48, 0, 0, 14, 0));
-
-            android.widget.TextView tv = new android.widget.TextView(context);
-            tv.setText(active ? labels[i] + "  ✓" : labels[i]);
-            tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
-            tv.setTextColor(Theme.getColor(active ? Theme.key_windowBackgroundWhiteBlueText : Theme.key_windowBackgroundWhiteBlackText));
-            row.addView(tv, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
-
-            row.setOnClickListener(v -> {
-                LauncherIconController.setIcon(icons[idx]);
-                if (headerCard != null) {
-                    KiwigramAboutActivity.updateBrandHeaderCard(headerCard);
-                }
-                if (listView != null && listView.adapter != null) {
-                    listView.adapter.update(true);
-                }
-                Toast.makeText(context, "Иконка изменена: " + labels[idx], Toast.LENGTH_SHORT).show();
-                dialog.dismiss();
-            });
-            root.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-        }
-
-        showDialog(dialog);
     }
 }

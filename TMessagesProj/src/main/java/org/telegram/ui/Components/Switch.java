@@ -382,30 +382,31 @@ public class Switch extends View implements Theme.Colorable {
             return;
         }
 
-        int width = AndroidUtilities.dp(31);
-        int thumb = AndroidUtilities.dp(20);
-        int x = (getMeasuredWidth() - width) / 2;
-        float y = (getMeasuredHeight() - AndroidUtilities.dpf2(14)) / 2;
-        int tx = x + AndroidUtilities.dp(7) + (int) (AndroidUtilities.dp(17) * progress);
-        int ty = getMeasuredHeight() / 2;
-
+        // Google Pixel OS Material 3 Expressive Switch (48x28dp pill, scales cleanly if legacy caller measures smaller)
+        final float targetW = AndroidUtilities.dp(48);
+        final float targetH = AndroidUtilities.dp(28);
+        final float scale = Math.min(1.0f, Math.min(getMeasuredWidth() / targetW, getMeasuredHeight() / targetH));
+        if (scale <= 0f) {
+            return;
+        }
+        final float trackW = targetW * scale;
+        final float trackH = targetH * scale;
+        final float trackR = trackH * 0.5f;
+        final float x = (getMeasuredWidth() - trackW) * 0.5f;
+        final float y = (getMeasuredHeight() - trackH) * 0.5f;
+        final float travel = trackW - trackH;
+        final float txF = x + trackR + travel * progress;
+        final int tx = Math.round(txF);
+        final int ty = Math.round(getMeasuredHeight() * 0.5f);
+        final float thumbR = AndroidUtilities.lerp(AndroidUtilities.dpf2(8.0f), AndroidUtilities.dpf2(11.0f), progress) * scale;
+        final float strokeW = AndroidUtilities.dpf2(1.8f) * scale;
+        final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+        final int m3OffOutline = isDark ? 0xFF8E9199 : 0xFF74777F;
+        final int m3OffTrackFill = isDark ? 0xFF2F3238 : 0xFFE3E5EC;
 
         int color1;
         int color2;
         float colorProgress;
-        int r1;
-        int r2;
-        int g1;
-        int g2;
-        int b1;
-        int b2;
-        int a1;
-        int a2;
-        int red;
-        int green;
-        int blue;
-        int alpha;
-        int color;
 
         for (int a = 0; a < 2; a++) {
             if (a == 1 && overrideColorProgress == 0) {
@@ -433,29 +434,21 @@ public class Switch extends View implements Theme.Colorable {
                 iconDrawable.setColorFilter(new PorterDuffColorFilter(lastIconColor = (isChecked ? color2 : color1), PorterDuff.Mode.MULTIPLY));
             }
 
-            r1 = Color.red(color1);
-            r2 = Color.red(color2);
-            g1 = Color.green(color1);
-            g2 = Color.green(color2);
-            b1 = Color.blue(color1);
-            b2 = Color.blue(color2);
-            a1 = Color.alpha(color1);
-            a2 = Color.alpha(color2);
+            int trackFill = androidx.core.graphics.ColorUtils.blendARGB(m3OffTrackFill, color2, colorProgress);
+            paint.setColor(trackFill);
+            rectF.set(x, y, x + trackW, y + trackH);
+            canvasToDraw.drawRoundRect(rectF, trackR, trackR, paint);
 
-            red = (int) (r1 + (r2 - r1) * colorProgress);
-            green = (int) (g1 + (g2 - g1) * colorProgress);
-            blue = (int) (b1 + (b2 - b1) * colorProgress);
-            alpha = (int) (a1 + (a2 - a1) * colorProgress);
-            color = ((alpha & 0xff) << 24) | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (blue & 0xff);
-            paint.setColor(color);
-            paint2.setColor(color);
-
-            rectF.set(x, y, x + width, y + AndroidUtilities.dpf2(14));
-            canvasToDraw.drawRoundRect(rectF, AndroidUtilities.dpf2(7), AndroidUtilities.dpf2(7), paint);
-            canvasToDraw.drawCircle(tx, ty, AndroidUtilities.dpf2(10), paint);
+            if (colorProgress < 0.99f) {
+                paint2.setStrokeWidth(strokeW);
+                paint2.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(m3OffOutline, (int) (255 * (1.0f - colorProgress))));
+                rectF.set(x + strokeW * 0.5f, y + strokeW * 0.5f, x + trackW - strokeW * 0.5f, y + trackH - strokeW * 0.5f);
+                canvasToDraw.drawRoundRect(rectF, trackR - strokeW * 0.5f, trackR - strokeW * 0.5f, paint2);
+            }
 
             if (a == 0 && rippleDrawable != null) {
-                rippleDrawable.setBounds(tx - AndroidUtilities.dp(18), ty - AndroidUtilities.dp(18), tx + AndroidUtilities.dp(18), ty + AndroidUtilities.dp(18));
+                int ripR = Math.round(AndroidUtilities.dp(20) * scale);
+                rippleDrawable.setBounds(tx - ripR, ty - ripR, tx + ripR, ty + ripR);
                 rippleDrawable.draw(canvasToDraw);
             } else if (a == 1) {
                 canvasToDraw.drawBitmap(overlayMaskBitmap, 0, 0, overlayMaskPaint);
@@ -482,26 +475,16 @@ public class Switch extends View implements Theme.Colorable {
                 colorProgress = progress;
             }
 
-            color1 = Theme.getColor(thumbColorKey, resourcesProvider);
-            color2 = processColor(Theme.getColor(thumbCheckedColorKey, resourcesProvider));
-            r1 = Color.red(color1);
-            r2 = Color.red(color2);
-            g1 = Color.green(color1);
-            g2 = Color.green(color2);
-            b1 = Color.blue(color1);
-            b2 = Color.blue(color2);
-            a1 = Color.alpha(color1);
-            a2 = Color.alpha(color2);
+            color2 = processColor(Theme.getColor(trackCheckedColorKey, resourcesProvider));
+            int onThumb = androidx.core.graphics.ColorUtils.calculateLuminance(color2) > 0.58 ? 0xFF1A1C1E : 0xFFFFFFFF;
+            int thumbColor = androidx.core.graphics.ColorUtils.blendARGB(m3OffOutline, onThumb, colorProgress);
+            paint.setColor(thumbColor);
 
-            red = (int) (r1 + (r2 - r1) * colorProgress);
-            green = (int) (g1 + (g2 - g1) * colorProgress);
-            blue = (int) (b1 + (b2 - b1) * colorProgress);
-            alpha = (int) (a1 + (a2 - a1) * colorProgress);
-            paint.setColor(((alpha & 0xff) << 24) | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (blue & 0xff));
-
-            canvasToDraw.drawCircle(tx, ty, AndroidUtilities.dp(8), paint);
+            canvasToDraw.drawCircle(txF, ty, thumbR, paint);
 
             if (a == 0) {
+                paint2.setStrokeWidth(AndroidUtilities.dpf2(2.0f) * scale);
+                paint2.setColor(color2);
                 if (iconDrawable != null) {
                     final float factor = animatorIconVisibility.getFloatValue();
                     if (factor > 0) {
@@ -517,15 +500,15 @@ public class Switch extends View implements Theme.Colorable {
                         }
                     }
                 } else if (drawIconType == 1) {
-                    tx -= AndroidUtilities.dp(10.8f) - AndroidUtilities.dp(1.3f) * progress;
-                    ty -= AndroidUtilities.dp(8.5f) - AndroidUtilities.dp(0.5f) * progress;
-                    int startX2 = (int) AndroidUtilities.dpf2(4.6f) + tx;
-                    int startY2 = (int) (AndroidUtilities.dpf2(9.5f) + ty);
+                    int itx = tx - (int) (AndroidUtilities.dp(10.8f) - AndroidUtilities.dp(1.3f) * progress);
+                    int ity = ty - (int) (AndroidUtilities.dp(8.5f) - AndroidUtilities.dp(0.5f) * progress);
+                    int startX2 = (int) AndroidUtilities.dpf2(4.6f) + itx;
+                    int startY2 = (int) (AndroidUtilities.dpf2(9.5f) + ity);
                     int endX2 = startX2 + AndroidUtilities.dp(2);
                     int endY2 = startY2 + AndroidUtilities.dp(2);
 
-                    int startX = (int) AndroidUtilities.dpf2(7.5f) + tx;
-                    int startY = (int) AndroidUtilities.dpf2(5.4f) + ty;
+                    int startX = (int) AndroidUtilities.dpf2(7.5f) + itx;
+                    int startY = (int) AndroidUtilities.dpf2(5.4f) + ity;
                     int endX = startX + AndroidUtilities.dp(7);
                     int endY = startY + AndroidUtilities.dp(7);
 
@@ -535,18 +518,32 @@ public class Switch extends View implements Theme.Colorable {
                     endY = (int) (endY + (endY2 - endY) * progress);
                     canvasToDraw.drawLine(startX, startY, endX, endY, paint2);
 
-                    startX = (int) AndroidUtilities.dpf2(7.5f) + tx;
-                    startY = (int) AndroidUtilities.dpf2(12.5f) + ty;
+                    startX = (int) AndroidUtilities.dpf2(7.5f) + itx;
+                    startY = (int) AndroidUtilities.dpf2(12.5f) + ity;
                     endX = startX + AndroidUtilities.dp(7);
                     endY = startY - AndroidUtilities.dp(7);
                     canvasToDraw.drawLine(startX, startY, endX, endY, paint2);
                 } else if (drawIconType == 2 || iconAnimator != null) {
                     paint2.setAlpha((int) (255 * (1.0f - iconProgress)));
-                    canvasToDraw.drawLine(tx, ty, tx, ty - AndroidUtilities.dp(5), paint2);
+                    canvasToDraw.drawLine(tx, ty, tx, ty - AndroidUtilities.dp(5) * scale, paint2);
                     canvasToDraw.save();
                     canvasToDraw.rotate(-90 * iconProgress, tx, ty);
-                    canvasToDraw.drawLine(tx, ty, tx + AndroidUtilities.dp(4), ty, paint2);
+                    canvasToDraw.drawLine(tx, ty, tx + AndroidUtilities.dp(4) * scale, ty, paint2);
                     canvasToDraw.restore();
+                } else if (colorProgress > 0.28f) {
+                    // Signature Pixel OS M3 Expressive checkmark inside ON thumb
+                    float checkAlpha = Math.min(1.0f, (colorProgress - 0.28f) / 0.72f);
+                    paint2.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(color2, (int) (255 * checkAlpha)));
+                    paint2.setStrokeWidth(AndroidUtilities.dpf2(2.0f) * scale);
+                    float cs = scale * (0.72f + 0.28f * checkAlpha);
+                    float x1 = txF - AndroidUtilities.dpf2(4.2f) * cs;
+                    float y1 = ty + AndroidUtilities.dpf2(0.2f) * cs;
+                    float x2 = txF - AndroidUtilities.dpf2(1.1f) * cs;
+                    float y2 = ty + AndroidUtilities.dpf2(3.3f) * cs;
+                    float x3 = txF + AndroidUtilities.dpf2(4.4f) * cs;
+                    float y3 = ty - AndroidUtilities.dpf2(3.1f) * cs;
+                    canvasToDraw.drawLine(x1, y1, x2, y2, paint2);
+                    canvasToDraw.drawLine(x2, y2, x3, y3, paint2);
                 }
             }
             if (a == 1) {

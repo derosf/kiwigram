@@ -121,7 +121,8 @@ public class TextSettingsCell extends FrameLayout {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), AndroidUtilities.dp(50) + (needDivider ? 1 : 0));
+        int rowHeightDp = org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout() ? 50 : 56;
+        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), AndroidUtilities.dp(rowHeightDp) + (needDivider ? 1 : 0));
 
         int availableWidth = getMeasuredWidth() - getPaddingLeft() - getPaddingRight() - AndroidUtilities.dp(34);
         int width = betterLayout ? availableWidth : availableWidth / 2;
@@ -131,7 +132,7 @@ public class TextSettingsCell extends FrameLayout {
 
         if (imageView.getVisibility() == VISIBLE) {
             if (imageViewIsColorful) {
-                imageView.measure(MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(28), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(28), MeasureSpec.EXACTLY));
+                imageView.measure(MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(38), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(38), MeasureSpec.EXACTLY));
             } else {
                 imageView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(getMeasuredHeight(), MeasureSpec.AT_MOST));
             }
@@ -239,18 +240,24 @@ public class TextSettingsCell extends FrameLayout {
 
     public void setIcon(int resId) {
         MarginLayoutParams params = (MarginLayoutParams) textView.getLayoutParams();
-        imageViewIsColorful = false;
         if (resId == 0) {
+            imageViewIsColorful = false;
             imageView.setVisibility(GONE);
+            imageView.setBackground(null);
+            imageView.setPadding(0, 0, 0, 0);
             if (LocaleController.isRTL) {
                 params.rightMargin = AndroidUtilities.dp(this.padding);
             } else {
                 params.leftMargin = AndroidUtilities.dp(this.padding);
             }
+        } else if (!org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()) {
+            setColorfulIcon(resId, 0);
         } else {
+            imageViewIsColorful = false;
             imageView.setImageResource(resId);
             ThemeBind.colorFilter(imageView, Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
             imageView.setBackground(null);
+            imageView.setPadding(0, 0, 0, 0);
             imageView.setVisibility(VISIBLE);
             if (LocaleController.isRTL) {
                 params.rightMargin = AndroidUtilities.dp(58);
@@ -265,20 +272,28 @@ public class TextSettingsCell extends FrameLayout {
         imageViewIsColorful = true;
         if (resId == 0) {
             imageView.setVisibility(GONE);
+            imageView.setBackground(null);
+            imageView.setPadding(0, 0, 0, 0);
             if (LocaleController.isRTL) {
                 params.rightMargin = AndroidUtilities.dp(this.padding);
             } else {
                 params.leftMargin = AndroidUtilities.dp(this.padding);
             }
         } else {
-            imageView.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), color));
+            final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+            final int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+            int[] pair = org.telegram.ui.ActionBar.PixelSettingsStyle.getIconColors(resId, color, isDark, accent);
+            imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            int pad = AndroidUtilities.dp(8);
+            imageView.setPadding(pad, pad, pad, pad);
+            imageView.setBackground(Theme.createCircleDrawable(AndroidUtilities.dp(38), pair[0]));
             imageView.setImageResource(resId);
-            imageView.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.MULTIPLY));
+            imageView.setColorFilter(new PorterDuffColorFilter(pair[1], PorterDuff.Mode.SRC_IN));
             imageView.setVisibility(VISIBLE);
             if (LocaleController.isRTL) {
-                params.rightMargin = AndroidUtilities.dp(58);
+                params.rightMargin = AndroidUtilities.dp(68);
             } else {
-                params.leftMargin = AndroidUtilities.dp(58);
+                params.leftMargin = AndroidUtilities.dp(68);
             }
         }
     }
@@ -366,8 +381,11 @@ public class TextSettingsCell extends FrameLayout {
         valueTextView.setAlpha(1f - drawLoadingProgress);
         super.dispatchDraw(canvas);
 
-        if (needDivider) {
-            int offset = AndroidUtilities.dp(imageView.getVisibility() == View.VISIBLE ? 58 : 20);
+        boolean hideInPixelSections = !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()
+                && getParent() instanceof org.telegram.ui.Components.RecyclerListView
+                && ((org.telegram.ui.Components.RecyclerListView) getParent()).hasSections();
+        if (needDivider && !hideInPixelSections) {
+            int offset = AndroidUtilities.dp(imageView.getVisibility() == View.VISIBLE ? (imageViewIsColorful ? 68 : 58) : 20);
             canvas.drawLine(LocaleController.isRTL ? 0 : offset, getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? offset : 0), getMeasuredHeight() - 1, Theme.dividerPaint);
         }
     }

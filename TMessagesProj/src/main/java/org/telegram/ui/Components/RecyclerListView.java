@@ -2771,6 +2771,40 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         }
     }
 
+    private float kiwigramSpringOffsetX;
+    private float kiwigramSpringOffsetY;
+
+    public void setKiwigramSpringOffsetX(float offset) {
+        if (Math.abs(kiwigramSpringOffsetX - offset) > 0.05f) {
+            kiwigramSpringOffsetX = offset;
+            invalidate();
+        }
+    }
+
+    public void setKiwigramSpringOffsetY(float offset) {
+        if (Math.abs(kiwigramSpringOffsetY - offset) > 0.05f) {
+            kiwigramSpringOffsetY = offset;
+            invalidate();
+        }
+    }
+
+    @Override
+    public void draw(@NonNull Canvas canvas) {
+        final float sy = kiwigramSpringOffsetY;
+        final float sx = kiwigramSpringOffsetX;
+        if (Math.abs(sy) > 0.25f || Math.abs(sx) > 0.25f) {
+            if (bitmapSectionsItemDecoration != null && bitmapSectionsDrawBackground) {
+                canvas.drawColor(getSectionsBackgroundColorForDecoration());
+            }
+            final int save = canvas.save();
+            canvas.translate(sx, sy);
+            super.draw(canvas);
+            canvas.restoreToCount(save);
+        } else {
+            super.draw(canvas);
+        }
+    }
+
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
         if (itemsEnterAnimator != null) {
@@ -3791,10 +3825,10 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     private void drawSectionsBackgroundsInternal(Canvas canvas) {
         if (sectionRadius > 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()
-                && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideDividers() && !isAnimating()) {
-            final float outerR = Math.min(sectionRadius, dp(26));
+                && !isAnimating()) {
+            final float outerR = Math.min(sectionRadius, dp(24));
             final float innerR = dp(6);
-            final float halfGap = dp(1.35f);
+            final float halfGap = dp(1.4f);
             final float left = getPaddingLeft() + sectionsItemDecoration.padding;
             final float right = getWidth() - sectionsItemDecoration.padding - getPaddingRight();
             if (right > left) {
@@ -3802,6 +3836,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                 for (int i = 0; i < getChildCount(); i++) {
                     final View child = getChildAt(i);
                     boolean isSec = child != emptyView && child.getVisibility() == View.VISIBLE && child.getAlpha() > 0
+                            && !(child instanceof org.telegram.ui.Cells.HeaderCell)
                             && sectionsItemDecoration.isSectionItem.run(child)
                             && !isInsideForcedSection(getChildAdapterPosition(child));
                     if (!isSec) {

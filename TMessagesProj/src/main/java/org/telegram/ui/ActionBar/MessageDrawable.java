@@ -402,7 +402,9 @@ public class MessageDrawable extends Drawable {
             currentBackgroundDrawableRadius[idx2][idx] = newRad;
             renderingBackgroundCache = true;
             try {
-                Bitmap bitmap = Bitmap.createBitmap(dp(50), dp(40), Bitmap.Config.ARGB_8888);
+                int bmpW = Math.max(dp(50), newRad * 2 + dp(16));
+                int bmpH = Math.max(dp(40), newRad * 2 + dp(6));
+                Bitmap bitmap = Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888);
                 Canvas canvas = new Canvas(bitmap);
 
                 backupRect.set(getBounds());
@@ -417,7 +419,7 @@ public class MessageDrawable extends Drawable {
                     int topCol = (topA << 24) | 0x005F6569;
                     int botCol = (botA << 24) | 0x005F6569;
 
-                    LinearGradient gradientShader = new LinearGradient(0, 0, 0, dp(40), new int[]{topCol, botCol}, null, Shader.TileMode.CLAMP);
+                    LinearGradient gradientShader = new LinearGradient(0, 0, 0, bmpH, new int[]{topCol, botCol}, null, Shader.TileMode.CLAMP);
                     shadowPaint.setShader(gradientShader);
                     shadowPaint.setColorFilter(new PorterDuffColorFilter(shadowColor, PorterDuff.Mode.MULTIPLY));
 
@@ -510,7 +512,9 @@ public class MessageDrawable extends Drawable {
                 shadowDrawableBitmap[idx].recycle();
             }
             try {
-                Bitmap bitmap = Bitmap.createBitmap(dp(50), dp(40), Bitmap.Config.ARGB_8888);
+                int bmpW = Math.max(dp(50), newRad * 2 + dp(16));
+                int bmpH = Math.max(dp(40), newRad * 2 + dp(6));
+                Bitmap bitmap = Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888);
                 Canvas canvas = new Canvas(bitmap);
 
                 Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);

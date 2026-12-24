@@ -76,7 +76,7 @@ public class KiwigramChatsActivity extends BaseFragment {
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader("Удалённые сообщения"));
         items.add(UItem.asCheck(ID_SAVE_DELETED, "Сохранять удалённые сообщения").setChecked(KiwigramDeletedMessages.isSaveDeletedMessages()));
-        items.add(UItem.asButton(ID_CLEAR_DELETED, "Очистить список пометок", String.valueOf(KiwigramDeletedMessages.getSavedCount())));
+        items.add(UItem.asButton(ID_CLEAR_DELETED, "Очистить сохранённые пометки", String.valueOf(KiwigramDeletedMessages.getSavedCount())));
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Автоматизация"));

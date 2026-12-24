@@ -85,9 +85,9 @@ public class KiwigramAboutActivity extends BaseFragment {
         }
 
         items.add(UItem.asHeader("Сообщество и поддержка"));
-        items.add(UItem.asButton(ID_CREATOR, org.telegram.messenger.R.drawable.ms_settings_account, "Создатель", "@derosf"));
-        items.add(UItem.asButton(ID_CHANNEL, org.telegram.messenger.R.drawable.ms_settings_features, "Канал форка", "@kiwigramoffical"));
-        items.add(UItem.asButton(ID_SUPPORT, org.telegram.messenger.R.drawable.ms_settings_stars, "Поддержать проект"));
+        items.add(UItem.asButton(ID_CREATOR, "Создатель", "@derosf"));
+        items.add(UItem.asButton(ID_CHANNEL, "Канал Kiwigram", "@kiwigramoffical"));
+        items.add(UItem.asButton(ID_SUPPORT, "Поддержать проект"));
         items.add(UItem.asShadow(null));
     }
 

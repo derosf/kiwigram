@@ -87,6 +87,12 @@ public class KiwigramBottomBarActivity extends BaseFragment {
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, null);
         listView.setSections();
         listView.setSectionsDrawBackground(true);
+        androidx.recyclerview.widget.DefaultItemAnimator anim = new androidx.recyclerview.widget.DefaultItemAnimator();
+        anim.setSupportsChangeAnimations(false);
+        anim.setAddDuration(240);
+        anim.setRemoveDuration(200);
+        anim.setMoveDuration(240);
+        listView.setItemAnimator(anim);
         root.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         fragmentView = root;
@@ -98,39 +104,39 @@ public class KiwigramBottomBarActivity extends BaseFragment {
             items.add(UItem.asCustomShadow(previewView, 150));
         }
 
-        items.add(UItem.asHeader("Цвета нижней панели"));
+        items.add(UItem.asHeader("Цвета"));
         items.add(UItem.asButton(
                 ID_BG_COLOR,
-                "Цвет фона панели",
+                "Фон панели",
                 KiwigramThemeConfig.hasCustomBottomBarBgColor()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getBottomBarBgColor())
                         : "По умолчанию"
         ));
         items.add(UItem.asButton(
                 ID_ACTIVE_COLOR,
-                "Цвет активной вкладки",
+                "Активная вкладка",
                 KiwigramThemeConfig.hasCustomBottomBarActiveColor()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getBottomBarActiveColor())
                         : "По акценту"
         ));
         items.add(UItem.asButton(
                 ID_INACTIVE_COLOR,
-                "Цвет неактивных иконок",
+                "Неактивные иконки",
                 KiwigramThemeConfig.hasCustomBottomBarInactiveColor()
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getBottomBarInactiveColor())
                         : "По умолчанию"
         ));
         items.add(UItem.asShadow(null));
 
-        items.add(UItem.asHeader("Форма и стиль"));
+        items.add(UItem.asHeader("Форма и вид"));
         items.add(UItem.asButton(ID_RADIUS, "Закругление углов", KiwigramThemeConfig.getBottomBarRadiusDp() + " dp"));
-        items.add(UItem.asCheck(ID_HIDE_LABELS, "Скрыть подписи под иконками").setChecked(KiwigramThemeConfig.isBottomBarHideLabels()));
-        items.add(UItem.asButton(ID_BLUR_STYLE, "Эффект блюра и стекла", KiwigramThemeConfig.getBlurModeName()));
+        items.add(UItem.asCheck(ID_HIDE_LABELS, "Скрыть подписи вкладок").setChecked(KiwigramThemeConfig.isBottomBarHideLabels()));
+        items.add(UItem.asButton(ID_BLUR_STYLE, "Эффект фона", KiwigramThemeConfig.getBlurModeName()));
         items.add(UItem.asShadow(null));
 
-        items.add(UItem.asHeader("Вкладки нижней панели"));
-        items.add(UItem.asCheck(ID_TAB_CONTACTS, "Контакты / Новости").setChecked(KiwigramThemeConfig.isBottomBarShowContacts()));
-        items.add(UItem.asCheck(ID_TAB_CALLS_SETTINGS, "Настройки / Звонки").setChecked(KiwigramThemeConfig.isBottomBarShowCallsSettings()));
+        items.add(UItem.asHeader("Какие вкладки показывать"));
+        items.add(UItem.asCheck(ID_TAB_CONTACTS, "Контакты и новости").setChecked(KiwigramThemeConfig.isBottomBarShowContacts()));
+        items.add(UItem.asCheck(ID_TAB_CALLS_SETTINGS, "Звонки и настройки").setChecked(KiwigramThemeConfig.isBottomBarShowCallsSettings()));
         items.add(UItem.asCheck(ID_TAB_PROFILE, "Профиль").setChecked(KiwigramThemeConfig.isBottomBarShowProfile()));
         items.add(UItem.asShadow(null));
     }

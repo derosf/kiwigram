@@ -50,6 +50,7 @@ public class KiwigramMessagesPreviewView extends View {
     private final MessageDrawable outDrawable;
     private Drawable checkDrawable;
     private Drawable halfCheckDrawable;
+    private int lastBubbleRadiusDp = -1;
 
     private int lastGradTopColor;
     private int lastGradBottomColor;
@@ -67,8 +68,9 @@ public class KiwigramMessagesPreviewView extends View {
         outTextPaint.setTextSize(dp(15f));
         timePaint.setTextSize(dp(11f));
 
-        inDrawable = new MessageDrawable(MessageDrawable.TYPE_PREVIEW, false, false);
-        outDrawable = new MessageDrawable(MessageDrawable.TYPE_PREVIEW, true, false);
+        // Use TYPE_TEXT so live SharedConfig.bubbleRadius / Kiwigram bubble corner radius applies accurately
+        inDrawable = new MessageDrawable(MessageDrawable.TYPE_TEXT, false, false);
+        outDrawable = new MessageDrawable(MessageDrawable.TYPE_TEXT, true, false);
 
         try {
             Drawable c1 = ContextCompat.getDrawable(context, R.drawable.msg_check_s);
@@ -80,6 +82,7 @@ public class KiwigramMessagesPreviewView extends View {
     }
 
     public void refresh() {
+        lastBubbleRadiusDp = -1;
         inDrawable.forceInvalidatePath = true;
         outDrawable.forceInvalidatePath = true;
         invalidate();
@@ -160,6 +163,14 @@ public class KiwigramMessagesPreviewView extends View {
         outTextPaint.setTypeface(KiwigramThemeConfig.getMessageTypeface(true));
 
         final int maxTextWidth = Math.max(dp(120), (int) cardRect.width() - dp(86));
+
+        // Sync bubble corner radius with live setting before drawing
+        final int curRadiusDp = KiwigramThemeConfig.getMessageBubbleRadiusDp();
+        if (lastBubbleRadiusDp != curRadiusDp) {
+            lastBubbleRadiusDp = curRadiusDp;
+            inDrawable.forceInvalidatePath = true;
+            outDrawable.forceInvalidatePath = true;
+        }
 
         // 3. Incoming bubble (real MessageDrawable)
         String inMsg = "Привет! Как тебе новые настройки?";

@@ -88,7 +88,7 @@ public class KiwigramAboutActivity extends BaseFragment {
         items.add(UItem.asButton(ID_CREATOR, "Создатель", "@derosf"));
         items.add(UItem.asButton(ID_CHANNEL, "Канал Kiwigram", "@kiwigramoffical"));
         items.add(UItem.asButton(ID_SUPPORT, "Поддержать проект"));
-        items.add(UItem.asShadow(null));
+        items.add(UItem.asShadow("Спасибо, что пользуетесь Kiwigram 💚"));
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {
@@ -112,6 +112,9 @@ public class KiwigramAboutActivity extends BaseFragment {
         }
         if (LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.NOX)) {
             return org.telegram.messenger.R.mipmap.icon_2_launcher_round;
+        }
+        if (LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.VINTAGE)) {
+            return org.telegram.messenger.R.mipmap.icon_6_launcher_round;
         }
         return org.telegram.messenger.R.mipmap.ic_launcher_round;
     }

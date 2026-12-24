@@ -3969,19 +3969,36 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     private final static Paint sectionBackgroundStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final static Path sectionBackgroundPath = new Path();
     private final static float[] radii = new float[8];
+    private final static Paint nothingBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     public static void drawBackgroundRect(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha, Theme.ResourcesProvider resourcesProvider) {
         sectionBackgroundPaint.setShadowLayer(0, 0, 0, 0);
         sectionBackgroundPaint.setColor(multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider), alpha));
+        boolean drawNothingBorder = org.telegram.ui.ActionBar.KiwigramThemeConfig.isNothingDesign();
+        if (drawNothingBorder) {
+            boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+            nothingBorderPaint.setStyle(Paint.Style.STROKE);
+            nothingBorderPaint.setStrokeWidth(dp(1));
+            nothingBorderPaint.setColor(multAlpha(isDark ? 0x3AFFFFFF : 0x24000000, alpha));
+        }
         if (topRadius <= 0 && bottomRadius <= 0) {
             canvas.drawRect(rect, sectionBackgroundPaint);
+            if (drawNothingBorder) {
+                canvas.drawRect(rect, nothingBorderPaint);
+            }
         } else if (topRadius == bottomRadius) {
             canvas.drawRoundRect(rect, topRadius, topRadius, sectionBackgroundPaint);
+            if (drawNothingBorder) {
+                canvas.drawRoundRect(rect, topRadius, topRadius, nothingBorderPaint);
+            }
         } else {
             sectionBackgroundPath.rewind();
             radii[0] = radii[1] = radii[2] = radii[3] = topRadius;
             radii[4] = radii[5] = radii[6] = radii[7] = bottomRadius;
             sectionBackgroundPath.addRoundRect(rect, radii, Path.Direction.CW);
             canvas.drawPath(sectionBackgroundPath, sectionBackgroundPaint);
+            if (drawNothingBorder) {
+                canvas.drawPath(sectionBackgroundPath, nothingBorderPaint);
+            }
         }
     }
     public void drawBackgroundRect(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha) {

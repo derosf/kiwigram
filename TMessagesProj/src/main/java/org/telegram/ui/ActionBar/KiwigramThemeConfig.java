@@ -55,6 +55,10 @@ public class KiwigramThemeConfig {
     private static final String KEY_OUT_CUSTOM_FONT_NAME = "out_custom_font_name";
     private static final String KEY_MESSAGE_SHADOW_ENABLED = "message_shadow_enabled";
     private static final String KEY_MESSAGE_SHADOW_STRENGTH = "message_shadow_strength";
+    private static final String KEY_SNOWFALL_ENABLED = "snowfall_enabled";
+    private static final String KEY_NOTHING_DESIGN = "nothing_design_beta";
+
+    public static final int NOTHING_RED = 0xFFD71921;
 
     public static final int MSG_FONT_DEFAULT = 0;
     public static final int MSG_FONT_BOLD = 1;
@@ -112,6 +116,8 @@ public class KiwigramThemeConfig {
     private static android.graphics.Typeface cachedOutCustomTypeface = null;
     private static boolean messageShadowEnabled = false;
     private static int messageShadowStrength = 45; // 10..100 percent
+    private static boolean snowfallEnabled = false;
+    private static boolean nothingDesign = false;
 
     private static boolean hasAccent;
     private static int accentColor = DEFAULT_ACCENT;
@@ -201,6 +207,8 @@ public class KiwigramThemeConfig {
         outCustomFontName = prefs.getString(KEY_OUT_CUSTOM_FONT_NAME, null);
         messageShadowEnabled = prefs.getBoolean(KEY_MESSAGE_SHADOW_ENABLED, false);
         messageShadowStrength = Math.max(10, Math.min(100, prefs.getInt(KEY_MESSAGE_SHADOW_STRENGTH, 45)));
+        snowfallEnabled = prefs.getBoolean(KEY_SNOWFALL_ENABLED, false);
+        nothingDesign = prefs.getBoolean(KEY_NOTHING_DESIGN, false);
 
         updateHasAny();
     }
@@ -1228,8 +1236,8 @@ public class KiwigramThemeConfig {
         outMessageFont = MSG_FONT_DEFAULT;
         messageShadowEnabled = false;
         messageShadowStrength = 45;
-        KiwigramProfileBanner.reset();
-        KiwigramProfileBanner.setNewYearMode(false);
+        snowfallEnabled = false;
+        nothingDesign = false;
         hasAnyOverride = true;
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {
@@ -1305,7 +1313,11 @@ public class KiwigramThemeConfig {
         int effDark = accentDarkColor;
         int effLight = accentLightColor;
 
-        if (hasAccent) {
+        if (nothingDesign) {
+            effAccent = NOTHING_RED;
+            effDark = isDark ? 0xFFFF5259 : 0xFFB81219;
+            effLight = 0xFFEF474E;
+        } else if (hasAccent) {
             effAccent = accentColor;
             effDark = isDark ? lightenColor(effAccent, 0.22f) : darkenColor(effAccent, 0.85f);
             effLight = lightenColor(effAccent, 0.16f);
@@ -1339,8 +1351,108 @@ public class KiwigramThemeConfig {
             return bottomBarInactiveColor;
         }
 
-        // Google Material 3 / Material You / Material Expressive Tonal Surface Palette
-        if (isDark) {
+        // Nothing OS Design (Beta) — pure monochrome matte hardware surfaces + Nothing Red
+        if (nothingDesign) {
+            if (isDark) {
+                if (key == Theme.key_windowBackgroundGray
+                        || key == Theme.key_dialogBackgroundGray
+                        || key == Theme.key_actionBarDefault
+                        || key == Theme.key_actionBarDefaultArchived) {
+                    return 0xFF000000;
+                }
+                if (key == Theme.key_windowBackgroundWhite) {
+                    return 0xFF121212;
+                }
+                if (key == Theme.key_dialogBackground
+                        || key == Theme.key_actionBarDefaultSubmenuBackground
+                        || key == Theme.key_chat_messagePanelBackground
+                        || key == Theme.key_glass_targetMainTopPanel
+                        || key == Theme.key_glass_targetMainTabs) {
+                    return 0xFF161616;
+                }
+                if (key == Theme.key_chats_pinnedOverlay) {
+                    return 0xFF1A1A1A;
+                }
+                if (key == Theme.key_actionBarDefaultTitle || key == Theme.key_actionBarDefaultIcon) {
+                    return 0xFFFFFFFF;
+                }
+                if (key == Theme.key_actionBarDefaultSubtitle) {
+                    return 0xFF9A9A9A;
+                }
+                if (!hasInBubble && key == Theme.key_chat_inBubble) {
+                    return 0xFF1B1B1B;
+                }
+                if (!hasInBubble && key == Theme.key_chat_inBubbleSelected) {
+                    return 0xFF282828;
+                }
+                if (!hasOutBubble) {
+                    if (key == Theme.key_chat_outBubble
+                            || key == Theme.key_chat_outBubbleGradient1
+                            || key == Theme.key_chat_outBubbleGradient2
+                            || key == Theme.key_chat_outBubbleGradient3) {
+                        return 0xFF2B2B2B;
+                    }
+                    if (key == Theme.key_chat_outBubbleGradientAnimated) {
+                        return 0;
+                    }
+                    if (key == Theme.key_chat_outBubbleSelected) {
+                        return 0xFF3A3A3A;
+                    }
+                }
+                if (!hideDividers && key == Theme.key_divider) {
+                    return 0xFF2A2A2A;
+                }
+            } else {
+                if (key == Theme.key_windowBackgroundGray
+                        || key == Theme.key_dialogBackgroundGray
+                        || key == Theme.key_actionBarDefault
+                        || key == Theme.key_actionBarDefaultArchived) {
+                    return 0xFFF2F2F2;
+                }
+                if (key == Theme.key_windowBackgroundWhite) {
+                    return 0xFFFFFFFF;
+                }
+                if (key == Theme.key_dialogBackground
+                        || key == Theme.key_actionBarDefaultSubmenuBackground
+                        || key == Theme.key_chat_messagePanelBackground
+                        || key == Theme.key_glass_targetMainTopPanel
+                        || key == Theme.key_glass_targetMainTabs) {
+                    return 0xFFE8E8E8;
+                }
+                if (key == Theme.key_actionBarDefaultTitle || key == Theme.key_actionBarDefaultIcon) {
+                    return 0xFF111111;
+                }
+                if (key == Theme.key_actionBarDefaultSubtitle) {
+                    return 0xFF666666;
+                }
+                if (key == Theme.key_actionBarDefaultSelector) {
+                    return 0x16000000;
+                }
+                if (!hasInBubble && key == Theme.key_chat_inBubble) {
+                    return 0xFFEAEAEA;
+                }
+                if (!hasInBubble && key == Theme.key_chat_inBubbleSelected) {
+                    return 0xFFDCDCDC;
+                }
+                if (!hasOutBubble) {
+                    if (key == Theme.key_chat_outBubble
+                            || key == Theme.key_chat_outBubbleGradient1
+                            || key == Theme.key_chat_outBubbleGradient2
+                            || key == Theme.key_chat_outBubbleGradient3) {
+                        return 0xFF1F1F1F;
+                    }
+                    if (key == Theme.key_chat_outBubbleGradientAnimated) {
+                        return 0;
+                    }
+                    if (key == Theme.key_chat_outBubbleSelected) {
+                        return 0xFF333333;
+                    }
+                }
+                if (!hasOutText && key == Theme.key_chat_messageTextOut) {
+                    return 0xFFFFFFFF;
+                }
+            }
+        } else if (isDark) {
             if (key == Theme.key_windowBackgroundGray
                     || key == Theme.key_dialogBackgroundGray
                     || key == Theme.key_actionBarDefault
@@ -1564,6 +1676,37 @@ public class KiwigramThemeConfig {
             return inTextColor;
         }
         return null;
+    }
+
+    public static boolean isSnowfallEnabled() {
+        ensureLoaded();
+        return snowfallEnabled;
+    }
+
+    public static void setSnowfallEnabled(boolean enabled) {
+        ensureLoaded();
+        snowfallEnabled = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putBoolean(KEY_SNOWFALL_ENABLED, enabled).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static boolean isNothingDesign() {
+        ensureLoaded();
+        return nothingDesign;
+    }
+
+    public static void setNothingDesign(boolean enabled) {
+        ensureLoaded();
+        nothingDesign = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putBoolean(KEY_NOTHING_DESIGN, enabled).apply();
+        }
+        updateHasAny();
+        notifyThemeChanged();
     }
 
     public static String toHex(int color) {

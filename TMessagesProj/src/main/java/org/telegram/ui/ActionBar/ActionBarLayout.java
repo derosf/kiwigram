@@ -2069,9 +2069,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
 
     @Override
     public boolean presentFragment(NavigationParams params) {
-        // Kiwigram: open user profiles in the Material profile screen
-        final BaseFragment fragment = org.telegram.ui.KiwigramProfileActivity.substitute(params.fragment);
-        params.fragment = fragment;
+        BaseFragment fragment = params.fragment;
         boolean removeLast = params.removeLast;
         boolean forceWithoutAnimation = params.noAnimation;
         boolean check = params.checkPresentFromDelegate;

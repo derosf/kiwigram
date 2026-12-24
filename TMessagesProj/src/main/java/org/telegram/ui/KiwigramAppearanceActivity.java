@@ -11,6 +11,7 @@ import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.InputFilter;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -35,7 +36,6 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.KiwigramAvatarShape;
 import org.telegram.ui.ActionBar.KiwigramMotionBlur;
-import org.telegram.ui.ActionBar.KiwigramProfileBanner;
 import org.telegram.ui.ActionBar.KiwigramThemeConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
@@ -47,22 +47,22 @@ import java.util.ArrayList;
 
 /**
  * Kiwigram "Внешний вид" hub — all appearance settings organized clearly without jargon:
- * - Цвета и тема
- * - Inline horizontal picker card for Иконка приложения
- * - Inline horizontal picker card for Форма аватарок
- * - Экраны и элементы (Сообщения, Нижняя панель, Размытие и прозрачность, Баннер профиля, Новогоднее оформление)
- * - Интерфейс и анимации (Заголовок по центру, Разделители, Размытие при прокрутке, Сброс)
+ * - Цвета и стиль (включая Дизайн Nothing (Бета))
+ * - Инлайн-плашка выбора Иконки приложения (с горизонтальной прокруткой и подписями)
+ * - Инлайн-плашка выбора Формы аватарок (с горизонтальной прокруткой и подписями)
+ * - Экраны и элементы (Сообщения, Нижняя панель, Размытие и прозрачность)
+ * - Интерфейс и анимации (Падающий снег, Заголовок по центру, Разделители, Размытие при прокрутке, Сброс)
  */
 public class KiwigramAppearanceActivity extends BaseFragment {
 
-    private static final int ID_WALLPAPER_COLORS = 1;
-    private static final int ID_AUTO_ACCENT = 2;
-    private static final int ID_ACCENT = 3;
-    private static final int ID_TAB_MESSAGES = 4;
-    private static final int ID_TAB_BOTTOM_BAR = 5;
-    private static final int ID_TAB_TRANSPARENCY = 6;
-    private static final int ID_PROFILE_BANNER = 7;
-    private static final int ID_NEW_YEAR = 8;
+    private static final int ID_NOTHING_DESIGN = 1;
+    private static final int ID_WALLPAPER_COLORS = 2;
+    private static final int ID_AUTO_ACCENT = 3;
+    private static final int ID_ACCENT = 4;
+    private static final int ID_TAB_MESSAGES = 5;
+    private static final int ID_TAB_BOTTOM_BAR = 6;
+    private static final int ID_TAB_TRANSPARENCY = 7;
+    private static final int ID_SNOWFALL = 8;
     private static final int ID_CENTER_TITLE = 9;
     private static final int ID_HIDE_DIVIDERS = 10;
     private static final int ID_MOTION_BLUR = 11;
@@ -84,16 +84,23 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             0xFF984061  // Rose
     };
 
-    private static final String[] ICON_LABELS = new String[]{"Зелёная", "Синяя", "Тёмная"};
+    private static final String[] ICON_LABELS = new String[]{
+            "Зелёная",
+            "Синяя",
+            "Тёмная",
+            "Птичка киви"
+    };
     private static final int[] ICON_DRAWABLES = new int[]{
             org.telegram.messenger.R.mipmap.ic_launcher_round,
             org.telegram.messenger.R.mipmap.icon_4_launcher_round,
-            org.telegram.messenger.R.mipmap.icon_2_launcher_round
+            org.telegram.messenger.R.mipmap.icon_2_launcher_round,
+            org.telegram.messenger.R.mipmap.icon_6_launcher_round
     };
     private static final LauncherIconController.LauncherIcon[] LAUNCHER_ICONS = new LauncherIconController.LauncherIcon[]{
             LauncherIconController.LauncherIcon.DEFAULT,
             LauncherIconController.LauncherIcon.AQUA,
-            LauncherIconController.LauncherIcon.NOX
+            LauncherIconController.LauncherIcon.NOX,
+            LauncherIconController.LauncherIcon.VINTAGE
     };
     private static final String[] SHAPE_LABELS = new String[]{"Круг", "Квадрат", "Печенье", "Звезда"};
 
@@ -143,11 +150,14 @@ public class KiwigramAppearanceActivity extends BaseFragment {
     }
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        items.add(UItem.asHeader("Цвета и тема"));
+        items.add(UItem.asHeader("Стиль и цвета"));
+        items.add(UItem.asCheck(ID_NOTHING_DESIGN, "Дизайн Nothing (Бета)").setChecked(KiwigramThemeConfig.isNothingDesign()));
         items.add(UItem.asCheck(ID_WALLPAPER_COLORS, "Цвета под обои").setChecked(KiwigramThemeConfig.isUseWallpaperColors()));
         items.add(UItem.asCheck(ID_AUTO_ACCENT, "Кнопки в цвет темы").setChecked(KiwigramThemeConfig.isAutoThemeAccent()));
         String accentSummary;
-        if (KiwigramThemeConfig.hasCustomAccent()) {
+        if (KiwigramThemeConfig.isNothingDesign()) {
+            accentSummary = "Nothing Red";
+        } else if (KiwigramThemeConfig.hasCustomAccent()) {
             accentSummary = KiwigramThemeConfig.toHex(KiwigramThemeConfig.getAccentColor());
         } else if (KiwigramThemeConfig.isUseWallpaperColors()) {
             accentSummary = "Под обои";
@@ -157,27 +167,26 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             accentSummary = "Зелёный Kiwi";
         }
         items.add(UItem.asButton(ID_ACCENT, "Свой цвет акцента", accentSummary));
-        items.add(UItem.asShadow(null));
+        items.add(UItem.asShadow("Дизайн Nothing (Бета) включает монохромную тему Nothing OS с красным акцентом, тонкими рамками и моноширинными заголовками."));
 
         items.add(UItem.asHeader("Иконка приложения"));
         if (appIconPickerCard != null) {
-            items.add(UItem.asCustomShadow(appIconPickerCard, 124));
+            items.add(UItem.asCustomShadow(appIconPickerCard, 146));
         }
 
         items.add(UItem.asHeader("Форма аватарок"));
         if (avatarShapePickerCard != null) {
-            items.add(UItem.asCustomShadow(avatarShapePickerCard, 124));
+            items.add(UItem.asCustomShadow(avatarShapePickerCard, 146));
         }
 
         items.add(UItem.asHeader("Экраны и элементы"));
         items.add(UItem.asButton(ID_TAB_MESSAGES, "Сообщения"));
         items.add(UItem.asButton(ID_TAB_BOTTOM_BAR, "Нижняя панель"));
         items.add(UItem.asButton(ID_TAB_TRANSPARENCY, "Размытие и прозрачность"));
-        items.add(UItem.asButton(ID_PROFILE_BANNER, "Баннер профиля", profileBannerSummary()));
-        items.add(UItem.asCheck(ID_NEW_YEAR, "Новогоднее оформление профиля").setChecked(KiwigramProfileBanner.isNewYearMode()));
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Интерфейс и анимации"));
+        items.add(UItem.asCheck(ID_SNOWFALL, "Падающий снег в приложении").setChecked(KiwigramThemeConfig.isSnowfallEnabled()));
         items.add(UItem.asCheck(ID_CENTER_TITLE, "Заголовок по центру").setChecked(KiwigramThemeConfig.isCenterTitle()));
         items.add(UItem.asCheck(ID_HIDE_DIVIDERS, "Убрать тонкие разделители").setChecked(KiwigramThemeConfig.isHideDividers()));
         items.add(UItem.asCheck(ID_MOTION_BLUR, "Размытие при прокрутке").setChecked(KiwigramThemeConfig.isMotionBlurEnabled()));
@@ -191,6 +200,14 @@ public class KiwigramAppearanceActivity extends BaseFragment {
     private void onClick(UItem item, View view, int position, float x, float y) {
         if (item == null) return;
         switch (item.id) {
+            case ID_NOTHING_DESIGN:
+                boolean enableNothing = !KiwigramThemeConfig.isNothingDesign();
+                KiwigramThemeConfig.setNothingDesign(enableNothing);
+                refreshUi();
+                if (getParentActivity() != null) {
+                    Toast.makeText(getParentActivity(), enableNothing ? "Дизайн Nothing (Бета) включён" : "Дизайн Nothing выключен", Toast.LENGTH_SHORT).show();
+                }
+                break;
             case ID_WALLPAPER_COLORS:
                 if (!KiwigramThemeConfig.isWallpaperColorsSupported()) {
                     if (getParentActivity() != null) {
@@ -225,11 +242,9 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             case ID_TAB_TRANSPARENCY:
                 presentFragment(new KiwigramTransparencyActivity());
                 break;
-            case ID_PROFILE_BANNER:
-                presentFragment(new KiwigramProfileBannerActivity());
-                break;
-            case ID_NEW_YEAR:
-                KiwigramProfileBanner.setNewYearMode(!KiwigramProfileBanner.isNewYearMode());
+            case ID_SNOWFALL:
+                boolean snow = !KiwigramThemeConfig.isSnowfallEnabled();
+                KiwigramThemeConfig.setSnowfallEnabled(snow);
                 refreshUi();
                 break;
             case ID_CENTER_TITLE:
@@ -267,11 +282,11 @@ public class KiwigramAppearanceActivity extends BaseFragment {
 
     private FrameLayout buildAppIconPickerCard(Context context) {
         FrameLayout outer = new FrameLayout(context);
-        outer.setPadding(dp(16), dp(2), dp(16), dp(10));
+        outer.setPadding(dp(16), dp(4), dp(16), dp(10));
 
         FrameLayout card = new FrameLayout(context);
         card.setTag("card");
-        card.setPadding(dp(4), dp(12), dp(4), dp(12));
+        card.setPadding(dp(4), dp(10), dp(4), dp(10));
 
         HorizontalScrollView hsv = new HorizontalScrollView(context);
         hsv.setHorizontalScrollBarEnabled(false);
@@ -281,7 +296,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         row.setTag("row");
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(8), 0, dp(8), 0);
+        row.setPadding(dp(6), 0, dp(6), 0);
 
         for (int i = 0; i < LAUNCHER_ICONS.length; i++) {
             final int idx = i;
@@ -289,7 +304,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             item.setTag("icon_item_" + i);
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER_HORIZONTAL);
-            item.setPadding(dp(10), dp(8), dp(10), dp(8));
+            item.setPadding(dp(8), dp(8), dp(8), dp(8));
 
             FrameLayout ring = new FrameLayout(context);
             ring.setTag("ring");
@@ -308,8 +323,11 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             label.setTag("label");
             label.setText(ICON_LABELS[i]);
             label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+            label.setSingleLine(true);
+            label.setMaxLines(1);
+            label.setEllipsize(TextUtils.TruncateAt.END);
             label.setGravity(Gravity.CENTER);
-            item.addView(label, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 6, 0, 0));
+            item.addView(label, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 7, 0, 0));
 
             item.setOnClickListener(v -> {
                 playSpringPop(v);
@@ -320,8 +338,8 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 }
             });
 
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(94), LayoutHelper.WRAP_CONTENT);
-            lp.setMargins(dp(4), 0, dp(4), 0);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(102), LayoutHelper.WRAP_CONTENT);
+            lp.setMargins(dp(3), 0, dp(3), 0);
             row.addView(item, lp);
         }
 
@@ -340,6 +358,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
     private void updateAppIconPickerCard(FrameLayout outer) {
         if (outer == null) return;
         boolean isDark = Theme.isCurrentThemeDark();
+        boolean nothing = KiwigramThemeConfig.isNothingDesign();
         int surface = Theme.getColor(Theme.key_windowBackgroundWhite);
         int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
         int textPrimary = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
@@ -350,6 +369,9 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(dp(24));
             bg.setColor(surface);
+            if (nothing) {
+                bg.setStroke(dp(1), isDark ? 0x3AFFFFFF : 0x24000000);
+            }
             card.setBackground(bg);
         }
 
@@ -359,7 +381,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             boolean selected = LauncherIconController.isEnabled(LAUNCHER_ICONS[i]);
 
             GradientDrawable itemBg = new GradientDrawable();
-            itemBg.setCornerRadius(dp(20));
+            itemBg.setCornerRadius(dp(18));
             itemBg.setColor(selected ? ColorUtils.setAlphaComponent(accent, isDark ? 44 : 28) : Color.TRANSPARENT);
             item.setBackground(itemBg);
 
@@ -386,11 +408,11 @@ public class KiwigramAppearanceActivity extends BaseFragment {
 
     private FrameLayout buildAvatarShapePickerCard(Context context) {
         FrameLayout outer = new FrameLayout(context);
-        outer.setPadding(dp(16), dp(2), dp(16), dp(10));
+        outer.setPadding(dp(16), dp(4), dp(16), dp(10));
 
         FrameLayout card = new FrameLayout(context);
         card.setTag("card");
-        card.setPadding(dp(4), dp(12), dp(4), dp(12));
+        card.setPadding(dp(4), dp(10), dp(4), dp(10));
 
         HorizontalScrollView hsv = new HorizontalScrollView(context);
         hsv.setHorizontalScrollBarEnabled(false);
@@ -400,7 +422,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         row.setTag("row");
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(8), 0, dp(8), 0);
+        row.setPadding(dp(6), 0, dp(6), 0);
 
         for (int i = 0; i < KiwigramAvatarShape.COUNT; i++) {
             final int shape = i;
@@ -408,7 +430,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             item.setTag("shape_item_" + i);
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER_HORIZONTAL);
-            item.setPadding(dp(10), dp(8), dp(10), dp(8));
+            item.setPadding(dp(8), dp(8), dp(8), dp(8));
 
             ShapeTile tile = new ShapeTile(context, shape);
             tile.setTag("tile");
@@ -418,8 +440,11 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             label.setTag("label");
             label.setText(SHAPE_LABELS[i]);
             label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+            label.setSingleLine(true);
+            label.setMaxLines(1);
+            label.setEllipsize(TextUtils.TruncateAt.END);
             label.setGravity(Gravity.CENTER);
-            item.addView(label, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 6, 0, 0));
+            item.addView(label, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 7, 0, 0));
 
             item.setOnClickListener(v -> {
                 playSpringPop(v);
@@ -427,7 +452,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 updateAvatarShapePickerCard();
             });
 
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(88), LayoutHelper.WRAP_CONTENT);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(92), LayoutHelper.WRAP_CONTENT);
             lp.setMargins(dp(3), 0, dp(3), 0);
             row.addView(item, lp);
         }
@@ -447,6 +472,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
     private void updateAvatarShapePickerCard(FrameLayout outer) {
         if (outer == null) return;
         boolean isDark = Theme.isCurrentThemeDark();
+        boolean nothing = KiwigramThemeConfig.isNothingDesign();
         int surface = Theme.getColor(Theme.key_windowBackgroundWhite);
         int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
         int textPrimary = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
@@ -457,6 +483,9 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(dp(24));
             bg.setColor(surface);
+            if (nothing) {
+                bg.setStroke(dp(1), isDark ? 0x3AFFFFFF : 0x24000000);
+            }
             card.setBackground(bg);
         }
 
@@ -466,7 +495,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             boolean selected = (i == currentShape);
 
             GradientDrawable itemBg = new GradientDrawable();
-            itemBg.setCornerRadius(dp(20));
+            itemBg.setCornerRadius(dp(18));
             itemBg.setColor(selected ? ColorUtils.setAlphaComponent(accent, isDark ? 44 : 28) : Color.TRANSPARENT);
             item.setBackground(itemBg);
 
@@ -478,7 +507,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             View label = item.findViewWithTag("label");
             if (label instanceof TextView) {
                 TextView tv = (TextView) label;
-                tv.setText(SHAPE_LABELS[i]);
+                tv.setText(selected ? SHAPE_LABELS[i] + " ✓" : SHAPE_LABELS[i]);
                 tv.setTextColor(selected ? accent : textPrimary);
                 tv.setTypeface(selected ? AndroidUtilities.bold() : null);
             }
@@ -588,17 +617,6 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         });
         b.setNegativeButton("Отмена", null);
         showDialog(b.create());
-    }
-
-    private String profileBannerSummary() {
-        switch (KiwigramProfileBanner.getMode()) {
-            case KiwigramProfileBanner.MODE_CUSTOM:
-                return "Своё фото";
-            case KiwigramProfileBanner.MODE_PRESET:
-                return KiwigramProfileBanner.getPresetName(KiwigramProfileBanner.getPreset());
-            default:
-                return "Авто";
-        }
     }
 
     private void refreshUi() {

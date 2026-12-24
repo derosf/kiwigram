@@ -184,12 +184,19 @@ public class HeaderCell extends FrameLayout {
     }
 
     public void setText(CharSequence text, boolean animate) {
+        boolean nothing = org.telegram.ui.ActionBar.KiwigramThemeConfig.isNothingDesign();
+        CharSequence display = (nothing && text != null) ? text.toString().toUpperCase() : text;
         if (this.animated) {
+            animatedTextView.setTypeface(nothing ? android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD) : AndroidUtilities.bold());
             animatedTextView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
-            animatedTextView.setText(text, animate);
+            animatedTextView.setText(display, animate);
         } else {
+            textView.setTypeface(nothing ? android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD) : AndroidUtilities.bold());
+            if (Build.VERSION.SDK_INT >= 21) {
+                textView.setLetterSpacing(nothing ? 0.10f : 0f);
+            }
             textView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
-            textView.setText(text);
+            textView.setText(display);
         }
     }
 

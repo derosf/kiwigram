@@ -43,6 +43,18 @@ public final class PixelSettingsStyle {
      * Returns { circleBgColor, glyphTintColor } in authentic Pixel OS Settings style.
      */
     public static int[] getIconColors(int resId, int hintColor, boolean isDark, int fallbackAccent) {
+        // Nothing OS Design (Beta): monochrome matte circles with Nothing Red accent on primary categories
+        if (KiwigramThemeConfig.isNothingDesign()) {
+            boolean redAccent = resId == R.drawable.ms_settings_account
+                    || resId == R.drawable.ms_settings_notifications
+                    || resId == R.drawable.ms_kiwi_palette
+                    || resId == R.drawable.ms_kiwi_tune
+                    || resId == R.drawable.ms_settings_premium;
+            if (redAccent) {
+                return new int[]{ KiwigramThemeConfig.NOTHING_RED, 0xFFFFFFFF };
+            }
+            return isDark ? new int[]{ 0xFF242424, 0xFFFFFFFF } : new int[]{ 0xFF181818, 0xFFFFFFFF };
+        }
         int idx = mapKnownIcon(resId);
         if (idx >= 0) {
             return pair(idx, isDark);

@@ -667,9 +667,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             ThemeBind.textColor(titleTextView[i], Theme.key_actionBarDefaultTitle, resourcesProvider);
         }
         titleTextView[i].setEmojiColor(titleTextView[i].getTextColor());
-        titleTextView[i].setTypeface(org.telegram.ui.ActionBar.KiwigramThemeConfig.isNothingDesign()
-                ? org.telegram.ui.ActionBar.KiwigramThemeConfig.getNothingTypeface()
-                : AndroidUtilities.bold());
+        android.graphics.Typeface kiwiTitleTf = org.telegram.messenger.KiwigramFeaturesConfig.getGlobalUiTypeface(true);
+        titleTextView[i].setTypeface(kiwiTitleTf != null ? kiwiTitleTf : AndroidUtilities.bold());
         titleTextView[i].setDrawablePadding(dp(4));
         titleTextView[i].setPadding(0, dp(8), 0, dp(8));
         titleTextView[i].setRightDrawableTopPadding(-dp(1));
@@ -2614,9 +2613,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     @Override
     public void updateColors() {
         adaptive_updateColor();
-        android.graphics.Typeface titleTf = org.telegram.ui.ActionBar.KiwigramThemeConfig.isNothingDesign()
-                ? org.telegram.ui.ActionBar.KiwigramThemeConfig.getNothingTypeface()
-                : AndroidUtilities.bold();
+        android.graphics.Typeface kiwiTitleTf = org.telegram.messenger.KiwigramFeaturesConfig.getGlobalUiTypeface(true);
+        android.graphics.Typeface titleTf = kiwiTitleTf != null ? kiwiTitleTf : AndroidUtilities.bold();
         if (titleTextView != null) {
             for (SimpleTextView tv : titleTextView) {
                 if (tv != null) {

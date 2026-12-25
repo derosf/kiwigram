@@ -1775,9 +1775,21 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
             if (lastBannerScrimH != height) {
                 lastBannerScrimH = height;
-                kiwigramScrimPaint.setShader(new android.graphics.LinearGradient(0, 0, 0, height, 0x33000000, 0x66000000, Shader.TileMode.CLAMP));
+                kiwigramScrimPaint.setShader(new android.graphics.LinearGradient(0, 0, 0, height, 0x33000000, 0x55000000, Shader.TileMode.CLAMP));
             }
             canvas.drawRect(0, 0, width, height, kiwigramScrimPaint);
+            if (org.telegram.ui.ActionBar.KiwigramThemeConfig.isProfileBannerBlendWithBg()) {
+                int bgCol = getThemedColor(Theme.key_windowBackgroundGray);
+                int transparentBg = bgCol & 0x00FFFFFF;
+                float fadeStart = height * 0.42f;
+                kiwigramBannerPaint.setShader(new android.graphics.LinearGradient(
+                        0, fadeStart, 0, height,
+                        new int[]{transparentBg, (bgCol & 0x00FFFFFF) | 0xCC000000, bgCol},
+                        new float[]{0f, 0.72f, 1f},
+                        Shader.TileMode.CLAMP));
+                canvas.drawRect(0, fadeStart, width, height, kiwigramBannerPaint);
+                kiwigramBannerPaint.setShader(null);
+            }
             canvas.restore();
         }
 
@@ -1867,9 +1879,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         canvas.drawRect(0, 0, getMeasuredWidth(), y1, backgroundPaint);
                     }
                 }
-                // Kiwigram custom profile banner for own profile
-                if (userId != 0 && userId == getUserConfig().getClientUserId()
-                        && org.telegram.ui.ActionBar.KiwigramThemeConfig.hasCustomProfileBanner()) {
+                // Kiwigram custom profile banner (own profile + other profiles when enabled)
+                if (org.telegram.ui.ActionBar.KiwigramThemeConfig.hasCustomProfileBanner()
+                        && ((userId != 0 && userId == getUserConfig().getClientUserId())
+                        || org.telegram.ui.ActionBar.KiwigramThemeConfig.isProfileBannerShowOnOthers())) {
                     drawKiwigramProfileBanner(canvas, getMeasuredWidth(), y1);
                 }
                 if (hasEmoji && !capturing) {

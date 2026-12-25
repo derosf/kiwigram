@@ -346,9 +346,10 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
     }
 
     private void drawSegmentedExpressiveSections(Canvas canvas) {
+        final boolean hideDivs = org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideDividers();
         final float outerR = AndroidUtilities.dp(org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp());
-        final float innerR = AndroidUtilities.dp(Math.min(6, org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp() / 3));
-        final float halfGap = AndroidUtilities.dp(1.4f);
+        final float innerR = hideDivs ? 0f : AndroidUtilities.dp(Math.min(6, org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp() / 3));
+        final float halfGap = hideDivs ? 0f : AndroidUtilities.dp(1.4f);
         final float left = parent.getPaddingLeft() + padding;
         final float right = parent.getWidth() - parent.getPaddingRight() - padding;
         if (right <= left) return;

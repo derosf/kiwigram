@@ -108,7 +108,11 @@ public class TextCheckCell extends FrameLayout {
         textView.setMaxLines(1);
         textView.setSingleLine(true);
         textView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
-        textView.setEllipsize(TextUtils.TruncateAt.END);
+        textView.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+        textView.setMarqueeRepeatLimit(-1);
+        textView.setHorizontallyScrolling(true);
+        textView.setSelected(true);
+        org.telegram.messenger.KiwigramFeaturesConfig.applyGlobalUiFont(textView, false);
         addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 82 : padding, 0, LocaleController.isRTL ? padding : 82, 0));
 
         valueTextView = new TextView(context);
@@ -120,6 +124,7 @@ public class TextCheckCell extends FrameLayout {
         valueTextView.setSingleLine(true);
         valueTextView.setPadding(0, 0, 0, 0);
         valueTextView.setEllipsize(TextUtils.TruncateAt.END);
+        org.telegram.messenger.KiwigramFeaturesConfig.applyGlobalUiFont(valueTextView, false);
         addView(valueTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 82 : padding, 35, LocaleController.isRTL ? padding : 82, 0));
 
         checkBox = new Switch(context, resourcesProvider);
@@ -397,7 +402,7 @@ public class TextCheckCell extends FrameLayout {
             float animatedRad = rad * animationProgress;
             canvas.drawCircle(cx, cy, animatedRad, animationPaint);
         }
-        if (needDivider && !isInPixelSegmentedSection()) {
+        if (needDivider && !isInPixelSegmentedSection() && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideDividers()) {
             Paint dividerPaint = resourcesProvider != null ? resourcesProvider.getPaint(Theme.key_paint_divider) : Theme.dividerPaint;
             if (dividerPaint != null) {
                 if (imageView != null) {

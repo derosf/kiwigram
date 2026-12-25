@@ -2518,13 +2518,20 @@ public class AndroidUtilities {
         return result;
     }
 
+    public static void clearTypefaceCache() {
+        synchronized (typefaceCache) {
+            typefaceCache.clear();
+        }
+    }
+
     public static Typeface getTypeface(String assetPath) {
         if (assetPath != null
                 && !assetPath.contains("mono")
                 && !assetPath.contains("nothing")
                 && !assetPath.contains("emoji")
                 && KiwigramFeaturesConfig.getGlobalUiFont() != KiwigramFeaturesConfig.UI_FONT_SYSTEM) {
-            Typeface override = KiwigramFeaturesConfig.getGlobalUiTypefaceOverride();
+            boolean isBold = assetPath.contains("medium") || assetPath.contains("bold");
+            Typeface override = KiwigramFeaturesConfig.getGlobalUiTypeface(isBold);
             if (override != null) {
                 return override;
             }

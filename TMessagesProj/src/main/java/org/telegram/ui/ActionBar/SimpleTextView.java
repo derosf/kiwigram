@@ -144,9 +144,15 @@ public class SimpleTextView extends View implements Drawable.Callback {
         emojiStackColorFilter = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);
     }
 
+    private boolean kiwiRequestedBold;
+
     public SimpleTextView(Context context) {
         super(context);
         textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        Typeface tf = org.telegram.messenger.KiwigramFeaturesConfig.getGlobalUiTypeface(false);
+        if (tf != null) {
+            textPaint.setTypeface(tf);
+        }
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 
@@ -302,7 +308,9 @@ public class SimpleTextView extends View implements Drawable.Callback {
     }
 
     public void setTypeface(Typeface typeface) {
-        textPaint.setTypeface(typeface);
+        kiwiRequestedBold = typeface != null && typeface.isBold();
+        Typeface override = org.telegram.messenger.KiwigramFeaturesConfig.getGlobalUiTypeface(kiwiRequestedBold);
+        textPaint.setTypeface(override != null ? override : typeface);
     }
 
     public int getSideDrawablesSize() {

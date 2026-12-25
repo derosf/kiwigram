@@ -4890,24 +4890,6 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     storyParams.forceState = StoriesUtilities.STATE_HAS_UNREAD;
                 }
                 StoriesUtilities.drawAvatarWithStory(currentDialogId, canvas, avatarImage, storyParams);
-                if (org.telegram.messenger.KiwigramFeaturesConfig.isAvatarGlowRing()
-                        && currentDialogFolderId == 0 && !isDialogFolder() && storyParams != null) {
-                    if (kiwiAvatarGlowPaint == null) {
-                        kiwiAvatarGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                        kiwiAvatarGlowPaint.setStyle(Paint.Style.STROKE);
-                    }
-                    if (kiwiAvatarGlowPath == null) {
-                        kiwiAvatarGlowPath = new android.graphics.Path();
-                    }
-                    kiwiAvatarGlowPaint.setStrokeWidth(dp(2f));
-                    int accent = org.telegram.ui.ActionBar.KiwigramThemeConfig.getAccentColor();
-                    if (accent == 0) accent = Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4, resourcesProvider);
-                    kiwiAvatarGlowPaint.setColor(accent);
-                    RectF r = storyParams.originalAvatarRect;
-                    AndroidUtilities.rectTmp.set(r.left - dp(1f), r.top - dp(1f), r.right + dp(1f), r.bottom + dp(1f));
-                    org.telegram.ui.ActionBar.KiwigramAvatarShape.buildPath(kiwiAvatarGlowPath, AndroidUtilities.rectTmp, org.telegram.ui.ActionBar.KiwigramThemeConfig.getAvatarShape());
-                    canvas.drawPath(kiwiAvatarGlowPath, kiwiAvatarGlowPaint);
-                }
                 if (storyParams.drawnLive) {
                     checkTtl();
                 }

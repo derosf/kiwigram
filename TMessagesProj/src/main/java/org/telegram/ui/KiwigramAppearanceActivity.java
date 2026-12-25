@@ -158,22 +158,18 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             items.add(UItem.asSpace(dp(72)));
         }
         if (livePreviewView != null) {
-            items.add(UItem.asCustomShadow(livePreviewView, 186));
+            items.add(UItem.asCustomShadow(livePreviewView, 236));
         }
 
         items.add(UItem.asHeader("Стиль и цвета"));
-        items.add(UItem.asCheck(ID_NOTHING_DESIGN, "Дизайн Nothing (Бета)").setChecked(KiwigramThemeConfig.isNothingDesign()));
         items.add(UItem.asCheck(ID_WALLPAPER_COLORS, "Цвета под обои").setChecked(KiwigramThemeConfig.isUseWallpaperColors()));
-        items.add(UItem.asCheck(ID_AUTO_ACCENT, "Кнопки в цвет темы").setChecked(KiwigramThemeConfig.isAutoThemeAccent()));
         String accentSummary;
-        if (KiwigramThemeConfig.isNothingDesign()) accentSummary = "Nothing Red";
-        else if (KiwigramThemeConfig.hasCustomAccent()) accentSummary = KiwigramThemeConfig.toHex(KiwigramThemeConfig.getAccentColor());
+        if (KiwigramThemeConfig.hasCustomAccent()) accentSummary = KiwigramThemeConfig.toHex(KiwigramThemeConfig.getAccentColor());
         else if (KiwigramThemeConfig.isUseWallpaperColors()) accentSummary = "Под обои";
-        else if (KiwigramThemeConfig.isAutoThemeAccent()) accentSummary = "По теме";
-        else accentSummary = "Зелёный Kiwi";
+        else accentSummary = "Авто (по теме)";
         items.add(UItem.asButton(ID_ACCENT, "Свой цвет акцента", accentSummary));
         items.add(UItem.asButton(ID_GLOBAL_RADIUS, "Скругление всего интерфейса", KiwigramFeaturesConfig.getGlobalCornerRadiusDp() + " dp"));
-        items.add(UItem.asShadow("Дизайн Nothing (Бета) включает монохромную тему Nothing OS с красным акцентом, тонкими рамками и фирменным точечным шрифтом."));
+        items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Иконка приложения"));
         if (appIconPickerCard != null) {
@@ -195,7 +191,6 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         items.add(UItem.asButton(ID_TAB_BOTTOM_BAR, "Нижняя панель"));
         items.add(UItem.asButton(ID_TAB_TRANSPARENCY, "Размытие и прозрачность"));
         items.add(UItem.asButton(ID_TAB_PROFILE_BANNER, "Баннер профиля", KiwigramThemeConfig.getProfileBannerSummary()));
-        items.add(UItem.asButton(ID_SETTINGS_BG, "Фон настроек", KiwigramFeaturesConfig.getSettingsBgSummary()));
         String slogan = KiwigramFeaturesConfig.getCustomSettingsSlogan();
         items.add(UItem.asButton(ID_CUSTOM_SLOGAN, "Статус-слоган в настройках", slogan.isEmpty() ? "Нет" : slogan));
         items.add(UItem.asShadow(null));
@@ -203,11 +198,10 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         items.add(UItem.asHeader("Шрифты, звуки и анимации"));
         items.add(UItem.asButton(ID_GLOBAL_FONT, "Шрифт всего интерфейса", KiwigramFeaturesConfig.getGlobalUiFontName()));
         items.add(UItem.asButton(ID_SOUND_STYLE, "Звуки сообщений", KiwigramFeaturesConfig.getMessageSoundStyleName()));
-        items.add(UItem.asCheck(ID_AVATAR_GLOW, "Подсветка рамки аватарок").setChecked(KiwigramFeaturesConfig.isAvatarGlowRing()));
         items.add(UItem.asCheck(ID_SMOOTH_MSG_ANIM, "Плавное появление сообщений").setChecked(KiwigramFeaturesConfig.isSmoothMessageAnimations()));
         items.add(UItem.asCheck(ID_ONE_HANDED, "Режим одной рукой в настройках").setChecked(KiwigramFeaturesConfig.isOneHandedMode()));
         items.add(UItem.asCheck(ID_CENTER_TITLE, "Заголовок по центру").setChecked(KiwigramThemeConfig.isCenterTitle()));
-        items.add(UItem.asCheck(ID_HIDE_DIVIDERS, "Убрать тонкие разделители").setChecked(KiwigramThemeConfig.isHideDividers()));
+        items.add(UItem.asCheck(ID_HIDE_DIVIDERS, "Убрать разделители").setChecked(KiwigramThemeConfig.isHideDividers()));
         items.add(UItem.asCheck(ID_MOTION_BLUR, "Размытие при прокрутке").setChecked(KiwigramThemeConfig.isMotionBlurEnabled()));
         if (KiwigramThemeConfig.isMotionBlurEnabled()) {
             items.add(UItem.asButton(ID_MOTION_BLUR_STRENGTH, "Сила размытия при прокрутке", KiwigramThemeConfig.getMotionBlurStrength() + "%"));
@@ -423,7 +417,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         root.addView(sb, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
 
         TextView hint = new TextView(ctx);
-        hint.setText("10 dp — строгий Nothing  •  24 dp — Pixel OS  •  30 dp — Bubble");
+        hint.setText("10 dp — строгий  •  24 dp — Pixel OS  •  30 dp — максимально мягкий");
         hint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
         hint.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
         hint.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -506,16 +500,21 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         if (ctx == null) return;
         String[] opts = new String[]{
                 "Системный",
-                "Nothing (NDot)",
                 "Моноширинный",
                 "С засечками (Serif)",
                 "Жирный",
                 "Загрузить свой файл (.ttf / .otf)..."
         };
+        int[] fontValues = new int[]{
+                KiwigramFeaturesConfig.UI_FONT_SYSTEM,
+                KiwigramFeaturesConfig.UI_FONT_MONOSPACE,
+                KiwigramFeaturesConfig.UI_FONT_SERIF,
+                KiwigramFeaturesConfig.UI_FONT_BOLD
+        };
         AlertDialog.Builder b = new AlertDialog.Builder(ctx);
         b.setTitle("Шрифт всего интерфейса");
         b.setItems(opts, (d, which) -> {
-            if (which == 5) {
+            if (which == 4) {
                 try {
                     Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                     intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -523,8 +522,11 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                     startActivityForResult(intent, REQ_IMPORT_GLOBAL_FONT);
                 } catch (Throwable ignored) {}
             } else {
-                KiwigramFeaturesConfig.setGlobalUiFont(which);
+                KiwigramFeaturesConfig.setGlobalUiFont(fontValues[which]);
                 refreshUi();
+                if (getParentLayout() != null) {
+                    getParentLayout().rebuildAllFragmentViews(true, true);
+                }
                 Toast.makeText(ctx, "Шрифт применён: " + opts[which], Toast.LENGTH_SHORT).show();
             }
         });
@@ -557,6 +559,9 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             String name = KiwigramFeaturesConfig.importGlobalUiFont(ctx, data.getData());
             if (name != null) {
                 refreshUi();
+                if (getParentLayout() != null) {
+                    getParentLayout().rebuildAllFragmentViews(true, true);
+                }
                 Toast.makeText(ctx, "Шрифт загружен: " + name, Toast.LENGTH_SHORT).show();
             } else {
                 Toast.makeText(ctx, "Выберите корректный .ttf или .otf файл", Toast.LENGTH_SHORT).show();

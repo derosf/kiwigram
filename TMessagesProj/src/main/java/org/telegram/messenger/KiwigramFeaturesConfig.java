@@ -385,12 +385,12 @@ public final class KiwigramFeaturesConfig {
     public static void setGlobalUiFont(int font) {
         SharedPreferences p = getPrefs();
         if (p != null) p.edit().putInt(KEY_GLOBAL_UI_FONT, Math.max(UI_FONT_SYSTEM, Math.min(UI_FONT_CUSTOM, font))).apply();
+        AndroidUtilities.clearTypefaceCache();
         notifyUi();
     }
 
     public static String getGlobalUiFontName() {
         switch (getGlobalUiFont()) {
-            case UI_FONT_NOTHING: return "Nothing (NDot)";
             case UI_FONT_MONOSPACE: return "Моноширинный";
             case UI_FONT_SERIF: return "С засечками";
             case UI_FONT_BOLD: return "Жирный";
@@ -403,14 +403,19 @@ public final class KiwigramFeaturesConfig {
     }
 
     public static Typeface getGlobalUiTypefaceOverride() {
+        return getGlobalUiTypeface(false);
+    }
+
+    public static Typeface getGlobalUiTypeface(boolean bold) {
         int mode = getGlobalUiFont();
+        Typeface base;
         switch (mode) {
-            case UI_FONT_NOTHING:
-                return org.telegram.ui.ActionBar.KiwigramThemeConfig.getNothingTypeface();
             case UI_FONT_MONOSPACE:
-                return Typeface.MONOSPACE;
+                base = Typeface.MONOSPACE;
+                break;
             case UI_FONT_SERIF:
-                return Typeface.SERIF;
+                base = Typeface.SERIF;
+                break;
             case UI_FONT_BOLD:
                 return Typeface.DEFAULT_BOLD;
             case UI_FONT_CUSTOM:
@@ -425,9 +430,22 @@ public final class KiwigramFeaturesConfig {
                         }
                     }
                 }
-                return cachedGlobalCustomTypeface;
+                base = cachedGlobalCustomTypeface;
+                break;
             default:
                 return null;
+        }
+        if (base == null) return null;
+        return bold ? Typeface.create(base, Typeface.BOLD) : base;
+    }
+
+    public static void applyGlobalUiFont(android.widget.TextView tv, boolean bold) {
+        if (tv == null) return;
+        Typeface tf = getGlobalUiTypeface(bold);
+        if (tf != null) {
+            tv.setTypeface(tf);
+        } else {
+            tv.setTypeface(bold ? AndroidUtilities.bold() : Typeface.DEFAULT);
         }
     }
 
@@ -458,6 +476,7 @@ public final class KiwigramFeaturesConfig {
             if (p != null) {
                 p.edit().putString(KEY_GLOBAL_CUSTOM_FONT_NAME, name).putInt(KEY_GLOBAL_UI_FONT, UI_FONT_CUSTOM).apply();
             }
+            AndroidUtilities.clearTypefaceCache();
             notifyUi();
             return name;
         } catch (Throwable ignored) {
@@ -468,8 +487,7 @@ public final class KiwigramFeaturesConfig {
     // ==================== #12 SETTINGS BACKGROUND ====================
 
     public static int getSettingsBgMode() {
-        SharedPreferences p = getPrefs();
-        return p != null ? p.getInt(KEY_SETTINGS_BG_MODE, SETTINGS_BG_DEFAULT) : SETTINGS_BG_DEFAULT;
+        return SETTINGS_BG_DEFAULT;
     }
 
     public static void setSettingsBgMode(int mode) {
@@ -548,8 +566,7 @@ public final class KiwigramFeaturesConfig {
     // ==================== #21 AVATAR GLOW RING ====================
 
     public static boolean isAvatarGlowRing() {
-        SharedPreferences p = getPrefs();
-        return p != null && p.getBoolean(KEY_AVATAR_GLOW_RING, false);
+        return false;
     }
 
     public static void setAvatarGlowRing(boolean v) {

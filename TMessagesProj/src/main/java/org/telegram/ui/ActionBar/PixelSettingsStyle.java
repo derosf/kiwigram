@@ -113,6 +113,22 @@ public final class PixelSettingsStyle {
         if (resId == R.drawable.ms_settings_features) return IDX_PURPLE;
         if (resId == R.drawable.ms_settings_policy) return IDX_GREEN;
 
+        // Sub-settings Telegram icons (Notifications, Privacy, Data, Accounts)
+        if (resId == R.drawable.msg_openprofile) return IDX_BLUE;
+        if (resId == R.drawable.msg_groups) return IDX_ORANGE;
+        if (resId == R.drawable.msg_channel) return IDX_CYAN;
+        if (resId == R.drawable.msg_menu_stories) return IDX_PURPLE;
+        if (resId == R.drawable.msg_reactions) return IDX_PINK;
+        if (resId == R.drawable.msg2_autodelete) return IDX_ORANGE;
+        if (resId == R.drawable.msg2_devices) return IDX_TEAL;
+        if (resId == R.drawable.msg2_email) return IDX_BLUE;
+        if (resId == R.drawable.msg2_secret) return IDX_GREEN;
+        if (resId == R.drawable.msg2_permissions) return IDX_PURPLE;
+        if (resId == R.drawable.msg_addbot) return IDX_GREEN;
+        if (resId == R.drawable.msg_filled_storageusage) return IDX_BLUE;
+        if (resId == R.drawable.msg_filled_datausage) return IDX_GREEN;
+        if (resId == R.drawable.msg_filled_sdcard) return IDX_AMBER;
+
         // Kiwigram Settings (Material Symbols)
         if (resId == R.drawable.ms_kiwi_palette) return IDX_PINK;
         if (resId == R.drawable.ms_kiwi_bottom_bar) return IDX_TEAL;

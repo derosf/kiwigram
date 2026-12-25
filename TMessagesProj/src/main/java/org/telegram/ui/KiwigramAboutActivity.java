@@ -136,11 +136,18 @@ public class KiwigramAboutActivity extends BaseFragment {
         FrameLayout iconRing = new FrameLayout(context);
         iconRing.setTag("iconRing");
         iconRing.setPadding(dp(2.5f), dp(2.5f), dp(2.5f), dp(2.5f));
+        iconRing.setClickable(true);
+        iconRing.setOnClickListener(v -> showKiwiBirdEasterEgg(context));
 
         ImageView iconView = new ImageView(context);
         iconView.setTag("iconView");
         iconView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        iconView.setOutlineProvider(org.telegram.messenger.utils.ViewOutlineProviderImpl.BOUNDS_OVAL);
+        iconView.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(13));
+            }
+        });
         iconView.setClipToOutline(true);
         iconRing.addView(iconView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
@@ -189,7 +196,7 @@ public class KiwigramAboutActivity extends BaseFragment {
         View iconRing = wrapper.findViewWithTag("iconRing");
         if (iconRing != null) {
             GradientDrawable ring = new GradientDrawable();
-            ring.setShape(GradientDrawable.OVAL);
+            ring.setCornerRadius(dp(15));
             ring.setColor(ColorUtils.setAlphaComponent(accent, isDark ? 70 : 45));
             iconRing.setBackground(ring);
         }
@@ -203,15 +210,49 @@ public class KiwigramAboutActivity extends BaseFragment {
         if (nameTv instanceof TextView) {
             TextView ntv = (TextView) nameTv;
             ntv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-            boolean nothing = org.telegram.ui.ActionBar.KiwigramThemeConfig.isNothingDesign();
-            ntv.setTypeface(nothing ? org.telegram.ui.ActionBar.KiwigramThemeConfig.getNothingTypeface() : AndroidUtilities.bold());
-            ntv.setText(nothing ? "KIWIGRAM" : "Kiwigram");
+            org.telegram.messenger.KiwigramFeaturesConfig.applyGlobalUiFont(ntv, true);
+            ntv.setText("Kiwigram");
         }
 
         View verTv = wrapper.findViewWithTag("verTv");
         if (verTv instanceof TextView) {
-            ((TextView) verTv).setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
-            ((TextView) verTv).setText("Версия " + BuildVars.BUILD_VERSION_STRING);
+            TextView vtv = (TextView) verTv;
+            vtv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+            org.telegram.messenger.KiwigramFeaturesConfig.applyGlobalUiFont(vtv, false);
+            vtv.setText("Версия " + BuildVars.BUILD_VERSION_STRING);
         }
+    }
+
+    public static void showKiwiBirdEasterEgg(Context context) {
+        if (context == null) return;
+        try {
+            LinearLayout box = new LinearLayout(context);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setGravity(Gravity.CENTER_HORIZONTAL);
+            box.setPadding(dp(20), dp(18), dp(20), dp(12));
+
+            ImageView bird = new ImageView(context);
+            bird.setImageResource(org.telegram.messenger.R.drawable.kiwigram_bird_easter_egg);
+            bird.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            bird.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, android.graphics.Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(22));
+                }
+            });
+            bird.setClipToOutline(true);
+            box.addView(bird, LayoutHelper.createLinear(210, 210, Gravity.CENTER_HORIZONTAL));
+
+            TextView caption = new TextView(context);
+            caption.setText("🥝🥝🥝🥝🥝");
+            caption.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
+            caption.setGravity(Gravity.CENTER);
+            box.addView(caption, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 14, 0, 2));
+
+            new org.telegram.ui.ActionBar.AlertDialog.Builder(context)
+                    .setView(box)
+                    .setPositiveButton("🥝", null)
+                    .show();
+        } catch (Throwable ignored) {}
     }
 }

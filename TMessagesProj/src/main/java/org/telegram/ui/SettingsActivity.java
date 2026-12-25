@@ -238,33 +238,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     public View createView(Context context) {
         setHasOwnBackground(true);
         contentView = new SizeNotifierFrameLayout(context) {
-            private final Paint kiwiBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final Paint kiwiScrimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final android.graphics.RectF kiwiBgRect = new android.graphics.RectF();
-
             @Override
             protected void dispatchDraw(Canvas canvas) {
-                int bgMode = org.telegram.messenger.KiwigramFeaturesConfig.getSettingsBgMode();
-                if (bgMode == org.telegram.messenger.KiwigramFeaturesConfig.SETTINGS_BG_GRADIENT) {
-                    int accent = org.telegram.ui.ActionBar.KiwigramThemeConfig.getAccentColor();
-                    if (accent == 0) accent = getThemedColor(Theme.key_windowBackgroundWhiteBlueText4);
-                    int base = getThemedColor(Theme.key_windowBackgroundGray);
-                    int topTint = androidx.core.graphics.ColorUtils.blendARGB(base, accent, Theme.isCurrentThemeDark() ? 0.22f : 0.16f);
-                    kiwiBgPaint.setShader(new android.graphics.LinearGradient(0, 0, getWidth() * 0.4f, getHeight(), topTint, base, android.graphics.Shader.TileMode.CLAMP));
-                    canvas.drawRect(0, 0, getWidth(), getHeight(), kiwiBgPaint);
-                    kiwiBgPaint.setShader(null);
-                } else if (bgMode == org.telegram.messenger.KiwigramFeaturesConfig.SETTINGS_BG_PHOTO) {
-                    android.graphics.Bitmap bmp = org.telegram.messenger.KiwigramFeaturesConfig.getSettingsBgBitmap();
-                    if (bmp != null && !bmp.isRecycled()) {
-                        float scale = Math.max(getWidth() / (float) bmp.getWidth(), getHeight() / (float) bmp.getHeight());
-                        float dw = bmp.getWidth() * scale;
-                        float dh = bmp.getHeight() * scale;
-                        kiwiBgRect.set((getWidth() - dw) / 2f, (getHeight() - dh) / 2f, (getWidth() + dw) / 2f, (getHeight() + dh) / 2f);
-                        canvas.drawBitmap(bmp, null, kiwiBgRect, kiwiBgPaint);
-                        kiwiScrimPaint.setColor(Theme.isCurrentThemeDark() ? 0x99000000 : 0x88FFFFFF);
-                        canvas.drawRect(0, 0, getWidth(), getHeight(), kiwiScrimPaint);
-                    }
-                }
                 // the place of the avatar in the list also changes without scroll: item animations, adapter updates
                 updateAvatarHide();
                 super.dispatchDraw(canvas);
@@ -416,25 +391,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 return false;
             }
         };
-        avatarContainer = new FrameLayout(context) {
-            private final Paint kiwiGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-            @Override
-            protected void dispatchDraw(Canvas canvas) {
-                super.dispatchDraw(canvas);
-                if (org.telegram.messenger.KiwigramFeaturesConfig.isAvatarGlowRing()) {
-                    int accent = org.telegram.ui.ActionBar.KiwigramThemeConfig.getAccentColor();
-                    if (accent == 0) accent = getThemedColor(Theme.key_windowBackgroundWhiteBlueText4);
-                    kiwiGlowPaint.setStyle(Paint.Style.STROKE);
-                    kiwiGlowPaint.setStrokeWidth(dp(2.5f));
-                    kiwiGlowPaint.setColor(accent);
-                    float cx = getWidth() / 2f;
-                    float cy = getHeight() / 2f;
-                    float r = Math.min(cx, cy) - dp(1.5f);
-                    canvas.drawCircle(cx, cy, r, kiwiGlowPaint);
-                }
-            }
-        };
+        avatarContainer = new FrameLayout(context);
         avatarContainer.setPivotX(0);
         avatarContainer.setPivotY(0);
         avatarGooey.addView(avatarContainer, LayoutHelper.createFrame(90, 90, Gravity.TOP | Gravity.LEFT));
@@ -1401,7 +1358,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f);
             titleView.setSingleLine(true);
             titleView.setMaxLines(1);
-            titleView.setEllipsize(TextUtils.TruncateAt.END);
+            titleView.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+            titleView.setMarqueeRepeatLimit(-1);
+            titleView.setHorizontallyScrolling(true);
+            titleView.setSelected(true);
+            org.telegram.messenger.KiwigramFeaturesConfig.applyGlobalUiFont(titleView, false);
             textLayout.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 0));
 
             subtitleView = new TextView(context);
@@ -1409,6 +1370,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             subtitleView.setSingleLine(true);
             subtitleView.setMaxLines(1);
             subtitleView.setEllipsize(TextUtils.TruncateAt.END);
+            org.telegram.messenger.KiwigramFeaturesConfig.applyGlobalUiFont(subtitleView, false);
             textLayout.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
 
             valueView = new TextView(context);
@@ -1492,7 +1454,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             }
             if (isKiwiIcon) {
                 iconView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                iconView.setOutlineProvider(org.telegram.messenger.utils.ViewOutlineProviderImpl.BOUNDS_OVAL);
+                iconView.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                    @Override
+                    public void getOutline(View view, android.graphics.Outline outline) {
+                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(11));
+                    }
+                });
                 iconView.setClipToOutline(true);
             } else {
                 iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);

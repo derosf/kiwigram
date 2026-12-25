@@ -8,6 +8,8 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Outline;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.provider.MediaStore;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -26,12 +28,15 @@ import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.KiwigramThemeConfig;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Components.LayoutHelper;
 
 /**
- * Clean, self-contained "Баннер профиля" screen:
- * lets the user pick a custom photo from gallery or a curated gradient banner
- * rendered behind their own profile header in Telegram's native ProfileActivity.
+ * Clean "Баннер профиля" screen:
+ * - Pick photo directly from Photo Gallery (Android Photo Picker / MediaStore Gallery, not Files)
+ * - Curated gradient presets
+ * - Toggle "Слияние баннера с фоном" (smooth bottom fade into profile background)
+ * - Toggle "Показывать в других профилях" (show banner on other users' profiles too)
  */
 public class KiwigramProfileBannerSettingsActivity extends BaseFragment {
 
@@ -39,8 +44,11 @@ public class KiwigramProfileBannerSettingsActivity extends BaseFragment {
 
     private ImageView previewImage;
     private View previewGradient;
+    private View previewBlendFade;
     private TextView previewCaption;
     private LinearLayout presetsContainer;
+    private TextCheckCell blendCell;
+    private TextCheckCell showOnOthersCell;
 
     @Override
     public View createView(Context context) {
@@ -86,15 +94,18 @@ public class KiwigramProfileBannerSettingsActivity extends BaseFragment {
         previewCard.addView(previewImage, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         View scrim = new View(context);
-        GradientDrawable scrimGrad = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x18000000, 0x88000000});
+        GradientDrawable scrimGrad = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x18000000, 0x55000000});
         scrim.setBackground(scrimGrad);
         previewCard.addView(scrim, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        previewBlendFade = new View(context);
+        previewCard.addView(previewBlendFade, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 96, Gravity.BOTTOM));
 
         previewCaption = new TextView(context);
         previewCaption.setTextColor(0xFFFFFFFF);
         previewCaption.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         previewCaption.setTypeface(AndroidUtilities.bold());
-        previewCard.addView(previewCaption, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START, 18, 0, 18, 16));
+        previewCard.addView(previewCaption, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START, 18, 0, 18, 14));
 
         content.addView(previewCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 180, 0, 0, 0, 14));
 
@@ -102,23 +113,60 @@ public class KiwigramProfileBannerSettingsActivity extends BaseFragment {
         LinearLayout actions = new LinearLayout(context);
         actions.setOrientation(LinearLayout.HORIZONTAL);
 
-        TextView pickBtn = createPillButton(context, "Выбрать фото", true);
+        TextView pickBtn = createPillButton(context, "Выбрать из галереи", true);
         pickBtn.setOnClickListener(v -> openGallery());
         TextView resetBtn = createPillButton(context, "Сбросить", false);
         resetBtn.setOnClickListener(v -> {
             KiwigramThemeConfig.clearProfileBanner();
+            buildPresets(context);
             refreshPreview();
             Toast.makeText(context, "Баннер сброшен", Toast.LENGTH_SHORT).show();
         });
 
         actions.addView(pickBtn, LayoutHelper.createLinear(0, 48, 1f, 0, 0, 6, 0));
         actions.addView(resetBtn, LayoutHelper.createLinear(0, 48, 1f, 6, 0, 0, 0));
-        content.addView(actions, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 20));
+        content.addView(actions, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 16));
+
+        // Options card (Blend with background + Show on other profiles)
+        LinearLayout optionsCard = new LinearLayout(context);
+        optionsCard.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable optBg = new GradientDrawable();
+        optBg.setCornerRadius(dp(Math.min(24, org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp())));
+        optBg.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+        optionsCard.setBackground(optBg);
+        optionsCard.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(Math.min(24, org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp())));
+            }
+        });
+        optionsCard.setClipToOutline(true);
+
+        blendCell = new TextCheckCell(context);
+        blendCell.setTextAndCheck("Слияние баннера с фоном", KiwigramThemeConfig.isProfileBannerBlendWithBg(), true);
+        blendCell.setOnClickListener(v -> {
+            boolean next = !KiwigramThemeConfig.isProfileBannerBlendWithBg();
+            KiwigramThemeConfig.setProfileBannerBlendWithBg(next);
+            blendCell.setChecked(next);
+            refreshPreview();
+        });
+        optionsCard.addView(blendCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        showOnOthersCell = new TextCheckCell(context);
+        showOnOthersCell.setTextAndCheck("Показывать в других профилях", KiwigramThemeConfig.isProfileBannerShowOnOthers(), false);
+        showOnOthersCell.setOnClickListener(v -> {
+            boolean next = !KiwigramThemeConfig.isProfileBannerShowOnOthers();
+            KiwigramThemeConfig.setProfileBannerShowOnOthers(next);
+            showOnOthersCell.setChecked(next);
+        });
+        optionsCard.addView(showOnOthersCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        content.addView(optionsCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 20));
 
         TextView header = new TextView(context);
         header.setText("Готовые градиенты");
         header.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        header.setTypeface(KiwigramThemeConfig.isNothingDesign() ? KiwigramThemeConfig.getNothingTypeface() : AndroidUtilities.bold());
+        header.setTypeface(AndroidUtilities.bold());
         header.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueHeader));
         content.addView(header, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 6, 0, 0, 10));
 
@@ -137,7 +185,7 @@ public class KiwigramProfileBannerSettingsActivity extends BaseFragment {
         TextView tv = new TextView(context);
         tv.setText(label);
         tv.setGravity(Gravity.CENTER);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f);
         tv.setTypeface(AndroidUtilities.bold());
         int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
         int bg = primary ? accent : ColorUtils.blendARGB(Theme.getColor(Theme.key_windowBackgroundWhite), accent, 0.16f);
@@ -192,6 +240,19 @@ public class KiwigramProfileBannerSettingsActivity extends BaseFragment {
     }
 
     private void refreshPreview() {
+        int bgCol = Theme.getColor(Theme.key_windowBackgroundGray);
+        if (KiwigramThemeConfig.isProfileBannerBlendWithBg()) {
+            previewBlendFade.setVisibility(View.VISIBLE);
+            previewBlendFade.setBackground(new GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{ColorUtils.setAlphaComponent(bgCol, 0), ColorUtils.setAlphaComponent(bgCol, 220), bgCol}
+            ));
+            previewCaption.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        } else {
+            previewBlendFade.setVisibility(View.GONE);
+            previewCaption.setTextColor(0xFFFFFFFF);
+        }
+
         int mode = KiwigramThemeConfig.getProfileBannerMode();
         if (mode == KiwigramThemeConfig.PROFILE_BANNER_CUSTOM) {
             Bitmap bmp = KiwigramThemeConfig.getProfileBannerBitmap();
@@ -221,13 +282,24 @@ public class KiwigramProfileBannerSettingsActivity extends BaseFragment {
 
     private void openGallery() {
         try {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("image/*");
+            Intent intent;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent = new Intent(MediaStore.ACTION_PICK_IMAGES);
+                intent.setType("image/*");
+            } else {
+                intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+                intent.setType("image/*");
+            }
             startActivityForResult(intent, REQ_PICK_BANNER);
         } catch (Throwable e) {
-            if (getParentActivity() != null) {
-                Toast.makeText(getParentActivity(), "Не удалось открыть галерею", Toast.LENGTH_SHORT).show();
+            try {
+                Intent fallback = new Intent(Intent.ACTION_PICK);
+                fallback.setType("image/*");
+                startActivityForResult(fallback, REQ_PICK_BANNER);
+            } catch (Throwable e2) {
+                if (getParentActivity() != null) {
+                    Toast.makeText(getParentActivity(), "Не удалось открыть галерею", Toast.LENGTH_SHORT).show();
+                }
             }
         }
     }

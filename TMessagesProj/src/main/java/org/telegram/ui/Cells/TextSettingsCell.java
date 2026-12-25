@@ -84,7 +84,11 @@ public class TextSettingsCell extends FrameLayout {
         textView.setLines(1);
         textView.setMaxLines(1);
         textView.setSingleLine(true);
-        textView.setEllipsize(TextUtils.TruncateAt.END);
+        textView.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+        textView.setMarqueeRepeatLimit(-1);
+        textView.setHorizontallyScrolling(true);
+        textView.setSelected(true);
+        org.telegram.messenger.KiwigramFeaturesConfig.applyGlobalUiFont(textView, false);
         textView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
         ThemeBind.textColor(textView, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
         addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, padding, 0, padding, 0));
@@ -384,7 +388,7 @@ public class TextSettingsCell extends FrameLayout {
         boolean hideInPixelSections = !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()
                 && getParent() instanceof org.telegram.ui.Components.RecyclerListView
                 && ((org.telegram.ui.Components.RecyclerListView) getParent()).hasSections();
-        if (needDivider && !hideInPixelSections) {
+        if (needDivider && !hideInPixelSections && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideDividers()) {
             int offset = AndroidUtilities.dp(imageView.getVisibility() == View.VISIBLE ? (imageViewIsColorful ? 68 : 58) : 20);
             canvas.drawLine(LocaleController.isRTL ? 0 : offset, getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? offset : 0), getMeasuredHeight() - 1, Theme.dividerPaint);
         }

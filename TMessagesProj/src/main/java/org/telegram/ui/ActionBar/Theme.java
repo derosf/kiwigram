@@ -7656,18 +7656,28 @@ public class Theme {
         if (dialogs_namePaint == null) {
             return;
         }
+        android.graphics.Typeface kiwiBold = org.telegram.messenger.KiwigramFeaturesConfig.getGlobalUiTypeface(true);
+        android.graphics.Typeface kiwiReg = org.telegram.messenger.KiwigramFeaturesConfig.getGlobalUiTypeface(false);
         for (int a = 0; a < 2; a++) {
             dialogs_namePaint[a].setColor(getColor(key_chats_name));
+            dialogs_namePaint[a].setTypeface(kiwiBold != null ? kiwiBold : AndroidUtilities.bold());
             dialogs_nameEncryptedPaint[a].setColor(getColor(key_chats_secretName));
+            dialogs_nameEncryptedPaint[a].setTypeface(kiwiBold != null ? kiwiBold : AndroidUtilities.bold());
             dialogs_messagePaint[a].setColor(dialogs_messagePaint[a].linkColor = getColor(key_chats_message));
+            dialogs_messagePaint[a].setTypeface(kiwiReg != null ? kiwiReg : android.graphics.Typeface.DEFAULT);
             dialogs_messagePrintingPaint[a].setColor(getColor(key_chats_actionMessage));
+            dialogs_messagePrintingPaint[a].setTypeface(kiwiReg != null ? kiwiReg : android.graphics.Typeface.DEFAULT);
         }
         dialogs_searchNamePaint.setColor(getColor(key_chats_name));
+        dialogs_searchNamePaint.setTypeface(kiwiBold != null ? kiwiBold : AndroidUtilities.bold());
         dialogs_searchNameEncryptedPaint.setColor(getColor(key_chats_secretName));
+        dialogs_searchNameEncryptedPaint.setTypeface(kiwiBold != null ? kiwiBold : AndroidUtilities.bold());
         dialogs_messageNamePaint.setColor(dialogs_messageNamePaint.linkColor = getColor(key_chats_nameMessage_threeLines));
+        dialogs_messageNamePaint.setTypeface(kiwiReg != null ? kiwiReg : android.graphics.Typeface.DEFAULT);
         dialogs_tabletSeletedPaint.setColor(getColor(key_chats_tabletSelectedOverlay));
         dialogs_pinnedPaint.setColor(getColor(key_chats_pinnedOverlay));
         dialogs_timePaint.setColor(getColor(key_chats_date));
+        dialogs_timePaint.setTypeface(kiwiReg != null ? kiwiReg : android.graphics.Typeface.DEFAULT);
         dialogs_timePaintBold.setColor(getColor(key_chats_date_bold));
         dialogs_timePaintBoldAccent.setColor(getColor(key_telegram_color_text));
         dialogs_countTextPaint.setColor(getColor(key_chats_unreadCounterText));
@@ -8173,6 +8183,8 @@ public class Theme {
         if (chat_msgTextPaint == null) {
             return;
         }
+        android.graphics.Typeface kiwiChatTf = org.telegram.messenger.KiwigramFeaturesConfig.getGlobalUiTypeface(false);
+        chat_msgTextPaint.setTypeface(kiwiChatTf != null ? kiwiChatTf : android.graphics.Typeface.DEFAULT);
 
         if (chat_msgInDrawable != null && !fontsOnly) {
             chat_gamePaint.setColor(getColor(key_chat_previewGameText));

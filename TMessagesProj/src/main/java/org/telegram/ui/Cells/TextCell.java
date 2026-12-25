@@ -102,6 +102,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         textView.setTextSize(16);
         textView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         textView.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        textView.setScrollNonFitText(true);
         addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT));
 
         subtitleView = new SimpleTextView(context);
@@ -501,13 +502,18 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     }
 
     public void setTextAndIcon(CharSequence text, Drawable drawable, boolean divider) {
-        clearPixelIcon();
-        offsetFromImage = getOffsetFromImage(false);
-        imageLeft = 18;
+        if (drawable != null && !(drawable instanceof RLottieDrawable) && !inDialogs && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()) {
+            configurePixelIcon(text != null ? text.toString().hashCode() : 1, 0);
+        } else {
+            clearPixelIcon();
+            offsetFromImage = getOffsetFromImage(false);
+            imageLeft = 18;
+            imageView.setColorFilter(null);
+            imageView.setPadding(0, dp(6), 0, 0);
+        }
         textView.setText(text);
         textView.setRightDrawable(null);
         valueTextView.setText(valueText = null, false);
-        imageView.setColorFilter(null);
         if (drawable instanceof RLottieDrawable) {
             imageView.setAnimation((RLottieDrawable) drawable);
         } else {
@@ -516,7 +522,6 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         imageView.setVisibility(VISIBLE);
         valueTextView.setVisibility(GONE);
         valueImageView.setVisibility(GONE);
-        imageView.setPadding(0, dp(6), 0, 0);
         needDivider = divider;
         setWillNotDraw(!needDivider);
         if (emojiDrawable != null) {
@@ -525,13 +530,18 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     }
 
     public void setTextAndValueAndIcon(CharSequence text, CharSequence value, Drawable drawable, boolean divider) {
-        clearPixelIcon();
-        offsetFromImage = getOffsetFromImage(false);
-        imageLeft = 18;
+        if (drawable != null && !(drawable instanceof RLottieDrawable) && !inDialogs && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()) {
+            configurePixelIcon(text != null ? text.toString().hashCode() : 1, 0);
+        } else {
+            clearPixelIcon();
+            offsetFromImage = getOffsetFromImage(false);
+            imageLeft = 18;
+            imageView.setColorFilter(null);
+            imageView.setPadding(0, dp(6), 0, 0);
+        }
         textView.setText(text);
         textView.setRightDrawable(null);
         valueTextView.setText(valueText = value, false);
-        imageView.setColorFilter(null);
         if (drawable instanceof RLottieDrawable) {
             imageView.setAnimation((RLottieDrawable) drawable);
         } else {
@@ -540,7 +550,6 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         imageView.setVisibility(VISIBLE);
         valueTextView.setVisibility(VISIBLE);
         valueImageView.setVisibility(GONE);
-        imageView.setPadding(0, dp(6), 0, 0);
         needDivider = divider;
         setWillNotDraw(!needDivider);
         if (emojiDrawable != null) {
@@ -970,7 +979,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
                 && !inDialogs
                 && getParent() instanceof org.telegram.ui.Components.RecyclerListView
                 && ((org.telegram.ui.Components.RecyclerListView) getParent()).hasSections();
-        if (needDivider && !hideInPixelSections) {
+        if (needDivider && !hideInPixelSections && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideDividers()) {
             Paint paint = resourcesProvider != null ? resourcesProvider.getPaint(Theme.key_paint_divider) : null;
             if (paint == null) {
                 paint = Theme.dividerPaint;

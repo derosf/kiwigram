@@ -127,6 +127,10 @@ public class KiwigramThemeConfig {
     private static boolean localPremium = false;
     private static int profileBannerMode = PROFILE_BANNER_AUTO;
     private static int profileBannerPreset = 0;
+    private static boolean profileBannerBlendWithBg = true;
+    private static boolean profileBannerShowOnOthers = true;
+    private static final String KEY_PROFILE_BANNER_BLEND = "profile_banner_blend_bg";
+    private static final String KEY_PROFILE_BANNER_OTHERS = "profile_banner_show_others";
     private static android.graphics.Typeface cachedNothingTypeface = null;
     private static android.graphics.Bitmap cachedProfileBannerBitmap = null;
     private static boolean profileBannerBitmapLoaded = false;
@@ -182,7 +186,7 @@ public class KiwigramThemeConfig {
         inTextColor = prefs.getInt(KEY_IN_TEXT, 0xFF1A1D21);
 
         hideMessageTail = prefs.getBoolean(KEY_HIDE_TAIL, false);
-        autoThemeAccent = prefs.getBoolean(KEY_AUTO_ACCENT, true);
+        autoThemeAccent = true;
         useWallpaperColors = prefs.getBoolean(KEY_WALLPAPER_COLORS, false);
         amoledDark = prefs.getBoolean(KEY_AMOLED_DARK, true);
         classicSettingsLayout = prefs.getBoolean(KEY_CLASSIC_SETTINGS, false);
@@ -220,10 +224,12 @@ public class KiwigramThemeConfig {
         messageShadowEnabled = prefs.getBoolean(KEY_MESSAGE_SHADOW_ENABLED, false);
         messageShadowStrength = Math.max(10, Math.min(100, prefs.getInt(KEY_MESSAGE_SHADOW_STRENGTH, 45)));
         snowfallEnabled = prefs.getBoolean(KEY_SNOWFALL_ENABLED, false);
-        nothingDesign = prefs.getBoolean(KEY_NOTHING_DESIGN, false);
+        nothingDesign = false;
         localPremium = prefs.getBoolean(KEY_LOCAL_PREMIUM, false);
         profileBannerMode = prefs.getInt(KEY_PROFILE_BANNER_MODE, PROFILE_BANNER_AUTO);
         profileBannerPreset = Math.max(0, Math.min(5, prefs.getInt(KEY_PROFILE_BANNER_PRESET, 0)));
+        profileBannerBlendWithBg = prefs.getBoolean(KEY_PROFILE_BANNER_BLEND, true);
+        profileBannerShowOnOthers = prefs.getBoolean(KEY_PROFILE_BANNER_OTHERS, true);
 
         updateHasAny();
     }
@@ -469,8 +475,7 @@ public class KiwigramThemeConfig {
     }
 
     public static boolean isAutoThemeAccent() {
-        ensureLoaded();
-        return autoThemeAccent;
+        return true;
     }
 
     public static void setAutoThemeAccent(boolean auto) {
@@ -1712,19 +1717,11 @@ public class KiwigramThemeConfig {
     }
 
     public static boolean isNothingDesign() {
-        ensureLoaded();
-        return nothingDesign;
+        return false;
     }
 
     public static void setNothingDesign(boolean enabled) {
-        ensureLoaded();
-        nothingDesign = enabled;
-        SharedPreferences prefs = getPrefs();
-        if (prefs != null) {
-            prefs.edit().putBoolean(KEY_NOTHING_DESIGN, enabled).apply();
-        }
-        updateHasAny();
-        notifyThemeChanged();
+        nothingDesign = false;
     }
 
     public static android.graphics.Typeface getNothingTypeface() {
@@ -1803,6 +1800,36 @@ public class KiwigramThemeConfig {
     public static boolean hasCustomProfileBanner() {
         ensureLoaded();
         return profileBannerMode != PROFILE_BANNER_AUTO;
+    }
+
+    public static boolean isProfileBannerBlendWithBg() {
+        ensureLoaded();
+        return profileBannerBlendWithBg;
+    }
+
+    public static void setProfileBannerBlendWithBg(boolean blend) {
+        ensureLoaded();
+        profileBannerBlendWithBg = blend;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putBoolean(KEY_PROFILE_BANNER_BLEND, blend).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static boolean isProfileBannerShowOnOthers() {
+        ensureLoaded();
+        return profileBannerShowOnOthers;
+    }
+
+    public static void setProfileBannerShowOnOthers(boolean show) {
+        ensureLoaded();
+        profileBannerShowOnOthers = show;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putBoolean(KEY_PROFILE_BANNER_OTHERS, show).apply();
+        }
+        notifyThemeChanged();
     }
 
     public static String getProfileBannerSummary() {

@@ -3005,7 +3005,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             return;
         }
 
-        boolean last = traversePlaylist(currentPlayList, isPlaylistOrderReversed() ? +1 : -1);
+        boolean kiwiBlockAutoplay = byStop && playingMessageObject != null && (playingMessageObject.isVoice() || playingMessageObject.isRoundVideo()) && KiwigramFeaturesConfig.isDisableNextVoiceAutoplay();
+        boolean last = kiwiBlockAutoplay || traversePlaylist(currentPlayList, isPlaylistOrderReversed() ? +1 : -1);
         if (last && byStop && SharedConfig.repeatMode == 0 && !forceLoopCurrentPlaylist) {
             if (audioPlayer != null || videoPlayer != null) {
                 if (audioPlayer != null) {
@@ -3429,6 +3430,12 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
     }
 
     public float getPlaybackSpeed(boolean music) {
+        if (!music) {
+            float kiwiSpeed = KiwigramFeaturesConfig.getVoiceSpeed();
+            if (Math.abs(kiwiSpeed - 1.0f) > 0.01f) {
+                return kiwiSpeed;
+            }
+        }
         return music ? currentMusicPlaybackSpeed : currentPlaybackSpeed;
     }
 

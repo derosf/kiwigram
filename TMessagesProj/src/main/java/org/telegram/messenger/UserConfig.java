@@ -26,7 +26,7 @@ public class UserConfig extends BaseController {
 
     public static int selectedAccount;
     public final static int MAX_ACCOUNT_DEFAULT_COUNT = 3;
-    public final static int MAX_ACCOUNT_COUNT = 4;
+    public final static int MAX_ACCOUNT_COUNT = 25;
 
     private final Object sync = new Object();
     private volatile boolean configLoaded;
@@ -576,6 +576,9 @@ public class UserConfig extends BaseController {
         TLRPC.User user = currentUser;
         if (user == null) {
             return false;
+        }
+        if (org.telegram.ui.ActionBar.KiwigramThemeConfig.isLocalPremium()) {
+            return true;
         }
         return user.premium;
     }

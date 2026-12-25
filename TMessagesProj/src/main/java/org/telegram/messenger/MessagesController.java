@@ -17659,6 +17659,9 @@ public class MessagesController extends BaseController implements NotificationCe
                         message.out = true;
                     }
                 }
+                if (message != null && !TextUtils.isEmpty(message.message)) {
+                    KiwigramEditHistory.observeMessageText(MessageObject.getDialogId(message), message.id, message.message);
+                }
                 if (!message.out) {
                     long from_id = DialogObject.getPeerDialogId(message.from_id);
                     if (from_id == clientUserId) {

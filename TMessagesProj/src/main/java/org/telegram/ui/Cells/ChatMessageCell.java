@@ -11950,6 +11950,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                                  boolean topNear,
                                  boolean firstInChat,
                                  boolean lastInChatList) {
+        if (messageObject != null && messageObject.messageOwner != null && !TextUtils.isEmpty(messageObject.messageText)) {
+            org.telegram.messenger.KiwigramEditHistory.observeMessageText(messageObject.getDialogId(), messageObject.getId(), messageObject.messageText);
+        }
         if (attachedToWindow && !frozen) {
             setMessageContent(messageObject, groupedMessages, bottomNear, topNear, firstInChat, lastInChatList);
         } else {

@@ -1483,7 +1483,9 @@ public class LocaleController {
         }
         if (key != null && (key.contains("Premium") || key.contains("Terms") || key.contains("Tos")
                 || key.contains("Agreement") || key.contains("PrivacyPolicy") || key.endsWith("Url")
-                || key.endsWith("Link") || key.endsWith("Email"))) {
+                || key.endsWith("Link") || key.endsWith("Email")
+                || key.equals("TelegramStars") || key.equals("TelegramBusiness")
+                || key.equals("TelegramFeatures") || key.equals("TelegramFAQ") || key.equals("TelegramFaq"))) {
             return value;
         }
         if (value.contains("http://") || value.contains("https://") || value.contains("t.me/")

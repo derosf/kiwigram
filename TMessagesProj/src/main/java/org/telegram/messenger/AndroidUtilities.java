@@ -2519,6 +2519,16 @@ public class AndroidUtilities {
     }
 
     public static Typeface getTypeface(String assetPath) {
+        if (assetPath != null
+                && !assetPath.contains("mono")
+                && !assetPath.contains("nothing")
+                && !assetPath.contains("emoji")
+                && KiwigramFeaturesConfig.getGlobalUiFont() != KiwigramFeaturesConfig.UI_FONT_SYSTEM) {
+            Typeface override = KiwigramFeaturesConfig.getGlobalUiTypefaceOverride();
+            if (override != null) {
+                return override;
+            }
+        }
         synchronized (typefaceCache) {
             if (!typefaceCache.containsKey(assetPath)) {
                 try {

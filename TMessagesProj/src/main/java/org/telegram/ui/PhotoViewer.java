@@ -21108,17 +21108,18 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             boolean forward = x >= width / 3 * 2;
             if (canDoubleTapSeekVideo(e)) {
                 long old = current;
+                final long seekStepMs = org.telegram.messenger.KiwigramFeaturesConfig.getVideoSeekSeconds() * 1000L;
                 if (x >= width / 3 * 2) {
-                    current += 10000;
+                    current += seekStepMs;
                 } else if (x < width / 3) {
-                    current -= 10000;
+                    current -= seekStepMs;
                 }
                 if (old != current) {
                     boolean apply = true;
                     if (current > total) {
                         current = total;
                     } else if (current < 0) {
-                        if (current < -9000) {
+                        if (current < -(seekStepMs - 1000L)) {
                             apply = false;
                         }
                         current = 0;
@@ -21126,7 +21127,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     if (apply) {
                         videoForwardDrawable.setOneShootAnimation(true);
                         videoForwardDrawable.setLeftSide(x < width / 3);
-                        videoForwardDrawable.addTime(10000);
+                        videoForwardDrawable.addTime(seekStepMs);
                         seekVideoOrWebTo(current);
                         containerView.invalidate();
                         videoPlayerSeekbar.setProgress(current / (float) total, true);

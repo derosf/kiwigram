@@ -1745,6 +1745,42 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             return false;
         }
 
+        private final Paint kiwigramBannerPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Paint kiwigramScrimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Matrix kiwigramBannerMatrix = new Matrix();
+        private int lastBannerScrimH = -1;
+
+        private void drawKiwigramProfileBanner(Canvas canvas, int width, int height) {
+            if (width <= 0 || height <= 0) return;
+            canvas.save();
+            canvas.clipRect(0, 0, width, height);
+            int mode = org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerMode();
+            if (mode == org.telegram.ui.ActionBar.KiwigramThemeConfig.PROFILE_BANNER_CUSTOM) {
+                android.graphics.Bitmap bmp = org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerBitmap();
+                if (bmp != null && !bmp.isRecycled()) {
+                    float scale = Math.max(width / (float) bmp.getWidth(), height / (float) bmp.getHeight());
+                    float dx = (width - bmp.getWidth() * scale) * 0.5f;
+                    float dy = (height - bmp.getHeight() * scale) * 0.5f;
+                    kiwigramBannerMatrix.reset();
+                    kiwigramBannerMatrix.postScale(scale, scale);
+                    kiwigramBannerMatrix.postTranslate(dx, dy);
+                    canvas.drawBitmap(bmp, kiwigramBannerMatrix, kiwigramBannerPaint);
+                }
+            } else if (mode == org.telegram.ui.ActionBar.KiwigramThemeConfig.PROFILE_BANNER_PRESET) {
+                int[] cols = org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerPresetColors(
+                        org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerPreset());
+                kiwigramBannerPaint.setShader(new android.graphics.LinearGradient(0, 0, width, height, cols[0], cols[1], Shader.TileMode.CLAMP));
+                canvas.drawRect(0, 0, width, height, kiwigramBannerPaint);
+                kiwigramBannerPaint.setShader(null);
+            }
+            if (lastBannerScrimH != height) {
+                lastBannerScrimH = height;
+                kiwigramScrimPaint.setShader(new android.graphics.LinearGradient(0, 0, 0, height, 0x33000000, 0x66000000, Shader.TileMode.CLAMP));
+            }
+            canvas.drawRect(0, 0, width, height, kiwigramScrimPaint);
+            canvas.restore();
+        }
+
         private void updateBackgroundPaint() {
             final int color1 = color1Animated.set(this.color1);
             final int color2 = color2Animated.set(this.color2);
@@ -1830,6 +1866,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         backgroundPaint.setAlpha((int) (0xFF * progressToGradient));
                         canvas.drawRect(0, 0, getMeasuredWidth(), y1, backgroundPaint);
                     }
+                }
+                // Kiwigram custom profile banner for own profile
+                if (userId != 0 && userId == getUserConfig().getClientUserId()
+                        && org.telegram.ui.ActionBar.KiwigramThemeConfig.hasCustomProfileBanner()) {
+                    drawKiwigramProfileBanner(canvas, getMeasuredWidth(), y1);
                 }
                 if (hasEmoji && !capturing) {
                     final float loadedScale = emojiLoadedT.set(isEmojiLoaded());
@@ -14385,7 +14426,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         String text;
                         TLRPC.User user = getMessagesController().getUser(userId);
                         String phoneNumber;
-                        if (user != null && !TextUtils.isEmpty(vcardPhone)) {
+                        if (org.telegram.messenger.KiwigramFeaturesConfig.isHidePhoneNumber()
+                                && user != null && user.id == UserConfig.getInstance(currentAccount).getClientUserId()) {
+                            text = "Скрыто";
+                            phoneNumber = null;
+                        } else if (user != null && !TextUtils.isEmpty(vcardPhone)) {
                             text = PhoneFormat.getInstance().format("+" + vcardPhone);
                             phoneNumber = vcardPhone;
                         } else if (user != null && !TextUtils.isEmpty(user.phone)) {
@@ -14482,7 +14527,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     } else if (position == numberRow) {
                         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
                         String value;
-                        if (user != null && user.phone != null && user.phone.length() != 0) {
+                        if (org.telegram.messenger.KiwigramFeaturesConfig.isHidePhoneNumber()) {
+                            value = "Скрыто";
+                        } else if (user != null && user.phone != null && user.phone.length() != 0) {
                             value = PhoneFormat.getInstance().format("+" + user.phone);
                         } else {
                             value = LocaleController.getString(R.string.NumberUnknown);

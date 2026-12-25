@@ -57,8 +57,14 @@ public class KiwigramThemeConfig {
     private static final String KEY_MESSAGE_SHADOW_STRENGTH = "message_shadow_strength";
     private static final String KEY_SNOWFALL_ENABLED = "snowfall_enabled";
     private static final String KEY_NOTHING_DESIGN = "nothing_design_beta";
+    private static final String KEY_LOCAL_PREMIUM = "local_premium_enabled";
+    private static final String KEY_PROFILE_BANNER_MODE = "profile_banner_mode";
+    private static final String KEY_PROFILE_BANNER_PRESET = "profile_banner_preset";
 
     public static final int NOTHING_RED = 0xFFD71921;
+    public static final int PROFILE_BANNER_AUTO = 0;
+    public static final int PROFILE_BANNER_PRESET = 1;
+    public static final int PROFILE_BANNER_CUSTOM = 2;
 
     public static final int MSG_FONT_DEFAULT = 0;
     public static final int MSG_FONT_BOLD = 1;
@@ -118,6 +124,12 @@ public class KiwigramThemeConfig {
     private static int messageShadowStrength = 45; // 10..100 percent
     private static boolean snowfallEnabled = false;
     private static boolean nothingDesign = false;
+    private static boolean localPremium = false;
+    private static int profileBannerMode = PROFILE_BANNER_AUTO;
+    private static int profileBannerPreset = 0;
+    private static android.graphics.Typeface cachedNothingTypeface = null;
+    private static android.graphics.Bitmap cachedProfileBannerBitmap = null;
+    private static boolean profileBannerBitmapLoaded = false;
 
     private static boolean hasAccent;
     private static int accentColor = DEFAULT_ACCENT;
@@ -209,6 +221,9 @@ public class KiwigramThemeConfig {
         messageShadowStrength = Math.max(10, Math.min(100, prefs.getInt(KEY_MESSAGE_SHADOW_STRENGTH, 45)));
         snowfallEnabled = prefs.getBoolean(KEY_SNOWFALL_ENABLED, false);
         nothingDesign = prefs.getBoolean(KEY_NOTHING_DESIGN, false);
+        localPremium = prefs.getBoolean(KEY_LOCAL_PREMIUM, false);
+        profileBannerMode = prefs.getInt(KEY_PROFILE_BANNER_MODE, PROFILE_BANNER_AUTO);
+        profileBannerPreset = Math.max(0, Math.min(5, prefs.getInt(KEY_PROFILE_BANNER_PRESET, 0)));
 
         updateHasAny();
     }
@@ -1238,6 +1253,9 @@ public class KiwigramThemeConfig {
         messageShadowStrength = 45;
         snowfallEnabled = false;
         nothingDesign = false;
+        profileBannerMode = PROFILE_BANNER_AUTO;
+        profileBannerPreset = 0;
+        clearProfileBannerFile();
         hasAnyOverride = true;
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {
@@ -1707,6 +1725,186 @@ public class KiwigramThemeConfig {
         }
         updateHasAny();
         notifyThemeChanged();
+    }
+
+    public static android.graphics.Typeface getNothingTypeface() {
+        if (cachedNothingTypeface != null) {
+            return cachedNothingTypeface;
+        }
+        Context ctx = ApplicationLoader.applicationContext;
+        if (ctx != null) {
+            try {
+                cachedNothingTypeface = android.graphics.Typeface.createFromAsset(ctx.getAssets(), "fonts/nothing_dot.ttf");
+                return cachedNothingTypeface;
+            } catch (Throwable ignored) {}
+        }
+        return android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+    }
+
+    public static boolean isLocalPremium() {
+        ensureLoaded();
+        return localPremium;
+    }
+
+    public static void setLocalPremium(boolean enabled) {
+        ensureLoaded();
+        localPremium = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putBoolean(KEY_LOCAL_PREMIUM, enabled).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    // ==================== PROFILE BANNER ====================
+
+    private static final String[] BANNER_PRESET_NAMES = new String[]{
+            "Киви лес",
+            "Ночной океан",
+            "Закат",
+            "Неон фиолет",
+            "Графит Nothing",
+            "Изумруд"
+    };
+
+    private static final int[][] BANNER_PRESET_COLORS = new int[][]{
+            { 0xFF2E5E14, 0xFF6DA62C }, // Киви лес
+            { 0xFF0D2847, 0xFF1E6BB8 }, // Ночной океан
+            { 0xFF7A1C3C, 0xFFE66B2C }, // Закат
+            { 0xFF2E1259, 0xFF8C3BF2 }, // Неон фиолет
+            { 0xFF0A0A0A, 0xFF331416 }, // Графит Nothing
+            { 0xFF083B33, 0xFF149E84 }  // Изумруд
+    };
+
+    public static int getProfileBannerPresetCount() {
+        return BANNER_PRESET_NAMES.length;
+    }
+
+    public static String getProfileBannerPresetName(int idx) {
+        if (idx < 0 || idx >= BANNER_PRESET_NAMES.length) return BANNER_PRESET_NAMES[0];
+        return BANNER_PRESET_NAMES[idx];
+    }
+
+    public static int[] getProfileBannerPresetColors(int idx) {
+        if (idx < 0 || idx >= BANNER_PRESET_COLORS.length) return BANNER_PRESET_COLORS[0];
+        return BANNER_PRESET_COLORS[idx];
+    }
+
+    public static int getProfileBannerMode() {
+        ensureLoaded();
+        return profileBannerMode;
+    }
+
+    public static int getProfileBannerPreset() {
+        ensureLoaded();
+        return profileBannerPreset;
+    }
+
+    public static boolean hasCustomProfileBanner() {
+        ensureLoaded();
+        return profileBannerMode != PROFILE_BANNER_AUTO;
+    }
+
+    public static String getProfileBannerSummary() {
+        ensureLoaded();
+        if (profileBannerMode == PROFILE_BANNER_CUSTOM) return "Своё фото";
+        if (profileBannerMode == PROFILE_BANNER_PRESET) return getProfileBannerPresetName(profileBannerPreset);
+        return "По умолчанию";
+    }
+
+    public static void setProfileBannerPreset(int preset) {
+        ensureLoaded();
+        profileBannerPreset = Math.max(0, Math.min(BANNER_PRESET_NAMES.length - 1, preset));
+        profileBannerMode = PROFILE_BANNER_PRESET;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit()
+                    .putInt(KEY_PROFILE_BANNER_MODE, profileBannerMode)
+                    .putInt(KEY_PROFILE_BANNER_PRESET, profileBannerPreset)
+                    .apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static void clearProfileBanner() {
+        ensureLoaded();
+        profileBannerMode = PROFILE_BANNER_AUTO;
+        clearProfileBannerFile();
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putInt(KEY_PROFILE_BANNER_MODE, PROFILE_BANNER_AUTO).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    private static java.io.File getProfileBannerFile() {
+        Context ctx = ApplicationLoader.applicationContext;
+        return ctx != null ? new java.io.File(ctx.getFilesDir(), "kiwigram_profile_banner.jpg") : null;
+    }
+
+    private static void clearProfileBannerFile() {
+        cachedProfileBannerBitmap = null;
+        profileBannerBitmapLoaded = false;
+        try {
+            java.io.File f = getProfileBannerFile();
+            if (f != null && f.exists()) {
+                f.delete();
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    public static boolean importProfileBanner(Context ctx, android.net.Uri uri) {
+        if (ctx == null || uri == null) return false;
+        try (java.io.InputStream in = ctx.getContentResolver().openInputStream(uri)) {
+            if (in == null) return false;
+            android.graphics.Bitmap decoded = android.graphics.BitmapFactory.decodeStream(in);
+            if (decoded == null) return false;
+            int maxDim = 1440;
+            int w = decoded.getWidth();
+            int h = decoded.getHeight();
+            if (w > maxDim || h > maxDim) {
+                float scale = maxDim / (float) Math.max(w, h);
+                android.graphics.Bitmap scaled = android.graphics.Bitmap.createScaledBitmap(
+                        decoded, Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)), true);
+                if (scaled != decoded) {
+                    decoded.recycle();
+                }
+                decoded = scaled;
+            }
+            java.io.File outFile = getProfileBannerFile();
+            if (outFile == null) return false;
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile)) {
+                decoded.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, fos);
+            }
+            cachedProfileBannerBitmap = decoded;
+            profileBannerBitmapLoaded = true;
+            profileBannerMode = PROFILE_BANNER_CUSTOM;
+            SharedPreferences prefs = getPrefs();
+            if (prefs != null) {
+                prefs.edit().putInt(KEY_PROFILE_BANNER_MODE, PROFILE_BANNER_CUSTOM).apply();
+            }
+            notifyThemeChanged();
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static android.graphics.Bitmap getProfileBannerBitmap() {
+        ensureLoaded();
+        if (profileBannerMode != PROFILE_BANNER_CUSTOM) return null;
+        if (!profileBannerBitmapLoaded) {
+            profileBannerBitmapLoaded = true;
+            try {
+                java.io.File f = getProfileBannerFile();
+                if (f != null && f.exists()) {
+                    cachedProfileBannerBitmap = android.graphics.BitmapFactory.decodeFile(f.getAbsolutePath());
+                }
+            } catch (Throwable ignored) {
+                cachedProfileBannerBitmap = null;
+            }
+        }
+        return cachedProfileBannerBitmap;
     }
 
     public static String toHex(int color) {

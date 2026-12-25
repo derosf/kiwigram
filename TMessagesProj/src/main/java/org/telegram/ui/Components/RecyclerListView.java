@@ -2746,7 +2746,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                 if (selectorView.getScaleX() != 1f || selectorView.getScaleY() != 1f) {
                     canvas.scale(selectorView.getScaleX(), selectorView.getScaleY(), kiwigramDialogSelectorRect.centerX(), kiwigramDialogSelectorRect.centerY());
                 }
-                kiwigramDialogSelectorPath.addRoundRect(kiwigramDialogSelectorRect, dp(24), dp(24), android.graphics.Path.Direction.CW);
+                float tileR = dp(org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp());
+                kiwigramDialogSelectorPath.addRoundRect(kiwigramDialogSelectorRect, tileR, tileR, android.graphics.Path.Direction.CW);
                 canvas.clipPath(kiwigramDialogSelectorPath);
             }
             selectorDrawable.draw(canvas);
@@ -3826,8 +3827,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     private void drawSectionsBackgroundsInternal(Canvas canvas) {
         if (sectionRadius > 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()
                 && !isAnimating()) {
-            final float outerR = Math.min(sectionRadius, dp(24));
-            final float innerR = dp(6);
+            final float outerR = dp(org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp());
+            final float innerR = dp(Math.min(6, org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp() / 3));
             final float halfGap = dp(1.4f);
             final float left = getPaddingLeft() + sectionsItemDecoration.padding;
             final float right = getWidth() - sectionsItemDecoration.padding - getPaddingRight();

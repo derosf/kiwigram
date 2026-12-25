@@ -595,6 +595,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private ActionBarMenuSubItem readItem;
     @Nullable
     private ActionBarMenuSubItem blockItem;
+    @Nullable
+    private ActionBarMenuSubItem kiwigramLockItem;
+    private long kiwigramUnlockedOnceDialogId;
 
     private float additionalFloatingTranslation;
     private float floatingButtonPanOffset;
@@ -716,6 +719,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private final static int add_to_folder = 109;
     private final static int remove_from_folder = 110;
     private final static int community_ungroup = 111;
+    private final static int kiwigram_lock_chat = 112;
 
     private final static int ARCHIVE_ITEM_STATE_PINNED = 0;
     private final static int ARCHIVE_ITEM_STATE_SHOWED = 1;
@@ -3942,6 +3946,32 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         undoView.showWithAction(did, UndoView.ACTION_REMOVED_FROM_FOLDER, neverShow.size(), filter, null, null);
                     }
                     hideActionMode(false);
+                } else if (id == kiwigram_lock_chat) {
+                    final ArrayList<Long> targets = new ArrayList<>(selectedDialogs);
+                    if (!targets.isEmpty()) {
+                        Runnable applyToggle = () -> {
+                            boolean allLocked = true;
+                            for (long did : targets) {
+                                if (!org.telegram.messenger.KiwigramChatLock.isChatLocked(did)) {
+                                    allLocked = false;
+                                    break;
+                                }
+                            }
+                            for (long did : targets) {
+                                org.telegram.messenger.KiwigramChatLock.setChatLocked(did, !allLocked);
+                            }
+                            hideActionMode(false);
+                            updateVisibleRows(MessagesController.UPDATE_MASK_ALL);
+                            if (getParentActivity() != null) {
+                                android.widget.Toast.makeText(getParentActivity(), allLocked ? "Чат разблокирован" : "🔒 Чат защищён PIN-кодом", android.widget.Toast.LENGTH_SHORT).show();
+                            }
+                        };
+                        if (!org.telegram.messenger.KiwigramChatLock.hasPin()) {
+                            org.telegram.messenger.KiwigramChatLock.promptSetPin(DialogsActivity.this, applyToggle);
+                        } else {
+                            applyToggle.run();
+                        }
+                    }
                 } else if (id == pin || id == read || id == delete || id == clear || id == mute || id == archive || id == block || id == archive2 || id == pin2) {
                     performSelectedDialogsAction(selectedDialogs, id, true, false);
                 }
@@ -6732,6 +6762,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         readItem = otherItem.addSubItem(read, R.drawable.msg_markread, LocaleController.getString(R.string.MarkAsRead));
         clearItem = otherItem.addSubItem(clear, R.drawable.msg_clear, LocaleController.getString(R.string.ClearHistory));
         blockItem = otherItem.addSubItem(block, R.drawable.msg_block, LocaleController.getString(R.string.BlockUser));
+        kiwigramLockItem = otherItem.addSubItem(kiwigram_lock_chat, R.drawable.msg_secret, "Заблокировать чат");
 
         muteItem.setOnLongClickListener(e -> {
             performSelectedDialogsAction(selectedDialogs, mute, true, true);
@@ -8084,6 +8115,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
             }
         } else {
+            if (org.telegram.messenger.KiwigramChatLock.isChatLocked(dialogId)) {
+                if (kiwigramUnlockedOnceDialogId == dialogId) {
+                    kiwigramUnlockedOnceDialogId = 0;
+                } else {
+                    final long lockedDid = dialogId;
+                    org.telegram.messenger.KiwigramChatLock.promptUnlock(DialogsActivity.this, () -> {
+                        kiwigramUnlockedOnceDialogId = lockedDid;
+                        onItemClick(view, position, adapter, x, y);
+                    });
+                    return;
+                }
+            }
             Bundle args = new Bundle();
             if (DialogObject.isEncryptedDialog(dialogId)) {
                 args.putInt("enc_id", DialogObject.getEncryptedChatId(dialogId));
@@ -10127,6 +10170,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             } else {
                 blockItem.setVisibility(View.VISIBLE);
             }
+        }
+        if (kiwigramLockItem != null) {
+            boolean allLocked = !selectedDialogs.isEmpty();
+            for (long did : selectedDialogs) {
+                if (!org.telegram.messenger.KiwigramChatLock.isChatLocked(did)) {
+                    allLocked = false;
+                    break;
+                }
+            }
+            kiwigramLockItem.setText(allLocked ? "Разблокировать чат" : "Заблокировать чат");
+            kiwigramLockItem.setVisibility(selectedDialogs.isEmpty() ? View.GONE : View.VISIBLE);
         }
         if (removeFromFolderItem != null) {
             boolean cantRemoveFromFolder = filterTabsView == null || filterTabsView.getVisibility() != View.VISIBLE || filterTabsView.currentTabIsDefault();

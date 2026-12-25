@@ -1140,6 +1140,9 @@ public class NotificationsController extends BaseController implements Notificat
 
             for (int a = 0; a < messageObjects.size(); a++) {
                 MessageObject messageObject = messageObjects.get(a);
+                if (messageObject != null && KiwigramFeaturesConfig.isNotificationMutedByWords(messageObject.messageText)) {
+                    continue;
+                }
                 if (messageObject.messageOwner != null && (messageObject.isImportedForward() ||
                         messageObject.messageOwner.action instanceof TLRPC.TL_messageActionSetMessagesTTL ||
                         messageObject.messageOwner.silent && (messageObject.messageOwner.action instanceof TLRPC.TL_messageActionContactSignUp || messageObject.messageOwner.action instanceof TLRPC.TL_messageActionUserJoined)) ||
@@ -3420,6 +3423,10 @@ public class NotificationsController extends BaseController implements Notificat
             }
             notificationsQueue.postRunnable(() -> {
                 if (Math.abs(SystemClock.elapsedRealtime() - lastSoundPlay) <= 500) {
+                    return;
+                }
+                if (KiwigramSoundEffects.playIfCustom(false)) {
+                    lastSoundPlay = SystemClock.elapsedRealtime();
                     return;
                 }
                 try {
@@ -6017,6 +6024,9 @@ public class NotificationsController extends BaseController implements Notificat
                     return;
                 }
                 lastSoundOutPlay = SystemClock.elapsedRealtime();
+                if (KiwigramSoundEffects.playIfCustom(true)) {
+                    return;
+                }
                 if (soundPool == null) {
                     soundPool = new SoundPool(3, AudioManager.STREAM_SYSTEM, 0);
                     soundPool.setOnLoadCompleteListener((soundPool, sampleId, status) -> {

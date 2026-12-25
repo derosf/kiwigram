@@ -17008,7 +17008,22 @@ public class ChatActivityEnterView extends FrameLayout implements
                 onGifSelected(view, gif, query, parent, notify, scheduleDate, scheduleRepeatPeriod, null, false);
             }
 
+            private boolean kiwiConfirmedGif;
+
             public void onGifSelected(View view, Object gif, String query, Object parent, boolean notify, int scheduleDate, int scheduleRepeatPeriod, MediaController.PhotoEntry entry, boolean invertMedia) {
+                if (org.telegram.messenger.KiwigramFeaturesConfig.isConfirmSendSticker() && parentActivity != null && !kiwiConfirmedGif) {
+                    new org.telegram.ui.ActionBar.AlertDialog.Builder(parentActivity, resourcesProvider)
+                            .setTitle("Отправить GIF?")
+                            .setMessage("Подтвердите отправку GIF в чат.")
+                            .setPositiveButton("Отправить", (d, w) -> {
+                                kiwiConfirmedGif = true;
+                                onGifSelected(view, gif, query, parent, notify, scheduleDate, scheduleRepeatPeriod, entry, invertMedia);
+                            })
+                            .setNegativeButton("Отмена", null)
+                            .show();
+                    return;
+                }
+                kiwiConfirmedGif = false;
                 if (replyingQuote != null && parentFragment != null && replyingQuote.outdated) {
                     parentFragment.showQuoteMessageUpdate();
                     return;
@@ -17354,9 +17369,24 @@ public class ChatActivityEnterView extends FrameLayout implements
         checkChannelRights();
     }
 
+    private boolean kiwiConfirmedSticker;
+
     @Override
     public void onStickerSelected(TLRPC.Document sticker, String query, Object parent, MessageObject.SendAnimationData sendAnimationData, boolean clearsInputField, boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
         if (isLiveComment) return;
+        if (org.telegram.messenger.KiwigramFeaturesConfig.isConfirmSendSticker() && parentActivity != null && !kiwiConfirmedSticker) {
+            new org.telegram.ui.ActionBar.AlertDialog.Builder(parentActivity, resourcesProvider)
+                    .setTitle("Отправить стикер?")
+                    .setMessage("Подтвердите отправку стикера в чат.")
+                    .setPositiveButton("Отправить", (d, w) -> {
+                        kiwiConfirmedSticker = true;
+                        onStickerSelected(sticker, query, parent, sendAnimationData, clearsInputField, notify, scheduleDate, scheduleRepeatPeriod);
+                    })
+                    .setNegativeButton("Отмена", null)
+                    .show();
+            return;
+        }
+        kiwiConfirmedSticker = false;
         if (replyingQuote != null && parentFragment != null && replyingQuote.outdated) {
             parentFragment.showQuoteMessageUpdate();
             return;

@@ -75,6 +75,23 @@ public class VoIPHelper {
 	private static final int VOIP_SUPPORT_ID = 4244000;
 
 	public static void startCall(TLRPC.User user, boolean videoCall, boolean canVideoCall, final Activity activity, TLRPC.UserFull userFull, AccountInstance accountInstance) {
+		if (org.telegram.messenger.KiwigramFeaturesConfig.isConfirmVoiceCall() && activity != null) {
+			String name = user != null ? org.telegram.messenger.UserObject.getUserName(user) : "";
+			String msg = (videoCall ? "Начать видеозвонок" : "Позвонить") + (android.text.TextUtils.isEmpty(name) ? "?" : (" " + name + "?"));
+			try {
+				new AlertDialog.Builder(activity)
+						.setTitle(videoCall ? "Видеозвонок" : "Звонок")
+						.setMessage(msg)
+						.setPositiveButton("Позвонить", (d, w) -> startCallInternal(user, videoCall, canVideoCall, activity, userFull, accountInstance))
+						.setNegativeButton("Отмена", null)
+						.show();
+				return;
+			} catch (Throwable ignored) {}
+		}
+		startCallInternal(user, videoCall, canVideoCall, activity, userFull, accountInstance);
+	}
+
+	private static void startCallInternal(TLRPC.User user, boolean videoCall, boolean canVideoCall, final Activity activity, TLRPC.UserFull userFull, AccountInstance accountInstance) {
 		if (accountInstance == null ? MessagesController.getInstance(UserConfig.selectedAccount).isFrozen() : accountInstance.getMessagesController().isFrozen()) {
 			AccountFrozenAlert.show(accountInstance == null ? UserConfig.selectedAccount : accountInstance.getCurrentAccount());
 			return;

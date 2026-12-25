@@ -201,7 +201,11 @@ public class KiwigramAboutActivity extends BaseFragment {
 
         View nameTv = wrapper.findViewWithTag("nameTv");
         if (nameTv instanceof TextView) {
-            ((TextView) nameTv).setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+            TextView ntv = (TextView) nameTv;
+            ntv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+            boolean nothing = org.telegram.ui.ActionBar.KiwigramThemeConfig.isNothingDesign();
+            ntv.setTypeface(nothing ? org.telegram.ui.ActionBar.KiwigramThemeConfig.getNothingTypeface() : AndroidUtilities.bold());
+            ntv.setText(nothing ? "KIWIGRAM" : "Kiwigram");
         }
 
         View verTv = wrapper.findViewWithTag("verTv");

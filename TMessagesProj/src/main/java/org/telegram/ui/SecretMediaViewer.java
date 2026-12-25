@@ -1600,6 +1600,11 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
             if (openRunnable != null) {
                 openRunnable.run();
             }
+            if (org.telegram.messenger.KiwigramFeaturesConfig.isStealthSecretMedia() && parentActivity != null) {
+                try {
+                    parentActivity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                } catch (Throwable ignored) {}
+            }
             if (containerView == null) {
                 return;
             }
@@ -2347,7 +2352,8 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
                 }
                 zooming = false;
             } else if (draggingDown) {
-                if (Math.abs(dragY - ev.getY()) > getContainerViewHeight() / 6.0f) {
+                if (!org.telegram.messenger.KiwigramFeaturesConfig.isStealthSecretMedia()
+                        && Math.abs(dragY - ev.getY()) > getContainerViewHeight() / 6.0f) {
                     closePhoto(true, false);
                 } else {
                     animateTo(1, 0, 0, false);

@@ -421,6 +421,30 @@ public class ConnectionsManager extends BaseController {
     }
 
     private void sendRequestInternal(TLObject object, RequestDelegate onComplete, RequestDelegateTimestamp onCompleteTimestamp, QuickAckDelegate onQuickAck, WriteToSocketDelegate onWriteToSocket, int flags, int datacenterId, int connectionType, boolean immediate, int requestToken) {
+        if (object != null && org.telegram.messenger.KiwigramFeaturesConfig.isGhostMode()) {
+            if (org.telegram.messenger.KiwigramFeaturesConfig.isGhostDontReadMessages() && (
+                    object instanceof TLRPC.TL_messages_readHistory
+                    || object instanceof TLRPC.TL_channels_readHistory
+                    || object instanceof TLRPC.TL_messages_readEncryptedHistory
+                    || object instanceof TLRPC.TL_messages_readMessageContents
+                    || object instanceof TLRPC.TL_messages_readDiscussion)) {
+                return;
+            }
+            if (org.telegram.messenger.KiwigramFeaturesConfig.isGhostDontReadStories() && (
+                    object instanceof org.telegram.tgnet.tl.TL_stories.TL_stories_readStories
+                    || object instanceof org.telegram.tgnet.tl.TL_stories.TL_stories_incrementStoryViews)) {
+                return;
+            }
+            if (org.telegram.messenger.KiwigramFeaturesConfig.isGhostHideTyping() && (
+                    object instanceof TLRPC.TL_messages_setTyping
+                    || object instanceof TLRPC.TL_messages_setEncryptedTyping)) {
+                return;
+            }
+            if (org.telegram.messenger.KiwigramFeaturesConfig.isGhostOfflineStatus()
+                    && object instanceof org.telegram.tgnet.tl.TL_account.updateStatus) {
+                ((org.telegram.tgnet.tl.TL_account.updateStatus) object).offline = true;
+            }
+        }
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("send request " + object + " with token = " + requestToken);
         }
@@ -727,7 +751,9 @@ public class ConnectionsManager extends BaseController {
     public static void setLangCode(String langCode) {
         langCode = langCode.replace('_', '-').toLowerCase();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            native_setLangCode(a, langCode);
+            if (Instance[a] != null) {
+                native_setLangCode(a, langCode);
+            }
         }
     }
 
@@ -744,14 +770,18 @@ public class ConnectionsManager extends BaseController {
             pushString = SharedConfig.pushStringStatus = "__" + tag + "_GENERATING_SINCE_" + getInstance(0).getCurrentTime() + "__";
         }
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            native_setRegId(a, pushString);
+            if (Instance[a] != null) {
+                native_setRegId(a, pushString);
+            }
         }
     }
 
     public static void setSystemLangCode(String langCode) {
         langCode = langCode.replace('_', '-').toLowerCase();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            native_setSystemLangCode(a, langCode);
+            if (Instance[a] != null) {
+                native_setSystemLangCode(a, langCode);
+            }
         }
     }
 
@@ -1019,6 +1049,9 @@ public class ConnectionsManager extends BaseController {
         }
 
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (Instance[a] == null && !UserConfig.getInstance(a).isClientActivated()) {
+                continue;
+            }
             if (enabled && settings != null && settings.isValid()) {
                 native_setProxySettings(a, address, port, username, password, secret);
             } else {

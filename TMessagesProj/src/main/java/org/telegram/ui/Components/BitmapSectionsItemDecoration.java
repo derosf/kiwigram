@@ -346,8 +346,8 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
     }
 
     private void drawSegmentedExpressiveSections(Canvas canvas) {
-        final float outerR = Math.min(radius, AndroidUtilities.dp(24));
-        final float innerR = AndroidUtilities.dp(6);
+        final float outerR = AndroidUtilities.dp(org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp());
+        final float innerR = AndroidUtilities.dp(Math.min(6, org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp() / 3));
         final float halfGap = AndroidUtilities.dp(1.4f);
         final float left = parent.getPaddingLeft() + padding;
         final float right = parent.getWidth() - parent.getPaddingRight() - padding;

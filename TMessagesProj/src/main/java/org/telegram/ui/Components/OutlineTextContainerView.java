@@ -68,6 +68,7 @@ public class OutlineTextContainerView extends FrameLayout implements Theme.Color
     private final RectF rect = new RectF();
     private String mText = "";
     private final Paint outlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
 
     private final SpringAnimation selectionSpring = new SpringAnimation(this, SELECTION_PROGRESS_PROPERTY);
@@ -79,8 +80,8 @@ public class OutlineTextContainerView extends FrameLayout implements Theme.Color
     private final SpringAnimation errorSpring = new SpringAnimation(this, ERROR_PROGRESS_PROPERTY);
     private float errorProgress;
 
-    private float strokeWidthRegular = Math.max(2, AndroidUtilities.dp(0.5f));
-    private float strokeWidthSelected = AndroidUtilities.dp(1.6667f);
+    private float strokeWidthRegular = Math.max(2, AndroidUtilities.dp(1.0f));
+    private float strokeWidthSelected = AndroidUtilities.dp(2.0f);
 
     private EditText attachedEditText;
     private boolean forceUseCenter, forceUseCenter2, forceForceUseCenter;
@@ -230,17 +231,28 @@ public class OutlineTextContainerView extends FrameLayout implements Theme.Color
         float scaleX = useCenter ? 0.75f + 0.25f * (1f - titleProgress) : 0.75f;
         float textWidth = textPaint.measureText(mText) * scaleX;
 
+        final float cornerR = AndroidUtilities.dp(14);
+        final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+        final int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+        final int baseSurf = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
+        fillPaint.setColor(ColorUtils.blendARGB(baseSurf, accent, isDark ? 0.08f : 0.045f));
+        rect.set(getPaddingLeft() + stroke, getPaddingTop() + stroke, getWidth() - stroke - getPaddingRight(), getHeight() - stroke - getPaddingBottom());
+        canvas.drawRoundRect(rect, cornerR, cornerR, fillPaint);
+
+        final float flatLeft = getPaddingLeft() + stroke + cornerR;
+        final float flatRight = getWidth() - stroke - getPaddingRight() - cornerR;
+
         canvas.save();
-        rect.set(getPaddingLeft() + AndroidUtilities.dp(PADDING_LEFT - PADDING_TEXT), getPaddingTop(), getWidth() - AndroidUtilities.dp(PADDING_LEFT + PADDING_TEXT) - getPaddingRight(), getPaddingTop() + stroke * 2);
+        rect.set(flatLeft, getPaddingTop(), flatRight, getPaddingTop() + stroke * 2);
         canvas.clipRect(rect, Region.Op.DIFFERENCE);
         rect.set(getPaddingLeft() + stroke, getPaddingTop() + stroke, getWidth() - stroke - getPaddingRight(), getHeight() - stroke - getPaddingBottom());
-        canvas.drawRoundRect(rect, AndroidUtilities.dp(8), AndroidUtilities.dp(8), outlinePaint);
+        canvas.drawRoundRect(rect, cornerR, cornerR, outlinePaint);
         canvas.restore();
 
-        float left = getPaddingLeft() + AndroidUtilities.dp(PADDING_LEFT - PADDING_TEXT), lineY = getPaddingTop() + stroke,
-                right = getWidth() - stroke - getPaddingRight() - AndroidUtilities.dp(6);
+        float left = flatLeft, lineY = getPaddingTop() + stroke,
+                right = flatRight;
 
-        float activeLeft = left + textWidth + AndroidUtilities.dp(PADDING_LEFT - PADDING_TEXT);
+        float activeLeft = left + textWidth + AndroidUtilities.dp(PADDING_TEXT * 2);
         float fromLeft = left + textWidth / 2f;
         canvas.drawLine(fromLeft + (activeLeft - fromLeft) * (useCenter ? titleProgress : 1f), lineY, right, lineY, outlinePaint);
 
@@ -248,8 +260,8 @@ public class OutlineTextContainerView extends FrameLayout implements Theme.Color
         canvas.drawLine(left, lineY, fromRight + (left - fromRight) * (useCenter ? titleProgress : 1f), lineY, outlinePaint);
 
         canvas.save();
-        canvas.scale(scaleX, scaleX, getPaddingLeft() + AndroidUtilities.dp(PADDING_LEFT + PADDING_TEXT), textY);
-        canvas.drawText(mText, getPaddingLeft() + AndroidUtilities.dp(PADDING_LEFT) + textX, textY, textPaint);
+        canvas.scale(scaleX, scaleX, flatLeft + AndroidUtilities.dp(PADDING_TEXT), textY);
+        canvas.drawText(mText, flatLeft + AndroidUtilities.dp(PADDING_TEXT) + textX, textY, textPaint);
         canvas.restore();
     }
 }

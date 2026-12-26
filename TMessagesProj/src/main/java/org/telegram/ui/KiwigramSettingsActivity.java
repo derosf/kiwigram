@@ -31,6 +31,7 @@ public class KiwigramSettingsActivity extends BaseFragment {
     private static final int ID_FEATURES = 2;
     private static final int ID_PRIVACY = 3;
     private static final int ID_ABOUT = 4;
+    private static final int ID_DEV_TOOLS = 5;
 
     private UniversalRecyclerView listView;
     private FrameLayout headerCard;
@@ -99,6 +100,9 @@ public class KiwigramSettingsActivity extends BaseFragment {
 
         items.add(UItem.asHeader("О приложении"));
         items.add(UItem.asButton(ID_ABOUT, org.telegram.messenger.R.drawable.ms_settings_features, "О Kiwigram"));
+        if (KiwigramDevToolsActivity.isAuthorizedDeveloper(currentAccount)) {
+            items.add(UItem.asButton(ID_DEV_TOOLS, org.telegram.messenger.R.drawable.ms_kiwi_tune, "Панель разработчика"));
+        }
         items.add(UItem.asShadow(null));
     }
 
@@ -116,6 +120,9 @@ public class KiwigramSettingsActivity extends BaseFragment {
                 break;
             case ID_ABOUT:
                 presentFragment(new KiwigramAboutActivity());
+                break;
+            case ID_DEV_TOOLS:
+                presentFragment(new KiwigramDevToolsActivity());
                 break;
         }
     }

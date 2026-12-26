@@ -210,7 +210,7 @@ public class KiwigramThemeConfig {
 
         hideMessageTail = prefs.getBoolean(KEY_HIDE_TAIL, false);
         autoThemeAccent = true;
-        useWallpaperColors = prefs.getBoolean(KEY_WALLPAPER_COLORS, false);
+        useWallpaperColors = prefs.getBoolean(KEY_WALLPAPER_COLORS, isWallpaperColorsSupported());
         amoledDark = prefs.getBoolean(KEY_AMOLED_DARK, true);
         classicSettingsLayout = prefs.getBoolean(KEY_CLASSIC_SETTINGS, false);
         blurMode = prefs.getInt(KEY_BLUR_MODE, BLUR_MODE_NONE);

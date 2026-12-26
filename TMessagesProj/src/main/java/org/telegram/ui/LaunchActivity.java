@@ -576,6 +576,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             } else {
                 MainTabsActivity mainTabsActivity = new MainTabsActivity();
                 actionBarLayout.addFragmentToStack(mainTabsActivity);
+                if (!KiwigramPixelWelcomeActivity.isCompleted()) {
+                    actionBarLayout.addFragmentToStack(new KiwigramPixelWelcomeActivity(false));
+                }
             }
 
             try {
@@ -1123,7 +1126,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         if (LoginActivity.loadCurrentState(false, currentAccount).getInt("currentViewNum", 0) != 0) {
             return new LoginActivity();
         }
-        return new IntroActivity();
+        return new KiwigramPixelWelcomeActivity(true);
     }
 
     public FireworksOverlay getFireworksOverlay() {

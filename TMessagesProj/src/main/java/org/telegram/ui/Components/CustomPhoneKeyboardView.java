@@ -2,13 +2,14 @@ package org.telegram.ui.Components;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
-import android.graphics.PorterDuff;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.TextPaint;
 import android.view.GestureDetector;
@@ -26,18 +27,25 @@ import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.view.GestureDetectorCompat;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.ui.ActionBar.ThemeBind;
 
+/**
+ * Material You Expressive (Google Pixel Dialer) phone keypad for login & adding accounts:
+ * - Rounded-top Material You tonal sheet container
+ * - Full-pill tonal keys with guaranteed high-contrast digits & sub-letters in BOTH light and dark themes
+ * - Accent primaryContainer backspace pill & tactile spring press feedback
+ */
 public class CustomPhoneKeyboardView extends ViewGroup {
-    public final static int KEYBOARD_HEIGHT_DP = 230;
+    public final static int KEYBOARD_HEIGHT_DP = 248;
 
-    private final static int SIDE_PADDING = 10, BUTTON_PADDING = 6;
+    private final static int SIDE_PADDING = 14, TOP_PADDING = 14, BUTTON_PADDING = 8;
 
     private final ImageView backButton;
     private EditText editText;
     private final View[] views = new View[12];
+    private final GradientDrawable sheetBg = new GradientDrawable();
 
     private View viewToFindFocus;
 
@@ -68,6 +76,14 @@ public class CustomPhoneKeyboardView extends ViewGroup {
 
     public CustomPhoneKeyboardView(Context context) {
         super(context);
+
+        sheetBg.setCornerRadii(new float[]{
+                dp(28), dp(28),
+                dp(28), dp(28),
+                0, 0,
+                0, 0
+        });
+        setBackground(sheetBg);
 
         for (int i = 0; i < 11; i++) {
             if (i == 9) continue;
@@ -154,8 +170,8 @@ public class CustomPhoneKeyboardView extends ViewGroup {
             }
         };
         backButton.setImageResource(R.drawable.msg_clear_input);
-        ThemeBind.colorFilter(backButton, Theme.key_windowBackgroundWhiteBlackText, PorterDuff.Mode.SRC_ATOP);
-        int pad = dp(11);
+        backButton.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        int pad = dp(12);
         backButton.setPadding(pad, pad, pad, pad);
         backButton.setOnClickListener(v -> {});
         addView(views[11] = backButton);
@@ -163,9 +179,9 @@ public class CustomPhoneKeyboardView extends ViewGroup {
         for (int a = 0; a < views.length; a++) {
             final View v = views[a];
             if (v == null) continue;
-            ScaleStateListAnimator.apply(v, 0.02f, 1.2f);
-            setButtonBackground(v, a);
+            ScaleStateListAnimator.apply(v, 0.045f, 1.3f);
         }
+        updateColors();
     }
 
     @Override
@@ -225,12 +241,12 @@ public class CustomPhoneKeyboardView extends ViewGroup {
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         int btnWidth = (getWidth() - dp(SIDE_PADDING * 2 + BUTTON_PADDING * 2)) / 3;
-        int btnHeight = (getHeight() - dp(SIDE_PADDING * 3 + BUTTON_PADDING * 2)) / 4;
+        int btnHeight = (getHeight() - dp(TOP_PADDING * 2 + BUTTON_PADDING * 3)) / 4;
 
         for (int i = 0; i < views.length; i++) {
             int rowX = i % 3, rowY = i / 3;
             int left = rowX * (btnWidth + dp(BUTTON_PADDING)) + dp(SIDE_PADDING);
-            int top = rowY * (btnHeight + dp(BUTTON_PADDING)) + dp(SIDE_PADDING);
+            int top = rowY * (btnHeight + dp(BUTTON_PADDING)) + dp(TOP_PADDING);
             if (views[i] != null) {
                 views[i].layout(left, top, left + btnWidth, top + btnHeight);
             }
@@ -242,7 +258,7 @@ public class CustomPhoneKeyboardView extends ViewGroup {
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec));
 
         int btnWidth = (getWidth() - dp(SIDE_PADDING * 2 + BUTTON_PADDING * 2)) / 3;
-        int btnHeight = (getHeight() - dp(SIDE_PADDING * 3 + BUTTON_PADDING * 2)) / 4;
+        int btnHeight = (getHeight() - dp(TOP_PADDING * 2 + BUTTON_PADDING * 3)) / 4;
 
         for (View v : views) {
             if (v != null) {
@@ -251,55 +267,65 @@ public class CustomPhoneKeyboardView extends ViewGroup {
         }
     }
 
-    private static Drawable getButtonDrawable(int index) {
-        final boolean isTop = index < 3;        // 0 1 2
-        final boolean isLeft = index % 3 == 0;  // 0 3 6 9
-        final boolean isRight = index % 3 == 2; // 2 5 8 11
-        final boolean isBottom = index > 8;     // 9 10 11
-
-        final int defaultColor = Theme.getColor(Theme.key_listSelector);
-        final int pressedColor = ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_listSelector), 30);
-
-        return Theme.createSimpleSelectorRoundRectDrawable(
-            dp(isLeft && isTop ? 24 : 12),
-            dp(isRight && isTop ? 24 : 12),
-            dp(isRight && isBottom ? 24 : 12),
-            dp(/*index == 10 || index == 6 ||*/ isLeft && isBottom ? 24 : 12),
-            defaultColor, pressedColor, pressedColor);
+    private static Drawable createMaterialYouKeyDrawable(int normalColor, int pressedColor) {
+        final int r = dp(24);
+        return Theme.createSimpleSelectorRoundRectDrawable(r, r, r, r, normalColor, pressedColor, pressedColor);
     }
 
-    // background recolored in place on theme changes (content: listSelector, ripple: listSelector with alpha 30)
-    private static void setButtonBackground(View v, int index) {
-        ThemeBind.selectorBackground(v, getButtonDrawable(index), ThemeBind.of(Theme.key_listSelector), ThemeBind.alpha(Theme.key_listSelector, 30));
-    }
+    private int lastSheetColor, lastKeyBgColor, lastBackBgColor, lastBackIconColor;
 
-    private int lastBackButtonColor, lastButtonsSelectorColor;
-
-    // called from LoginActivity.updateColors (every theme frame): recolor in place, no allocations
     public void updateColors() {
-        final int backColor = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
-        if (backColor != lastBackButtonColor || backButton.getColorFilter() == null) {
-            lastBackButtonColor = backColor;
-            backButton.setColorFilter(backColor, PorterDuff.Mode.SRC_ATOP);
+        final boolean isDark = Theme.isCurrentThemeDark();
+        final int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
+
+        // Material You tonal hierarchy: distinct elevated keys on tonal sheet, NEVER white-on-white!
+        final int sheetColor = isDark
+                ? ColorUtils.blendARGB(0xFF14171F, accent, 0.08f)
+                : ColorUtils.blendARGB(0xFFEBF0F7, accent, 0.09f);
+        final int keyBg = isDark
+                ? ColorUtils.blendARGB(0xFF252A35, accent, 0.10f)
+                : ColorUtils.blendARGB(0xFFFFFFFF, accent, 0.03f);
+        final int keyPressed = ColorUtils.blendARGB(keyBg, accent, isDark ? 0.36f : 0.22f);
+
+        final int backBg = isDark
+                ? ColorUtils.blendARGB(0xFF1E2430, accent, 0.34f)
+                : ColorUtils.blendARGB(0xFFDCE6F7, accent, 0.24f);
+        final int backPressed = ColorUtils.blendARGB(backBg, accent, isDark ? 0.26f : 0.20f);
+
+        // Guaranteed contrast ink derived directly from actual key luminance
+        final boolean keyIsLight = ColorUtils.calculateLuminance(keyBg) > 0.45;
+        final int digitInk = keyIsLight ? 0xFF1A1C1E : 0xFFF1F4F9;
+        final int subInk = keyIsLight ? 0xFF5A616C : 0xFFA2ABB9;
+        final int backInk = ColorUtils.calculateLuminance(backBg) > 0.45 ? 0xFF1A1C1E : 0xFFF1F4F9;
+
+        if (sheetColor != lastSheetColor) {
+            lastSheetColor = sheetColor;
+            sheetBg.setColor(sheetColor);
+            invalidate();
         }
-        final int defaultColor = Theme.getColor(Theme.key_listSelector);
-        final int pressedColor = ColorUtils.setAlphaComponent(defaultColor, 30);
-        final boolean selectorChanged = defaultColor != lastButtonsSelectorColor;
-        lastButtonsSelectorColor = defaultColor;
+        if (backInk != lastBackIconColor || backButton.getColorFilter() == null) {
+            lastBackIconColor = backInk;
+            backButton.setColorFilter(backInk, PorterDuff.Mode.SRC_ATOP);
+        }
+
+        final boolean keyChanged = keyBg != lastKeyBgColor;
+        final boolean backChanged = backBg != lastBackBgColor;
+        lastKeyBgColor = keyBg;
+        lastBackBgColor = backBg;
+
         for (int a = 0; a < views.length; a++) {
             View v = views[a];
-            if (v != null) {
-                if (v.getBackground() != null) {
-                    if (selectorChanged) {
-                        Theme.setSelectorDrawableColor(v.getBackground(), defaultColor, false);
-                        Theme.setSelectorDrawableColor(v.getBackground(), pressedColor, true);
-                    }
-                } else {
-                    setButtonBackground(v, a);
+            if (v == null) continue;
+            if (v == backButton) {
+                if (v.getBackground() == null || backChanged) {
+                    v.setBackground(createMaterialYouKeyDrawable(backBg, backPressed));
                 }
-
+            } else {
+                if (v.getBackground() == null || keyChanged) {
+                    v.setBackground(createMaterialYouKeyDrawable(keyBg, keyPressed));
+                }
                 if (v instanceof NumberButtonView) {
-                    ((NumberButtonView) v).updateColors();
+                    ((NumberButtonView) v).setPalette(digitInk, subInk);
                 }
             }
         }
@@ -317,35 +343,44 @@ public class CustomPhoneKeyboardView extends ViewGroup {
             mNumber = number;
             mSymbols = symbols;
 
-            numberTextPaint.setTextSize(dp(24));
-            symbolsTextPaint.setTextSize(dp(14));
+            numberTextPaint.setTextSize(dp(23));
+            numberTextPaint.setTypeface(AndroidUtilities.bold());
+            symbolsTextPaint.setTextSize(dp(11.5f));
+            symbolsTextPaint.setTypeface(AndroidUtilities.bold());
 
-            applyColors();
+            boolean isDark = Theme.isCurrentThemeDark();
+            setPalette(isDark ? 0xFFF1F4F9 : 0xFF1A1C1E, isDark ? 0xFFA2ABB9 : 0xFF5A616C);
         }
 
-        private void applyColors() {
-            numberTextPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-            symbolsTextPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText));
-        }
-
-        @Override
-        public void updateColors() {
-            applyColors();
+        void setPalette(int digitColor, int subColor) {
+            numberTextPaint.setColor(digitColor);
+            symbolsTextPaint.setColor(subColor);
             invalidate();
         }
 
         @Override
+        public void updateColors() {
+            boolean isDark = Theme.isCurrentThemeDark();
+            setPalette(isDark ? 0xFFF1F4F9 : 0xFF1A1C1E, isDark ? 0xFFA2ABB9 : 0xFF5A616C);
+        }
+
+        @Override
         protected void onDraw(Canvas canvas) {
-            float symbolsWidth = symbolsTextPaint.measureText(mSymbols);
             float numberWidth = numberTextPaint.measureText(mNumber);
-
             numberTextPaint.getTextBounds(mNumber, 0, mNumber.length(), rect);
-            float textOffsetNumber = rect.height() / 2f;
-            symbolsTextPaint.getTextBounds(mSymbols, 0, mSymbols.length(), rect);
-            float textOffsetSymbols = rect.height() / 2f;
+            float numH = rect.height();
 
-            canvas.drawText(mNumber, getWidth() * 0.25f - numberWidth / 2f, getHeight() / 2f + textOffsetNumber, numberTextPaint);
-            canvas.drawText(mSymbols, getWidth() * 0.7f - symbolsWidth / 2f, getHeight() / 2f + textOffsetSymbols, symbolsTextPaint);
+            if (mSymbols.isEmpty()) {
+                canvas.drawText(mNumber, getWidth() / 2f - numberWidth / 2f, getHeight() / 2f + numH / 2f, numberTextPaint);
+            } else {
+                float symbolsWidth = symbolsTextPaint.measureText(mSymbols);
+                symbolsTextPaint.getTextBounds(mSymbols, 0, mSymbols.length(), rect);
+                float symH = rect.height();
+                float totalH = numH + dp(4) + symH;
+                float topY = (getHeight() - totalH) / 2f;
+                canvas.drawText(mNumber, getWidth() / 2f - numberWidth / 2f, topY + numH, numberTextPaint);
+                canvas.drawText(mSymbols, getWidth() / 2f - symbolsWidth / 2f, topY + totalH, symbolsTextPaint);
+            }
         }
     }
 }

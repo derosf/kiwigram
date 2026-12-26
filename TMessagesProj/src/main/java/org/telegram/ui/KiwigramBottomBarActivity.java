@@ -37,6 +37,7 @@ import java.util.ArrayList;
 public class KiwigramBottomBarActivity extends BaseFragment {
 
     private static final int ID_STYLE_MATERIAL_YOU = 11;
+    private static final int ID_TRANSPARENCY = 12;
     private static final int ID_RADIUS = 1;
     private static final int ID_HIDE_LABELS = 2;
     private static final int ID_BLUR_STYLE = 3;
@@ -131,6 +132,8 @@ public class KiwigramBottomBarActivity extends BaseFragment {
 
         items.add(UItem.asHeader("Форма и вид"));
         items.add(UItem.asCheck(ID_STYLE_MATERIAL_YOU, "Панель Material You (до низа, как YouTube)").setChecked(KiwigramThemeConfig.isBottomBarMaterialYou()));
+        int tr = KiwigramThemeConfig.getBottomBarTransparency();
+        items.add(UItem.asButton(ID_TRANSPARENCY, "Прозрачность панели", tr == 0 ? "Непрозрачная (0%)" : tr + "%"));
         if (!KiwigramThemeConfig.isBottomBarMaterialYou()) {
             items.add(UItem.asButton(ID_RADIUS, "Закругление углов", KiwigramThemeConfig.getBottomBarRadiusDp() + " dp"));
         }
@@ -169,6 +172,9 @@ public class KiwigramBottomBarActivity extends BaseFragment {
             case ID_STYLE_MATERIAL_YOU:
                 KiwigramThemeConfig.setBottomBarMaterialYou(!KiwigramThemeConfig.isBottomBarMaterialYou());
                 refresh();
+                break;
+            case ID_TRANSPARENCY:
+                showTransparencyDialog();
                 break;
             case ID_RADIUS:
                 showRadiusDialog();
@@ -335,6 +341,59 @@ public class KiwigramBottomBarActivity extends BaseFragment {
 
         parent.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 2));
         return sb;
+    }
+
+    private void showTransparencyDialog() {
+        Context context = getParentActivity();
+        if (context == null) return;
+
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20), dp(14), dp(20), dp(8));
+
+        final int[] value = new int[]{KiwigramThemeConfig.getBottomBarTransparency()};
+
+        TextView label = new TextView(context);
+        label.setText(value[0] == 0 ? "Прозрачность: 0% (плотная)" : "Прозрачность: " + value[0] + "%");
+        label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        label.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        label.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.addView(label, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+
+        SeekBar seekBar = new SeekBar(context);
+        seekBar.setMax(80);
+        seekBar.setProgress(value[0]);
+        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
+                value[0] = progress;
+                label.setText(progress == 0 ? "Прозрачность: 0% (плотная)" : "Прозрачность: " + progress + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+        root.addView(seekBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        TextView hint = new TextView(context);
+        hint.setText("0% — плотная (как YouTube)  •  20% — лёгкая дымка  •  50% — полупрозрачная");
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+        hint.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+        hint.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.addView(hint, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        AlertDialog.Builder b = new AlertDialog.Builder(context);
+        b.setTitle("Прозрачность нижней панели");
+        b.setView(root);
+        b.setPositiveButton("Применить", (d, w) -> {
+            KiwigramThemeConfig.setBottomBarTransparency(value[0]);
+            refresh();
+        });
+        b.setNeutralButton("Непрозрачная (0%)", (d, w) -> {
+            KiwigramThemeConfig.setBottomBarTransparency(0);
+            refresh();
+        });
+        b.setNegativeButton("Отмена", null);
+        showDialog(b.create());
     }
 
     private void showRadiusDialog() {

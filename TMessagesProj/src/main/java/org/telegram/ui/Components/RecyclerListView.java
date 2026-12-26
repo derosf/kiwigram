@@ -2727,7 +2727,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     private void drawSelector(Canvas canvas) {
-        if (sectionsItemDecoration != null) {
+        if (sectionsItemDecoration != null || bitmapSectionsItemDecoration != null) {
             canvas.save();
             clipChild(canvas, selectorView);
             selectorDrawable.draw(canvas);
@@ -2761,7 +2761,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     @Override
     public boolean drawChild(Canvas canvas, View child, long drawingTime) {
-        if (sectionsItemDecoration != null && !ignoreClipChild) {
+        final boolean shouldClip = !ignoreClipChild && (sectionsItemDecoration != null
+                || (bitmapSectionsItemDecoration != null && sectionRadius > 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()));
+        if (shouldClip) {
             canvas.save();
             clipChild(canvas, child);
             boolean r = super.drawChild(canvas, child, drawingTime);
@@ -4008,13 +4010,77 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     private final Path clipPath = new Path();
+    private final float[] kiwigramClipRadii = new float[8];
     /** Raised children may draw their own rounded surface outside the section outline. */
     protected boolean shouldClipChildToSection(View child) {
         return true;
     }
 
+    private boolean isExpressiveSectionView(View v) {
+        if (v == null || v == emptyView || v.getVisibility() != View.VISIBLE || v.getAlpha() <= 0f) {
+            return false;
+        }
+        if (v instanceof org.telegram.ui.Cells.HeaderCell) {
+            return false;
+        }
+        if (!isVisualSectionItem(v)) {
+            return false;
+        }
+        if (sectionsItemDecoration != null && !sectionsItemDecoration.isSectionItem.run(v)) {
+            return false;
+        }
+        if (bitmapSectionsItemDecoration != null && !bitmapSectionsItemDecoration.isSectionItem(v)) {
+            return false;
+        }
+        return !isInsideForcedSection(getChildAdapterPosition(v));
+    }
+
     private void clipChild(Canvas canvas, View child) {
-        if (bitmapSectionsItemDecoration != null || child == null || !shouldClipChildToSection(child) || !sectionsItemDecoration.isSectionItem.run(child) || !isVisualSectionItem(child))
+        if (child == null || !shouldClipChildToSection(child) || !isVisualSectionItem(child))
+            return;
+
+        if (sectionRadius > 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()
+                && (sectionsItemDecoration != null || bitmapSectionsItemDecoration != null)) {
+            if (!isExpressiveSectionView(child)) {
+                return;
+            }
+            boolean prev, next;
+            int position = getChildAdapterPosition(child);
+            if (position == RecyclerView.NO_POSITION) {
+                prev = next = false;
+            } else {
+                final View prevChild = findViewByPosition(position - 1);
+                final View nextChild = findViewByPosition(position + 1);
+                prev = prevChild != null ? isExpressiveSectionView(prevChild) : hasAbove(child, indexOfChild(child));
+                next = nextChild != null ? isExpressiveSectionView(nextChild) : hasBelow(child, indexOfChild(child));
+            }
+            final boolean hideDivs = org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideDividers();
+            final float outerR = dp(org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp());
+            final float innerR = hideDivs ? 0f : dp(Math.min(6, org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp() / 3));
+            final float halfGap = hideDivs ? 0f : dp(1.4f);
+
+            final float left = Math.max(child.getX(), getPaddingLeft() + sectionPadding);
+            final float right = Math.min(child.getX() + child.getWidth(), getWidth() - getPaddingRight() - sectionPadding);
+            final float topY = Math.max(sectionsEdgeTop(), top(child) + (!prev ? 0f : halfGap));
+            final float botY = Math.min(sectionsEdgeBottom(), bottom(child) - (!next ? 0f : halfGap));
+            if (right <= left || botY <= topY) return;
+
+            final float topR = !prev ? outerR : innerR;
+            final float botR = !next ? outerR : innerR;
+            AndroidUtilities.rectTmp.set(left, topY, right, botY);
+            clipPath.rewind();
+            if (topR > 0f || botR > 0f) {
+                kiwigramClipRadii[0] = kiwigramClipRadii[1] = kiwigramClipRadii[2] = kiwigramClipRadii[3] = topR;
+                kiwigramClipRadii[4] = kiwigramClipRadii[5] = kiwigramClipRadii[6] = kiwigramClipRadii[7] = botR;
+                clipPath.addRoundRect(AndroidUtilities.rectTmp, kiwigramClipRadii, Path.Direction.CW);
+            } else {
+                clipPath.addRect(AndroidUtilities.rectTmp, Path.Direction.CW);
+            }
+            canvas.clipPath(clipPath);
+            return;
+        }
+
+        if (bitmapSectionsItemDecoration != null || sectionsItemDecoration == null || !sectionsItemDecoration.isSectionItem.run(child))
             return;
 
         boolean prev, next;

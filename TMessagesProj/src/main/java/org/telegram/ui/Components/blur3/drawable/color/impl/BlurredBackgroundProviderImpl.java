@@ -36,14 +36,14 @@ public class BlurredBackgroundProviderImpl {
     public static BlurredBackgroundProvider mainTabs(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> {
-                final float alpha = kiwigramSurfaceAlpha(0.76f, 0.85f);
+                final int barTr = org.telegram.ui.ActionBar.KiwigramThemeConfig.getBottomBarTransparency();
+                final float alpha = MathUtils.clamp((100 - barTr) / 100f, 0.20f, 1f);
                 final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTabs, r);
-                int solved = solveSrcColor(colorBg, colorTarget, alpha);
-                if (org.telegram.ui.ActionBar.KiwigramThemeConfig.getBlurMode() == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_NONE) {
+                if (barTr == 0 || org.telegram.ui.ActionBar.KiwigramThemeConfig.getBlurMode() == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_NONE) {
                     return Theme.multAlpha(colorTarget, alpha);
                 }
-                return solved;
+                return solveSrcColor(colorBg, colorTarget, alpha);
             })
             .setStrokeColorTop(0x11000000, 0x06FFFFFF)
             .setStrokeColorBottom(0x20000000, 0x11FFFFFF)

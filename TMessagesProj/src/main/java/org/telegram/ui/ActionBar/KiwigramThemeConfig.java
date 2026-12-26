@@ -99,6 +99,8 @@ public class KiwigramThemeConfig {
     private static boolean bottomBarHideLabels = false;
     private static boolean bottomBarMaterialYou = true;
     private static final String KEY_BOTTOM_BAR_MATERIAL_YOU = "bottom_bar_material_you";
+    private static int bottomBarTransparency = 0; // 0..80 percent (0 = solid opaque)
+    private static final String KEY_BOTTOM_BAR_TRANSPARENCY = "bottom_bar_transparency";
     private static boolean bottomBarShowContacts = true;
     private static boolean bottomBarShowCallsSettings = true;
     private static boolean bottomBarShowProfile = true;
@@ -202,6 +204,7 @@ public class KiwigramThemeConfig {
         bottomBarRadiusDp = prefs.getInt(KEY_BOTTOM_BAR_RADIUS, 28);
         bottomBarHideLabels = prefs.getBoolean(KEY_BOTTOM_BAR_HIDE_LABELS, false);
         bottomBarMaterialYou = prefs.getBoolean(KEY_BOTTOM_BAR_MATERIAL_YOU, true);
+        bottomBarTransparency = Math.max(0, Math.min(80, prefs.getInt(KEY_BOTTOM_BAR_TRANSPARENCY, 0)));
         bottomBarShowContacts = prefs.getBoolean(KEY_BOTTOM_BAR_SHOW_CONTACTS, true);
         bottomBarShowCallsSettings = prefs.getBoolean(KEY_BOTTOM_BAR_SHOW_CALLS_SETTINGS, true);
         bottomBarShowProfile = prefs.getBoolean(KEY_BOTTOM_BAR_SHOW_PROFILE, true);
@@ -1075,6 +1078,26 @@ public class KiwigramThemeConfig {
         notifyThemeChanged();
     }
 
+    public static int getBottomBarTransparency() {
+        ensureLoaded();
+        return bottomBarTransparency;
+    }
+
+    public static int getBottomBarAlpha() {
+        int t = Math.max(0, Math.min(80, getBottomBarTransparency()));
+        return Math.round(255f * (100 - t) / 100f);
+    }
+
+    public static void setBottomBarTransparency(int percent) {
+        ensureLoaded();
+        bottomBarTransparency = Math.max(0, Math.min(80, percent));
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putInt(KEY_BOTTOM_BAR_TRANSPARENCY, bottomBarTransparency).apply();
+        }
+        notifyThemeChanged();
+    }
+
     public static void setBottomBarHideLabels(boolean hide) {
         ensureLoaded();
         bottomBarHideLabels = hide;
@@ -1255,6 +1278,8 @@ public class KiwigramThemeConfig {
         hideDividers = true;
         bottomBarRadiusDp = 28;
         bottomBarHideLabels = false;
+        bottomBarMaterialYou = true;
+        bottomBarTransparency = 0;
         bottomBarShowContacts = true;
         bottomBarShowCallsSettings = true;
         bottomBarShowProfile = true;

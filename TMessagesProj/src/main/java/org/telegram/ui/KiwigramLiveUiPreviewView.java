@@ -97,10 +97,7 @@ public class KiwigramLiveUiPreviewView extends FrameLayout {
         final boolean isDark = Theme.isCurrentThemeDark();
         final boolean materialYou = KiwigramThemeConfig.isBottomBarMaterialYou();
         int barCol = Theme.getColor(Theme.key_glass_targetMainTabs);
-        int barAlpha = KiwigramThemeConfig.getSurfaceAlpha();
-        if (KiwigramThemeConfig.getBlurMode() != KiwigramThemeConfig.BLUR_MODE_NONE && KiwigramThemeConfig.getSurfaceTransparency() == 0) {
-            barAlpha = 230;
-        }
+        int barAlpha = KiwigramThemeConfig.getBottomBarAlpha();
         int finalBarCol = ColorUtils.setAlphaComponent(barCol, barAlpha);
 
         if (materialYou) {

@@ -209,6 +209,31 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     private ChatAvatarContainer chatAvatarContainer;
     public boolean doNotDrawCenterGlass;
+    private int kiwigramLastAvatarGlassShape = -1;
+    private float kiwigramLastAvatarGlassSearchAlpha = -1f;
+
+    private void updateKiwigramChatGlassRadius() {
+        if (glassDrawable == null || chatAvatarContainer == null) {
+            return;
+        }
+        final int shape = KiwigramAvatarShape.current;
+        if (kiwigramLastAvatarGlassShape == shape && kiwigramLastAvatarGlassSearchAlpha == searchFieldVisibleAlpha) {
+            return;
+        }
+        kiwigramLastAvatarGlassShape = shape;
+        kiwigramLastAvatarGlassSearchAlpha = searchFieldVisibleAlpha;
+        if (shape == KiwigramAvatarShape.SQUIRCLE) {
+            // Concentric rounded-rectangle corners so a square/squircle avatar fits cleanly inside with zero corner overflow
+            final float r = lerp(dp(14f), dp(23f), searchFieldVisibleAlpha);
+            glassDrawable.setRadius(r);
+        } else if (glassModeIsForum) {
+            final float r1 = dp(23);
+            final float r2 = lerp(dp(18.33f), dp(23), searchFieldVisibleAlpha);
+            glassDrawable.setRadius(r2, r1, r1, r2);
+        } else {
+            glassDrawable.setRadius(dp(23));
+        }
+    }
 
     public void setGlassOnlyBack() {
         glassOnlyBack = true;
@@ -1373,10 +1398,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         alphaUpdate.addUpdateListener(anm -> {
             searchFieldVisibleAlpha = (float) anm.getAnimatedValue();
 
-            if (glassDrawable != null && glassModeIsForum) {
-                final float r1 = dp(23);
-                final float r2 = lerp(dp(18.33f), dp(23), searchFieldVisibleAlpha);
-                glassDrawable.setRadius(r2, r1, r1, r2);
+            if (glassDrawable != null && (glassModeIsForum || (chatAvatarContainer != null && KiwigramAvatarShape.current == KiwigramAvatarShape.SQUIRCLE))) {
+                updateKiwigramChatGlassRadius();
                 invalidate();
             }
 
@@ -2529,6 +2552,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     right = rightDefault;
                 }
 
+                updateKiwigramChatGlassRadius();
                 glassDrawable.setBounds(left, t, right, b);
                 if (!doNotDrawCenterGlass) {
                     glassDrawable.draw(canvas);

@@ -156,10 +156,7 @@ public class KiwigramBottomBarPreviewView extends View {
         }
 
         int barColor = Theme.getColor(Theme.key_glass_targetMainTabs);
-        int barAlpha = KiwigramThemeConfig.getSurfaceAlpha();
-        if (KiwigramThemeConfig.getBlurMode() != KiwigramThemeConfig.BLUR_MODE_NONE && KiwigramThemeConfig.getSurfaceTransparency() == 0) {
-            barAlpha = 225;
-        }
+        int barAlpha = KiwigramThemeConfig.getBottomBarAlpha();
         barPaint.setColor(ColorUtils.setAlphaComponent(barColor, barAlpha));
         if (materialYou) {
             canvas.save();

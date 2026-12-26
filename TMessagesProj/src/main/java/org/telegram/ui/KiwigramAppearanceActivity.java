@@ -34,7 +34,6 @@ import androidx.dynamicanimation.animation.SpringForce;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.KiwigramFeaturesConfig;
-import org.telegram.messenger.KiwigramSoundEffects;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -209,9 +208,8 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         items.add(UItem.asButton(ID_CUSTOM_SLOGAN, "Статус-слоган в настройках", slogan.isEmpty() ? "Нет" : slogan));
         items.add(UItem.asShadow(null));
 
-        items.add(UItem.asHeader("Шрифты, звуки и анимации"));
+        items.add(UItem.asHeader("Шрифты и анимации"));
         items.add(UItem.asButton(ID_GLOBAL_FONT, "Шрифт всего интерфейса", KiwigramFeaturesConfig.getGlobalUiFontName()));
-        items.add(UItem.asButton(ID_SOUND_STYLE, "Звуки сообщений", KiwigramFeaturesConfig.getMessageSoundStyleName()));
         items.add(UItem.asCheck(ID_SMOOTH_MSG_ANIM, "Плавное появление сообщений").setChecked(KiwigramFeaturesConfig.isSmoothMessageAnimations()));
         items.add(UItem.asCheck(ID_ONE_HANDED, "Режим одной рукой в настройках").setChecked(KiwigramFeaturesConfig.isOneHandedMode()));
         items.add(UItem.asCheck(ID_CENTER_TITLE, "Заголовок по центру").setChecked(KiwigramThemeConfig.isCenterTitle()));
@@ -279,9 +277,6 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 break;
             case ID_GLOBAL_FONT:
                 showGlobalFontDialog();
-                break;
-            case ID_SOUND_STYLE:
-                showSoundStyleDialog();
                 break;
             case ID_AVATAR_GLOW:
                 KiwigramFeaturesConfig.setAvatarGlowRing(!KiwigramFeaturesConfig.isAvatarGlowRing());
@@ -559,21 +554,6 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 }
                 Toast.makeText(ctx, "Шрифт применён: " + opts[which], Toast.LENGTH_SHORT).show();
             }
-        });
-        b.setNegativeButton("Отмена", null);
-        showDialog(b.create());
-    }
-
-    private void showSoundStyleDialog() {
-        Context ctx = getParentActivity();
-        if (ctx == null) return;
-        String[] opts = new String[]{"Стандарт", "Без звука", "Тихий клик", "Киви-поп", "Pixel тон"};
-        AlertDialog.Builder b = new AlertDialog.Builder(ctx);
-        b.setTitle("Звуки сообщений");
-        b.setItems(opts, (d, which) -> {
-            KiwigramFeaturesConfig.setMessageSoundStyle(which);
-            KiwigramSoundEffects.playPreview(which);
-            refreshUi();
         });
         b.setNegativeButton("Отмена", null);
         showDialog(b.create());

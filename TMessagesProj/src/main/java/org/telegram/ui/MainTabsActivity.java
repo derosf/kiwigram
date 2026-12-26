@@ -472,11 +472,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final boolean materialYou = org.telegram.ui.ActionBar.KiwigramThemeConfig.isBottomBarMaterialYou();
         if (materialYou) {
             int barCol = getThemedColor(Theme.key_glass_targetMainTabs);
-            int barAlpha = org.telegram.ui.ActionBar.KiwigramThemeConfig.getSurfaceAlpha();
-            if (org.telegram.ui.ActionBar.KiwigramThemeConfig.getBlurMode() != org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_NONE
-                    && org.telegram.ui.ActionBar.KiwigramThemeConfig.getSurfaceTransparency() == 0) {
-                barAlpha = 232;
-            }
+            int barAlpha = org.telegram.ui.ActionBar.KiwigramThemeConfig.getBottomBarAlpha();
             final int finalBarCol = ColorUtils.setAlphaComponent(barCol, barAlpha);
             final int topLineCol = Theme.isCurrentThemeDark() ? 0x1AFFFFFF : 0x14000000;
             tabsViewWrapper.setBackground(new android.graphics.drawable.Drawable() {

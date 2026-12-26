@@ -25,11 +25,10 @@ import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.KiwigramNickStyle;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Components.LayoutHelper;
 
 /**
- * Clean, live-preview editor for Nickname colors, gradients, and neon glow/shadows.
+ * Clean, live-preview editor for your own Nickname colors, gradients, and neon glow/shadows (per account).
  */
 public class KiwigramNickStyleActivity extends BaseFragment {
 
@@ -42,7 +41,6 @@ public class KiwigramNickStyleActivity extends BaseFragment {
     private LinearLayout gradientsContainer;
     private LinearLayout solidsRow;
     private LinearLayout glowRow;
-    private TextCheckCell applyAllCell;
 
     @Override
     public View createView(Context context) {
@@ -126,23 +124,13 @@ public class KiwigramNickStyleActivity extends BaseFragment {
         addHeader(context, content, "Градиенты");
         gradientsContainer = new LinearLayout(context);
         gradientsContainer.setOrientation(LinearLayout.VERTICAL);
-        content.addView(gradientsContainer, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 14));
+        content.addView(gradientsContainer, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
 
-        // Apply scope toggle
-        FrameLayout optCard = new FrameLayout(context);
-        GradientDrawable optBg = new GradientDrawable();
-        optBg.setCornerRadius(dp(Math.min(24, KiwigramFeaturesConfig.getGlobalCornerRadiusDp())));
-        optBg.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
-        optCard.setBackground(optBg);
-        applyAllCell = new TextCheckCell(context);
-        applyAllCell.setTextAndCheck("Применять ко всем чатам и профилям", KiwigramNickStyle.isApplyToAllChats(), false);
-        applyAllCell.setOnClickListener(v -> {
-            boolean next = !KiwigramNickStyle.isApplyToAllChats();
-            KiwigramNickStyle.setApplyToAllChats(next);
-            applyAllCell.setChecked(next);
-        });
-        optCard.addView(applyAllCell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-        content.addView(optCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        TextView note = new TextView(context);
+        note.setText("Применяется только к вашему имени и сохраняется отдельно для каждого аккаунта.");
+        note.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+        note.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+        content.addView(note, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 6, 0, 6, 0));
 
         rebuildAll(context);
         fragmentView = root;

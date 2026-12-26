@@ -19,17 +19,17 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_account;
 
 /**
- * Рамки вокруг аватарки (бета).
+ * Рамки вокруг аватарки (бета), сохраняются отдельно для каждого аккаунта.
  *
  * Картинки заранее подогнаны под каждую форму из {@link KiwigramAvatarShape}.
  * Чтобы рамку видели другие пользователи Kiwigram, в конец «О себе» добавляется
- * короткая метка из невидимых символов (своего сервера у клиента нет).
+ * короткая метка из невидимых символов (совместима с меткой {@link KiwigramBannerSync}).
  */
 public final class KiwigramAvatarFrames {
 
     public static final int NONE = 0;
-    public static final int COUNT = 3;
-    public static final String[] NAMES = {"Радужный кот", "Листья", "Розы"};
+    public static final int COUNT = 6;
+    public static final String[] NAMES = {"Радужный кот", "Листья", "Розы", "Фиалки", "Черепа", "Шипы"};
 
     /** Половина стороны картинки рамки относительно радиуса аватарки. */
     public static final float SCALE = 1.65f;
@@ -37,15 +37,19 @@ public final class KiwigramAvatarFrames {
     private static final int[][] RES = {
             {R.drawable.kiwi_frame_nyan_0, R.drawable.kiwi_frame_nyan_1, R.drawable.kiwi_frame_nyan_2, R.drawable.kiwi_frame_nyan_3},
             {R.drawable.kiwi_frame_leaf_0, R.drawable.kiwi_frame_leaf_1, R.drawable.kiwi_frame_leaf_2, R.drawable.kiwi_frame_leaf_3},
-            {R.drawable.kiwi_frame_rose_0, R.drawable.kiwi_frame_rose_1, R.drawable.kiwi_frame_rose_2, R.drawable.kiwi_frame_rose_3}
+            {R.drawable.kiwi_frame_rose_0, R.drawable.kiwi_frame_rose_1, R.drawable.kiwi_frame_rose_2, R.drawable.kiwi_frame_rose_3},
+            {R.drawable.kiwi_frame_violet_0, R.drawable.kiwi_frame_violet_1, R.drawable.kiwi_frame_violet_2, R.drawable.kiwi_frame_violet_3},
+            {R.drawable.kiwi_frame_skull_0, R.drawable.kiwi_frame_skull_1, R.drawable.kiwi_frame_skull_2, R.drawable.kiwi_frame_skull_3},
+            {R.drawable.kiwi_frame_thorn_0, R.drawable.kiwi_frame_thorn_1, R.drawable.kiwi_frame_thorn_2, R.drawable.kiwi_frame_thorn_3}
     };
 
     private static final String PREFS = "kiwigram_avatar_frames";
-    // метка: префикс + 2 бита номера рамки + конец
+    // метка: префикс + три невидимых символа с номером рамки
     private static final String PREFIX = "\u200D\u200C\u200D";
-    private static final String[] CODES = {"\u200C\u200D\u200C", "\u200D\u200C\u200C", "\u200D\u200D\u200C"};
+    private static final String[] CODES = {"\u200C\u200D\u200C", "\u200D\u200C\u200C", "\u200D\u200D\u200C",
+            "\u200C\u200C\u200D", "\u200C\u200D\u200D", "\u200D\u200C\u200D"};
 
-    private static final LruCache<Integer, Bitmap> cache = new LruCache<>(4);
+    private static final LruCache<Integer, Bitmap> cache = new LruCache<>(8);
     private static final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private static final RectF dst = new RectF();
 
@@ -55,26 +59,37 @@ public final class KiwigramAvatarFrames {
         return ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    public static boolean isEnabled() { return prefs().getBoolean("enabled", false); }
-    public static void setEnabled(boolean v) { prefs().edit().putBoolean("enabled", v).apply(); }
+    private static String accKey(String base) {
+        return base + "_" + KiwigramThemeConfig.getCurrentAccountTag();
+    }
 
-    public static int getSelected() { return Math.max(1, Math.min(COUNT, prefs().getInt("frame", 1))); }
-    public static void setSelected(int id) { prefs().edit().putInt("frame", id).apply(); }
+    public static boolean isEnabled() { return prefs().getBoolean(accKey("enabled"), false); }
+    public static void setEnabled(boolean v) { prefs().edit().putBoolean(accKey("enabled"), v).apply(); }
 
-    /** Рамка, которая сейчас надета (0 — никакой). */
+    public static int getSelected() { return Math.max(1, Math.min(COUNT, prefs().getInt(accKey("frame"), 1))); }
+    public static void setSelected(int id) { prefs().edit().putInt(accKey("frame"), id).apply(); }
+
+    /** Рамка, которая сейчас надета на текущем аккаунте (0 — никакой). */
     public static int getOwnFrame() { return isEnabled() ? getSelected() : NONE; }
 
-    public static boolean isPublish() { return prefs().getBoolean("publish", false); }
-    public static void setPublish(boolean v) { prefs().edit().putBoolean("publish", v).apply(); }
+    public static boolean isPublish() { return prefs().getBoolean(accKey("publish"), false); }
+    public static void setPublish(boolean v) { prefs().edit().putBoolean(accKey("publish"), v).apply(); }
 
     public static boolean isShowOthers() { return prefs().getBoolean("show_others", true); }
     public static void setShowOthers(boolean v) { prefs().edit().putBoolean("show_others", v).apply(); }
 
-    /** Своя рамка на чужих профилях (только на этом устройстве, как у баннера). */
-    public static boolean isShowOnOthers() { return prefs().getBoolean("show_on_others", true); }
-    public static void setShowOnOthers(boolean v) { prefs().edit().putBoolean("show_on_others", v).apply(); }
+    /** Своя рамка на чужих профилях (только на текущем аккаунте). */
+    public static boolean isShowOnOthers() { return prefs().getBoolean(accKey("show_on_others"), false); }
+    public static void setShowOnOthers(boolean v) { prefs().edit().putBoolean(accKey("show_on_others"), v).apply(); }
 
-    public static void reset() { prefs().edit().clear().apply(); }
+    public static void reset() {
+        prefs().edit()
+                .remove(accKey("enabled"))
+                .remove(accKey("frame"))
+                .remove(accKey("publish"))
+                .remove(accKey("show_on_others"))
+                .apply();
+    }
 
     public static int decode(String about) {
         if (about == null) return NONE;

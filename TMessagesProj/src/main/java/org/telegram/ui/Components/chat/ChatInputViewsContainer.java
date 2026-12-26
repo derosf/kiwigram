@@ -338,6 +338,11 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
         }
     }
 
+    /** Верхний край строки ввода в координатах контейнера. */
+    public float getInputLineTop() {
+        return getMeasuredHeight() - currentBlurredHeight + bubbleInputTranlationY;
+    }
+
     private float bubbleInputTranlationY;
     public void setInputBubbleTranslationY(float translationY) {
         this.bubbleInputTranlationY = translationY;

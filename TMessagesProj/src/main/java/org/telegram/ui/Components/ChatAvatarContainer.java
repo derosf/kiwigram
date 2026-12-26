@@ -665,22 +665,11 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         occupyStatusBar = value;
     }
 
-    private void applyKiwigramNickStyle(int fallbackColor) {
-        if (titleTextView == null) return;
-        if (org.telegram.ui.ActionBar.KiwigramNickStyle.isActive()
-                && org.telegram.ui.ActionBar.KiwigramNickStyle.isApplyToAllChats()) {
-            org.telegram.ui.ActionBar.KiwigramNickStyle.applyToSimpleTextView(titleTextView, fallbackColor);
-        } else {
-            org.telegram.ui.ActionBar.KiwigramNickStyle.clearFromPaint(titleTextView.getPaint(), fallbackColor);
-        }
-    }
-
     public void setTitleColors(int title, int subtitle) {
         // caller-owned colors (re-applied by the caller's theme hook): drop the default-key bindings
         ThemeBind.clear(titleTextView);
         ThemeBind.clear(subtitleTextView);
         titleTextView.setTextColor(title);
-        applyKiwigramNickStyle(title);
         subtitleTextView.setTextColor(subtitle);
         subtitleTextView.setTag(subtitle);
     }
@@ -997,7 +986,6 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             value = Emoji.replaceEmoji(value, titleTextView.getPaint().getFontMetricsInt(), false);
         }
         titleTextView.setText(value);
-        applyKiwigramNickStyle(getThemedColor(Theme.key_actionBarDefaultTitle));
         rightDrawableIsScam = false;
         if (scam || fake || spam) {
             rightDrawableIsScam = true;
@@ -1797,7 +1785,6 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         } catch (Exception e) {
             FileLog.e(e);
         }
-        applyKiwigramNickStyle(getThemedColor(Theme.key_actionBarDefaultTitle));
         invalidate();
     }
 

@@ -37,10 +37,20 @@ public class BlurredBackgroundProviderImpl {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> {
                 final int barTr = org.telegram.ui.ActionBar.KiwigramThemeConfig.getBottomBarTransparency();
-                final float alpha = MathUtils.clamp((100 - barTr) / 100f, 0.20f, 1f);
+                final int blurMode = org.telegram.ui.ActionBar.KiwigramThemeConfig.getBlurMode();
+                final float alpha;
+                if (barTr > 0) {
+                    alpha = MathUtils.clamp((100 - barTr) / 100f, 0.20f, 1f);
+                } else if (blurMode == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_NONE) {
+                    alpha = 1f;
+                } else if (blurMode == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS) {
+                    alpha = 0.85f;
+                } else {
+                    alpha = 0.82f;
+                }
                 final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTabs, r);
-                if (barTr == 0 || org.telegram.ui.ActionBar.KiwigramThemeConfig.getBlurMode() == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_NONE) {
+                if (blurMode == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_NONE) {
                     return Theme.multAlpha(colorTarget, alpha);
                 }
                 return solveSrcColor(colorBg, colorTarget, alpha);

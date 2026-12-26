@@ -80,9 +80,14 @@ public class KiwigramAppearanceActivity extends BaseFragment {
     private static final int ID_MOTION_BLUR_STRENGTH = 20;
     private static final int ID_RESET_ALL = 21;
     private static final int ID_NICK_STYLE = 22;
+    private static final int ID_KIWIS = 23;
+    private static final int ID_KIWIS_COUNT = 24;
+    private static final int ID_KIWIS_IMAGE = 25;
+    private static final int ID_KIWIS_DEFAULT = 26;
 
     private static final int REQ_IMPORT_GLOBAL_FONT = 7501;
     private static final int REQ_PICK_SETTINGS_BG = 7502;
+    private static final int REQ_PICK_KIWI = 7503;
 
     private static final int[] PRESET_COLORS = new int[]{
             0xFF4F8A24, 0xFF1B5E20, 0xFF00897B, 0xFF1976D2, 0xFF7B1FA2, 0xFFD81B60,
@@ -192,6 +197,17 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         if (typingAnimCard != null) {
             items.add(UItem.asCustomShadow(typingAnimCard, LayoutHelper.WRAP_CONTENT));
         }
+
+        items.add(UItem.asHeader("Прыгающие киви"));
+        items.add(UItem.asCheck(ID_KIWIS, "Прыгающие киви").setChecked(org.telegram.ui.Components.KiwigramJumpingKiwis.isActive()));
+        if (org.telegram.ui.Components.KiwigramJumpingKiwis.isActive()) {
+            items.add(UItem.asButton(ID_KIWIS_COUNT, "Сколько птичек", String.valueOf(org.telegram.ui.Components.KiwigramJumpingKiwis.count())));
+            items.add(UItem.asButton(ID_KIWIS_IMAGE, "Своя картинка", org.telegram.ui.Components.KiwigramJumpingKiwis.hasCustom() ? "Выбрана" : "Киви"));
+            if (org.telegram.ui.Components.KiwigramJumpingKiwis.hasCustom()) {
+                items.add(UItem.asButton(ID_KIWIS_DEFAULT, "Вернуть киви"));
+            }
+        }
+        items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Эффект поверх экрана"));
         if (weatherPickerCard != null) {
@@ -309,7 +325,29 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             case ID_MOTION_BLUR_STRENGTH:
                 showMotionBlurStrengthDialog();
                 break;
+            case ID_KIWIS:
+                org.telegram.ui.Components.KiwigramJumpingKiwis.setActive(!org.telegram.ui.Components.KiwigramJumpingKiwis.isActive());
+                refreshUi();
+                break;
+            case ID_KIWIS_COUNT:
+                org.telegram.ui.Components.KiwigramJumpingKiwis.setCount(org.telegram.ui.Components.KiwigramJumpingKiwis.count() == 1 ? 2 : 1);
+                refreshUi();
+                break;
+            case ID_KIWIS_IMAGE:
+                Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+                pick.setType("image/*");
+                try {
+                    startActivityForResult(pick, REQ_PICK_KIWI);
+                } catch (Exception e) {
+                    org.telegram.messenger.FileLog.e(e);
+                }
+                break;
+            case ID_KIWIS_DEFAULT:
+                org.telegram.ui.Components.KiwigramJumpingKiwis.removeCustom();
+                refreshUi();
+                break;
             case ID_RESET_ALL:
+                org.telegram.ui.Components.KiwigramJumpingKiwis.reset();
                 KiwigramThemeConfig.resetAll();
                 org.telegram.ui.ActionBar.KiwigramNickStyle.reset();
                 org.telegram.ui.Components.KiwigramTypingAnim.reset();
@@ -565,7 +603,13 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return;
         Context ctx = getParentActivity();
         if (ctx == null) return;
-        if (requestCode == REQ_IMPORT_GLOBAL_FONT) {
+        if (requestCode == REQ_PICK_KIWI) {
+            if (org.telegram.ui.Components.KiwigramJumpingKiwis.importCustom(data.getData())) {
+                refreshUi();
+            } else {
+                Toast.makeText(ctx, "Не удалось загрузить картинку", Toast.LENGTH_SHORT).show();
+            }
+        } else if (requestCode == REQ_IMPORT_GLOBAL_FONT) {
             String name = KiwigramFeaturesConfig.importGlobalUiFont(ctx, data.getData());
             if (name != null) {
                 refreshUi();

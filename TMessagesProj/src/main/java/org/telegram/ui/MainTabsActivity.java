@@ -152,6 +152,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private FrameLayout tabsViewWrapper;
     private MainTabsLayout tabsView;
     private BlurredBackgroundDrawable tabsViewBackground;
+    private BlurredBackgroundDrawable tabsViewMaterialYouBackground;
     private View fadeView;
 
     public MainTabsActivity() {
@@ -451,6 +452,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewWrapper.setOnClickListener(v -> {});
         tabsViewWrapper.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
         tabsViewWrapper.setClipToPadding(false);
+        tabsViewMaterialYouBackground = iBlur3FactoryGlass.create(tabsViewWrapper, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
+        tabsViewMaterialYouBackground.setRadius(0);
+        tabsViewMaterialYouBackground.setPadding(0);
         contentView.addView(tabsViewWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
 
         updateLayoutWrapper = new UpdateLayoutWrapper(context);
@@ -471,22 +475,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (tabsView == null || tabsViewWrapper == null) return;
         final boolean materialYou = org.telegram.ui.ActionBar.KiwigramThemeConfig.isBottomBarMaterialYou();
         if (materialYou) {
-            int barCol = getThemedColor(Theme.key_glass_targetMainTabs);
-            int barAlpha = org.telegram.ui.ActionBar.KiwigramThemeConfig.getBottomBarAlpha();
-            final int finalBarCol = ColorUtils.setAlphaComponent(barCol, barAlpha);
-            final int topLineCol = Theme.isCurrentThemeDark() ? 0x1AFFFFFF : 0x14000000;
-            tabsViewWrapper.setBackground(new android.graphics.drawable.Drawable() {
-                private final Paint p = new Paint();
-                @Override public void draw(@NonNull Canvas canvas) {
-                    p.setColor(finalBarCol);
-                    canvas.drawRect(getBounds(), p);
-                    p.setColor(topLineCol);
-                    canvas.drawRect(getBounds().left, getBounds().top, getBounds().right, getBounds().top + Math.max(1, dp(0.6f)), p);
-                }
-                @Override public void setAlpha(int alpha) {}
-                @Override public void setColorFilter(@Nullable android.graphics.ColorFilter colorFilter) {}
-                @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
-            });
+            if (tabsViewMaterialYouBackground != null) {
+                tabsViewMaterialYouBackground.setRadius(0);
+                tabsViewMaterialYouBackground.setPadding(0);
+                tabsViewMaterialYouBackground.updateColors();
+                tabsViewWrapper.setBackground(tabsViewMaterialYouBackground);
+            }
             tabsView.setBackground(null);
             tabsView.setMaxWidth(Integer.MAX_VALUE);
             tabsView.setPadding(dp(8), dp(6), dp(8), dp(4));
@@ -501,6 +495,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             tabsViewWrapper.setBackground(null);
             if (tabsViewBackground != null) {
                 tabsViewBackground.setRadius(dp(org.telegram.ui.ActionBar.KiwigramThemeConfig.getBottomBarRadiusDp()));
+                tabsViewBackground.updateColors();
                 tabsView.setBackground(tabsViewBackground);
             }
             tabsView.setMaxWidth(dp(420 + DialogsActivity.MAIN_TABS_MARGIN * 2));
@@ -513,6 +508,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 fadeView.setVisibility(View.VISIBLE);
             }
         }
+        tabsViewWrapper.invalidate();
     }
 
     private void checkUnreadCount(boolean animated) {
@@ -1428,8 +1424,13 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
 
         final int updateLayoutHeight = updateLayoutWrapper != null && updateLayoutWrapper.isUpdateLayoutVisible() ? dp(UpdateLayoutWrapper.HEIGHT) : 0;
-        final int bottom = contentView.getHeight() - navigationBarHeight - updateLayoutHeight - dp(DialogsActivity.MAIN_TABS_MARGIN);
-        final int top = bottom - dp(DialogsActivity.MAIN_TABS_HEIGHT);
+        final boolean materialYou = org.telegram.ui.ActionBar.KiwigramThemeConfig.isBottomBarMaterialYou();
+        final int bottom = materialYou
+                ? (contentView.getHeight() - updateLayoutHeight)
+                : (contentView.getHeight() - navigationBarHeight - updateLayoutHeight - dp(DialogsActivity.MAIN_TABS_MARGIN));
+        final int top = materialYou
+                ? (bottom - navigationBarHeight - dp(64))
+                : (bottom - dp(DialogsActivity.MAIN_TABS_HEIGHT));
 
         for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
             final BaseFragment fragment = fragmentsArr.valueAt(a).fragment;

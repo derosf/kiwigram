@@ -4,17 +4,18 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Shader;
 import android.widget.TextView;
 
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.UserConfig;
 
 /**
- * Custom nickname styling engine for Kiwigram:
+ * Per-account custom nickname styling engine for Kiwigram:
  * solid custom colors, 2/3-stop gradients, soft drop shadow and neon glow effects.
+ * Applies STRICTLY to your own nickname on the active account (never to other users or chats).
  */
 public final class KiwigramNickStyle {
 
@@ -55,7 +56,6 @@ public final class KiwigramNickStyle {
     private static final String KEY_SOLID_COLOR = "solid_color";
     private static final String KEY_GRADIENT_IDX = "gradient_idx";
     private static final String KEY_GLOW_MODE = "glow_mode";
-    private static final String KEY_APPLY_ALL = "apply_all_chats";
 
     private KiwigramNickStyle() {}
 
@@ -64,33 +64,42 @@ public final class KiwigramNickStyle {
         return ctx != null ? ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE) : null;
     }
 
+    private static String accKey(String base) {
+        return base + "_" + KiwigramThemeConfig.getCurrentAccountTag();
+    }
+
     public static int getMode() {
         SharedPreferences p = getPrefs();
-        return p != null ? Math.max(MODE_DEFAULT, Math.min(MODE_GRADIENT, p.getInt(KEY_MODE, MODE_DEFAULT))) : MODE_DEFAULT;
+        if (p == null) return MODE_DEFAULT;
+        int m = p.getInt(accKey(KEY_MODE), MODE_DEFAULT);
+        return Math.max(MODE_DEFAULT, Math.min(MODE_GRADIENT, m));
     }
 
     public static void setMode(int mode) {
         SharedPreferences p = getPrefs();
-        if (p != null) p.edit().putInt(KEY_MODE, Math.max(MODE_DEFAULT, Math.min(MODE_GRADIENT, mode))).apply();
+        if (p != null) p.edit().putInt(accKey(KEY_MODE), Math.max(MODE_DEFAULT, Math.min(MODE_GRADIENT, mode))).apply();
         KiwigramThemeConfig.notifyThemeChanged();
     }
 
     public static int getSolidColor() {
         SharedPreferences p = getPrefs();
-        return p != null ? p.getInt(KEY_SOLID_COLOR, 0xFF64DD17) : 0xFF64DD17;
+        return p != null ? p.getInt(accKey(KEY_SOLID_COLOR), 0xFF64DD17) : 0xFF64DD17;
     }
 
     public static void setSolidColor(int color) {
         SharedPreferences p = getPrefs();
         if (p != null) {
-            p.edit().putInt(KEY_SOLID_COLOR, color | 0xFF000000).putInt(KEY_MODE, MODE_SOLID).apply();
+            p.edit()
+                    .putInt(accKey(KEY_SOLID_COLOR), color | 0xFF000000)
+                    .putInt(accKey(KEY_MODE), MODE_SOLID)
+                    .apply();
         }
         KiwigramThemeConfig.notifyThemeChanged();
     }
 
     public static int getGradientIndex() {
         SharedPreferences p = getPrefs();
-        int idx = p != null ? p.getInt(KEY_GRADIENT_IDX, 0) : 0;
+        int idx = p != null ? p.getInt(accKey(KEY_GRADIENT_IDX), 0) : 0;
         return Math.max(0, Math.min(GRADIENT_COLORS.length - 1, idx));
     }
 
@@ -98,8 +107,8 @@ public final class KiwigramNickStyle {
         SharedPreferences p = getPrefs();
         if (p != null) {
             p.edit()
-                    .putInt(KEY_GRADIENT_IDX, Math.max(0, Math.min(GRADIENT_COLORS.length - 1, idx)))
-                    .putInt(KEY_MODE, MODE_GRADIENT)
+                    .putInt(accKey(KEY_GRADIENT_IDX), Math.max(0, Math.min(GRADIENT_COLORS.length - 1, idx)))
+                    .putInt(accKey(KEY_MODE), MODE_GRADIENT)
                     .apply();
         }
         KiwigramThemeConfig.notifyThemeChanged();
@@ -107,23 +116,13 @@ public final class KiwigramNickStyle {
 
     public static int getGlowMode() {
         SharedPreferences p = getPrefs();
-        return p != null ? Math.max(GLOW_NONE, Math.min(GLOW_STRONG_NEON, p.getInt(KEY_GLOW_MODE, GLOW_NONE))) : GLOW_NONE;
+        if (p == null) return GLOW_NONE;
+        return Math.max(GLOW_NONE, Math.min(GLOW_STRONG_NEON, p.getInt(accKey(KEY_GLOW_MODE), GLOW_NONE)));
     }
 
     public static void setGlowMode(int glow) {
         SharedPreferences p = getPrefs();
-        if (p != null) p.edit().putInt(KEY_GLOW_MODE, Math.max(GLOW_NONE, Math.min(GLOW_STRONG_NEON, glow))).apply();
-        KiwigramThemeConfig.notifyThemeChanged();
-    }
-
-    public static boolean isApplyToAllChats() {
-        SharedPreferences p = getPrefs();
-        return p != null && p.getBoolean(KEY_APPLY_ALL, true);
-    }
-
-    public static void setApplyToAllChats(boolean v) {
-        SharedPreferences p = getPrefs();
-        if (p != null) p.edit().putBoolean(KEY_APPLY_ALL, v).apply();
+        if (p != null) p.edit().putInt(accKey(KEY_GLOW_MODE), Math.max(GLOW_NONE, Math.min(GLOW_STRONG_NEON, glow))).apply();
         KiwigramThemeConfig.notifyThemeChanged();
     }
 
@@ -142,15 +141,6 @@ public final class KiwigramNickStyle {
         if (g == GLOW_NEON) return base + " • Неон";
         if (g == GLOW_STRONG_NEON) return base + " • Яркий неон";
         return base;
-    }
-
-    public static String getGlowName(int glow) {
-        switch (glow) {
-            case GLOW_SHADOW: return "Мягкая тень";
-            case GLOW_NEON: return "Неоновое свечение";
-            case GLOW_STRONG_NEON: return "Яркое свечение";
-            default: return "Выкл";
-        }
     }
 
     public static int getGlowColor(int fallbackColor) {
@@ -239,9 +229,17 @@ public final class KiwigramNickStyle {
         tv.invalidate();
     }
 
+    /** Resets nickname style ONLY for the currently active account. */
     public static void reset() {
         SharedPreferences p = getPrefs();
-        if (p != null) p.edit().clear().apply();
+        if (p != null) {
+            p.edit()
+                    .remove(accKey(KEY_MODE))
+                    .remove(accKey(KEY_SOLID_COLOR))
+                    .remove(accKey(KEY_GRADIENT_IDX))
+                    .remove(accKey(KEY_GLOW_MODE))
+                    .apply();
+        }
         KiwigramThemeConfig.notifyThemeChanged();
     }
 }

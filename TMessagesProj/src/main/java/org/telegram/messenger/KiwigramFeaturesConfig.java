@@ -335,16 +335,20 @@ public final class KiwigramFeaturesConfig {
         }
     }
 
-    // ==================== #8 CUSTOM SLOGAN ====================
+    // ==================== #8 CUSTOM SLOGAN (PER ACCOUNT) ====================
+
+    private static String sloganKey() {
+        return KEY_CUSTOM_SLOGAN + "_" + org.telegram.ui.ActionBar.KiwigramThemeConfig.getCurrentAccountTag();
+    }
 
     public static String getCustomSettingsSlogan() {
         SharedPreferences p = getPrefs();
-        return p != null ? p.getString(KEY_CUSTOM_SLOGAN, "") : "";
+        return p != null ? p.getString(sloganKey(), "") : "";
     }
 
     public static void setCustomSettingsSlogan(String slogan) {
         SharedPreferences p = getPrefs();
-        if (p != null) p.edit().putString(KEY_CUSTOM_SLOGAN, slogan == null ? "" : slogan.trim()).apply();
+        if (p != null) p.edit().putString(sloganKey(), slogan == null ? "" : slogan.trim()).apply();
         notifyUi();
     }
 
@@ -627,6 +631,7 @@ public final class KiwigramFeaturesConfig {
         if (p != null) {
             p.edit()
                     .remove(KEY_CUSTOM_SLOGAN)
+                    .remove(sloganKey())
                     .remove(KEY_WEATHER_EFFECT)
                     .remove(KEY_GLOBAL_UI_FONT)
                     .remove(KEY_GLOBAL_CUSTOM_FONT_NAME)

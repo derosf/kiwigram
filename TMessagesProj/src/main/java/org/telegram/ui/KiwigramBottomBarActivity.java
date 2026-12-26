@@ -131,7 +131,7 @@ public class KiwigramBottomBarActivity extends BaseFragment {
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Форма и вид"));
-        items.add(UItem.asCheck(ID_STYLE_MATERIAL_YOU, "Панель Material You (до низа, как YouTube)").setChecked(KiwigramThemeConfig.isBottomBarMaterialYou()));
+        items.add(UItem.asCheck(ID_STYLE_MATERIAL_YOU, "Панель Material You").setChecked(KiwigramThemeConfig.isBottomBarMaterialYou()));
         int tr = KiwigramThemeConfig.getBottomBarTransparency();
         items.add(UItem.asButton(ID_TRANSPARENCY, "Прозрачность панели", tr == 0 ? "Непрозрачная (0%)" : tr + "%"));
         if (!KiwigramThemeConfig.isBottomBarMaterialYou()) {
@@ -139,7 +139,7 @@ public class KiwigramBottomBarActivity extends BaseFragment {
         }
         items.add(UItem.asCheck(ID_HIDE_LABELS, "Скрыть подписи вкладок").setChecked(KiwigramThemeConfig.isBottomBarHideLabels()));
         items.add(UItem.asButton(ID_BLUR_STYLE, "Эффект фона", KiwigramThemeConfig.getBlurModeName()));
-        items.add(UItem.asShadow("Material You закрепляет панель внизу до края экрана как в YouTube. Выключите, чтобы вернуть обычную плавающую панель."));
+        items.add(UItem.asShadow("Material You закрепляет панель внизу во всю ширину экрана. Выключите, чтобы вернуть плавающую панель."));
 
         items.add(UItem.asHeader("Какие вкладки показывать"));
         items.add(UItem.asCheck(ID_TAB_CONTACTS, "Контакты и новости").setChecked(KiwigramThemeConfig.isBottomBarShowContacts()));
@@ -375,7 +375,7 @@ public class KiwigramBottomBarActivity extends BaseFragment {
         root.addView(seekBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
 
         TextView hint = new TextView(context);
-        hint.setText("0% — плотная (как YouTube)  •  20% — лёгкая дымка  •  50% — полупрозрачная");
+        hint.setText("0% — плотная (или стандартный блюр)  •  25% — лёгкая дымка  •  60% — полупрозрачная");
         hint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
         hint.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
         hint.setGravity(Gravity.CENTER_HORIZONTAL);

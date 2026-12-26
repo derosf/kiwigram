@@ -1894,7 +1894,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (remote != null) {
                         if (remote.isCustomPhoto) {
                             android.graphics.Bitmap rBmp = org.telegram.ui.ActionBar.KiwigramBannerSync.getRemoteBannerBitmap(
-                                    remote.catboxId, this::invalidate);
+                                    remote, this::invalidate);
                             if (rBmp != null && !rBmp.isRecycled()) {
                                 drawKiwigramProfileBanner(canvas, getMeasuredWidth(), y1, rBmp, null);
                             }
@@ -6043,9 +6043,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         nameTextView = new SimpleTextView(context) {
             private void applyKiwiNick(int fallbackColor) {
-                boolean allow = (userId != 0 && userId == getUserConfig().getClientUserId())
-                        || org.telegram.ui.ActionBar.KiwigramNickStyle.isApplyToAllChats();
-                if (allow && org.telegram.ui.ActionBar.KiwigramNickStyle.isActive()) {
+                boolean isOwn = (userId != 0 && userId == getUserConfig().getClientUserId());
+                if (isOwn && org.telegram.ui.ActionBar.KiwigramNickStyle.isActive()) {
                     org.telegram.ui.ActionBar.KiwigramNickStyle.applyToSimpleTextView(this, fallbackColor);
                 } else {
                     org.telegram.ui.ActionBar.KiwigramNickStyle.clearFromPaint(getPaint(), fallbackColor);
@@ -10282,6 +10281,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             final long uid = (Long) args[0];
             if (uid == userId) {
                 userInfo = (TLRPC.UserFull) args[1];
+                if (topView != null) {
+                    topView.invalidate();
+                }
                 if (ratingView != null) {
                     ratingView.set(userInfo.stars_rating);
                 }

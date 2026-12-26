@@ -138,6 +138,25 @@ public class KiwigramThemeConfig {
     private static android.graphics.Typeface cachedNothingTypeface = null;
     private static android.graphics.Bitmap cachedProfileBannerBitmap = null;
     private static boolean profileBannerBitmapLoaded = false;
+    private static String cachedBannerAccountTag = null;
+
+    public static String getCurrentAccountTag() {
+        try {
+            int acc = org.telegram.messenger.UserConfig.selectedAccount;
+            long uid = org.telegram.messenger.UserConfig.getInstance(acc).getClientUserId();
+            return uid != 0 ? ("u" + uid) : ("a" + acc);
+        } catch (Throwable ignored) {
+            return "a0";
+        }
+    }
+
+    public static void onAccountSwitched() {
+        cachedProfileBannerBitmap = null;
+        profileBannerBitmapLoaded = false;
+        cachedBannerAccountTag = null;
+        KiwigramAvatarShape.current = getAvatarShape();
+        notifyThemeChanged();
+    }
 
     private static boolean hasAccent;
     private static int accentColor = DEFAULT_ACCENT;
@@ -214,7 +233,7 @@ public class KiwigramThemeConfig {
         bottomBarActiveColor = prefs.getInt(KEY_BOTTOM_BAR_ACTIVE_COLOR, DEFAULT_ACCENT);
         hasBottomBarInactiveColor = prefs.contains(KEY_BOTTOM_BAR_INACTIVE_COLOR);
         bottomBarInactiveColor = prefs.getInt(KEY_BOTTOM_BAR_INACTIVE_COLOR, 0xFF707579);
-        avatarShape = KiwigramAvatarShape.sanitize(prefs.getInt(KEY_AVATAR_SHAPE, KiwigramAvatarShape.CIRCLE));
+        avatarShape = KiwigramAvatarShape.sanitize(prefs.getInt(KEY_AVATAR_SHAPE + "_" + getCurrentAccountTag(), KiwigramAvatarShape.CIRCLE));
         KiwigramAvatarShape.current = avatarShape;
         motionBlurEnabled = prefs.getBoolean(KEY_MOTION_BLUR, false);
         motionBlurStrength = Math.max(0, Math.min(100, prefs.getInt(KEY_MOTION_BLUR_STRENGTH, 50)));
@@ -621,7 +640,14 @@ public class KiwigramThemeConfig {
 
     public static int getAvatarShape() {
         ensureLoaded();
-        return avatarShape;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            String k = KEY_AVATAR_SHAPE + "_" + getCurrentAccountTag();
+            int s = KiwigramAvatarShape.sanitize(prefs.getInt(k, KiwigramAvatarShape.CIRCLE));
+            KiwigramAvatarShape.current = s;
+            return s;
+        }
+        return KiwigramAvatarShape.CIRCLE;
     }
 
     public static void setAvatarShape(int shape) {
@@ -630,7 +656,7 @@ public class KiwigramThemeConfig {
         KiwigramAvatarShape.current = avatarShape;
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {
-            prefs.edit().putInt(KEY_AVATAR_SHAPE, avatarShape).apply();
+            prefs.edit().putInt(KEY_AVATAR_SHAPE + "_" + getCurrentAccountTag(), avatarShape).apply();
         }
         notifyThemeChanged();
     }
@@ -1830,24 +1856,31 @@ public class KiwigramThemeConfig {
         return BANNER_PRESET_COLORS[idx];
     }
 
+    private static String bannerKey(String base) {
+        return base + "_" + getCurrentAccountTag();
+    }
+
     public static int getProfileBannerMode() {
         ensureLoaded();
-        return profileBannerMode;
+        SharedPreferences prefs = getPrefs();
+        return prefs != null ? prefs.getInt(bannerKey(KEY_PROFILE_BANNER_MODE), PROFILE_BANNER_AUTO) : PROFILE_BANNER_AUTO;
     }
 
     public static int getProfileBannerPreset() {
         ensureLoaded();
-        return profileBannerPreset;
+        SharedPreferences prefs = getPrefs();
+        int idx = prefs != null ? prefs.getInt(bannerKey(KEY_PROFILE_BANNER_PRESET), 0) : 0;
+        return Math.max(0, Math.min(BANNER_PRESET_NAMES.length - 1, idx));
     }
 
     public static boolean hasCustomProfileBanner() {
-        ensureLoaded();
-        return profileBannerMode != PROFILE_BANNER_AUTO;
+        return getProfileBannerMode() != PROFILE_BANNER_AUTO;
     }
 
     public static boolean isProfileBannerBlendWithBg() {
         ensureLoaded();
-        return profileBannerBlendWithBg;
+        SharedPreferences prefs = getPrefs();
+        return prefs == null || prefs.getBoolean(bannerKey(KEY_PROFILE_BANNER_BLEND), true);
     }
 
     public static void setProfileBannerBlendWithBg(boolean blend) {
@@ -1855,42 +1888,36 @@ public class KiwigramThemeConfig {
         profileBannerBlendWithBg = blend;
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {
-            prefs.edit().putBoolean(KEY_PROFILE_BANNER_BLEND, blend).apply();
+            prefs.edit().putBoolean(bannerKey(KEY_PROFILE_BANNER_BLEND), blend).apply();
         }
         notifyThemeChanged();
     }
 
     public static boolean isProfileBannerShowOnOthers() {
-        ensureLoaded();
-        return profileBannerShowOnOthers;
+        return false;
     }
 
     public static void setProfileBannerShowOnOthers(boolean show) {
-        ensureLoaded();
-        profileBannerShowOnOthers = show;
-        SharedPreferences prefs = getPrefs();
-        if (prefs != null) {
-            prefs.edit().putBoolean(KEY_PROFILE_BANNER_OTHERS, show).apply();
-        }
-        notifyThemeChanged();
+        profileBannerShowOnOthers = false;
     }
 
     public static String getProfileBannerSummary() {
-        ensureLoaded();
-        if (profileBannerMode == PROFILE_BANNER_CUSTOM) return "Своё фото";
-        if (profileBannerMode == PROFILE_BANNER_PRESET) return getProfileBannerPresetName(profileBannerPreset);
+        int mode = getProfileBannerMode();
+        if (mode == PROFILE_BANNER_CUSTOM) return "Своё фото";
+        if (mode == PROFILE_BANNER_PRESET) return getProfileBannerPresetName(getProfileBannerPreset());
         return "По умолчанию";
     }
 
     public static void setProfileBannerPreset(int preset) {
         ensureLoaded();
-        profileBannerPreset = Math.max(0, Math.min(BANNER_PRESET_NAMES.length - 1, preset));
+        int clamped = Math.max(0, Math.min(BANNER_PRESET_NAMES.length - 1, preset));
+        profileBannerPreset = clamped;
         profileBannerMode = PROFILE_BANNER_PRESET;
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {
             prefs.edit()
-                    .putInt(KEY_PROFILE_BANNER_MODE, profileBannerMode)
-                    .putInt(KEY_PROFILE_BANNER_PRESET, profileBannerPreset)
+                    .putInt(bannerKey(KEY_PROFILE_BANNER_MODE), PROFILE_BANNER_PRESET)
+                    .putInt(bannerKey(KEY_PROFILE_BANNER_PRESET), clamped)
                     .apply();
         }
         notifyThemeChanged();
@@ -1902,19 +1929,20 @@ public class KiwigramThemeConfig {
         clearProfileBannerFile();
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {
-            prefs.edit().putInt(KEY_PROFILE_BANNER_MODE, PROFILE_BANNER_AUTO).apply();
+            prefs.edit().putInt(bannerKey(KEY_PROFILE_BANNER_MODE), PROFILE_BANNER_AUTO).apply();
         }
         notifyThemeChanged();
     }
 
     private static java.io.File getProfileBannerFile() {
         Context ctx = ApplicationLoader.applicationContext;
-        return ctx != null ? new java.io.File(ctx.getFilesDir(), "kiwigram_profile_banner.jpg") : null;
+        return ctx != null ? new java.io.File(ctx.getFilesDir(), "kiwigram_profile_banner_" + getCurrentAccountTag() + ".jpg") : null;
     }
 
     private static void clearProfileBannerFile() {
         cachedProfileBannerBitmap = null;
         profileBannerBitmapLoaded = false;
+        cachedBannerAccountTag = null;
         try {
             java.io.File f = getProfileBannerFile();
             if (f != null && f.exists()) {
@@ -1948,10 +1976,11 @@ public class KiwigramThemeConfig {
             }
             cachedProfileBannerBitmap = decoded;
             profileBannerBitmapLoaded = true;
+            cachedBannerAccountTag = getCurrentAccountTag();
             profileBannerMode = PROFILE_BANNER_CUSTOM;
             SharedPreferences prefs = getPrefs();
             if (prefs != null) {
-                prefs.edit().putInt(KEY_PROFILE_BANNER_MODE, PROFILE_BANNER_CUSTOM).apply();
+                prefs.edit().putInt(bannerKey(KEY_PROFILE_BANNER_MODE), PROFILE_BANNER_CUSTOM).apply();
             }
             notifyThemeChanged();
             return true;
@@ -1962,9 +1991,12 @@ public class KiwigramThemeConfig {
 
     public static android.graphics.Bitmap getProfileBannerBitmap() {
         ensureLoaded();
-        if (profileBannerMode != PROFILE_BANNER_CUSTOM) return null;
-        if (!profileBannerBitmapLoaded) {
+        if (getProfileBannerMode() != PROFILE_BANNER_CUSTOM) return null;
+        String tag = getCurrentAccountTag();
+        if (!profileBannerBitmapLoaded || !tag.equals(cachedBannerAccountTag)) {
             profileBannerBitmapLoaded = true;
+            cachedBannerAccountTag = tag;
+            cachedProfileBannerBitmap = null;
             try {
                 java.io.File f = getProfileBannerFile();
                 if (f != null && f.exists()) {

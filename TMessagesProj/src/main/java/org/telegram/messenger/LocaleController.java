@@ -1474,11 +1474,16 @@ public class LocaleController {
         if (value == null) {
             return "LOC_ERR:" + key;
         }
-        return rebrandKiwigram(key, value);
+        return rebrandKiwigram(key, res, value);
     }
 
-    private static String rebrandKiwigram(String key, String value) {
+    private static String rebrandKiwigram(String key, int res, String value) {
         if (value == null || (!value.contains("Telegram") && !value.contains("Телеграм"))) {
+            return value;
+        }
+        if (res == R.string.TelegramStars || res == R.string.TelegramBusiness
+                || res == R.string.TelegramFeatures || res == R.string.TelegramFAQ
+                || res == R.string.TelegramFaq || res == R.string.TelegramPremium) {
             return value;
         }
         if (key != null && (key.contains("Premium") || key.contains("Terms") || key.contains("Tos")
@@ -1491,6 +1496,10 @@ public class LocaleController {
         if (value.contains("http://") || value.contains("https://") || value.contains("t.me/")
                 || value.contains("telegram.org") || value.contains("@telegram")
                 || value.contains("Telegram Premium") || value.contains("Телеграм Премиум")
+                || value.contains("Telegram Stars") || value.contains("Звёзды Telegram") || value.contains("Звезды Telegram")
+                || value.contains("Telegram Business") || value.contains("Telegram для бизнеса")
+                || value.contains("Telegram FAQ") || value.contains("Вопросы о Telegram")
+                || value.contains("Telegram Features") || value.contains("Возможности Telegram")
                 || value.contains("Terms of Service") || value.contains("пользовательск")
                 || value.contains("Пользовательск") || value.contains("условия использован")
                 || value.contains("Условия использован") || value.contains("условиями использован")) {

@@ -85,9 +85,15 @@ class KiwigramAvatarFrameCard extends FrameLayout {
         detailsBox.setOrientation(LinearLayout.VERTICAL);
 
         tiles = new LinearLayout(context);
-        tiles.setOrientation(LinearLayout.HORIZONTAL);
+        tiles.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout row = null;
         for (int i = 1; i <= KiwigramAvatarFrames.COUNT; i++) {
             final int id = i;
+            if ((i - 1) % 3 == 0) {
+                row = new LinearLayout(context);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                tiles.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            }
             LinearLayout item = new LinearLayout(context);
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -101,7 +107,7 @@ class KiwigramAvatarFrameCard extends FrameLayout {
                 syncIfPublished();
                 refreshColors();
             });
-            tiles.addView(item, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 4, 0, 4, 0));
+            row.addView(item, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 4, 0, 4, 0));
         }
         detailsBox.addView(tiles, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 6, 0, 6, 4));
 
@@ -246,8 +252,8 @@ class KiwigramAvatarFrameCard extends FrameLayout {
             beta.setTextColor(accent);
         }
 
-        for (int i = 0; i < tiles.getChildCount(); i++) {
-            View item = tiles.getChildAt(i);
+        for (int i = 0; i < KiwigramAvatarFrames.COUNT; i++) {
+            View item = ((LinearLayout) tiles.getChildAt(i / 3)).getChildAt(i % 3);
             GradientDrawable itemBg = new GradientDrawable();
             itemBg.setCornerRadius(dp(18));
             itemBg.setColor(i + 1 == KiwigramAvatarFrames.getSelected() ? ColorUtils.setAlphaComponent(accent, 40) : 0);

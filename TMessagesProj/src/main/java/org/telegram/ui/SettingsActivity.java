@@ -867,17 +867,17 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
 
         if (!getMessagesController().premiumFeaturesBlocked()) {
-            items.add(SettingCell.Factory.of(11, 0xFFB659FF, 0xFF617CFF, R.drawable.ms_settings_premium, getString(R.string.TelegramPremium)));
+            items.add(SettingCell.Factory.of(11, 0xFFB659FF, 0xFF617CFF, R.drawable.settings_premium, getString(R.string.TelegramPremium)));
         }
         if (getMessagesController().starsPurchaseAvailable()) {
             StarsController c = StarsController.getInstance(currentAccount);
             long balance = c.getBalance().amount;
-            items.add(SettingCell.Factory.of(12, 0xFFEFA612, 0xFFE77512, R.drawable.ms_settings_stars, getString(R.string.TelegramStars), null, c.balanceAvailable() && balance > 0 ? StarsIntroActivity.formatStarsAmount(c.getBalance(), 0.85f, ' ') : ""));
+            items.add(SettingCell.Factory.of(12, 0xFFEFA612, 0xFFE77512, R.drawable.settings_stars, getString(R.string.TelegramStars), null, c.balanceAvailable() && balance > 0 ? StarsIntroActivity.formatStarsAmount(c.getBalance(), 0.85f, ' ') : ""));
         }
         final StarsController tonEarnings = StarsController.getTonInstance(currentAccount);
         final TL_stars.StarsAmount tonBalance = tonEarnings.getBalance();
         if (tonEarnings.balanceAvailable() && tonBalance.positive()) {
-            items.add(SettingCell.Factory.of(13, 0xFF1BA4ED, 0xFF1488E1, R.drawable.ms_settings_stars, getString(R.string.GramEarnings), null, StarsIntroActivity.formatStarsAmount(tonBalance, 0.85f, ' ')));
+            items.add(SettingCell.Factory.of(13, 0xFF1BA4ED, 0xFF1488E1, R.drawable.settings_stars, getString(R.string.GramEarnings), null, StarsIntroActivity.formatStarsAmount(tonBalance, 0.85f, ' ')));
         }
 
         if (!getMessagesController().premiumFeaturesBlocked()) {
@@ -1401,6 +1401,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         private int currentIconRes;
         private int currentColorTop;
+        private int currentColorBottom;
 
         @Override
         public void updateColors() {
@@ -1410,7 +1411,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             arrowView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider), PorterDuff.Mode.SRC_IN));
             final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
             final int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
-            if (hasBackground) {
+            boolean isOrigStarBrand = currentIconRes == R.drawable.settings_premium || currentIconRes == R.drawable.settings_stars;
+            if (hasBackground && isOrigStarBrand) {
+                iconBackground.setColor(currentColorTop, currentColorBottom != 0 ? currentColorBottom : currentColorTop);
+                iconBackground.setDrawBorder(false);
+                iconView.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
+            } else if (hasBackground) {
                 int[] pair = org.telegram.ui.ActionBar.PixelSettingsStyle.getIconColors(currentIconRes, currentColorTop, isDark, accent);
                 iconBackground.setColor(pair[0], pair[0]);
                 iconBackground.setDrawBorder(false);
@@ -1440,26 +1446,22 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         ) {
             currentIconRes = icon;
             currentColorTop = iconColorTop;
+            currentColorBottom = iconColorBottom;
             hasBackground = iconColorTop != 0 || iconColorBottom != 0;
             iconLayout.setVisibility(icon != 0 ? View.VISIBLE : View.GONE);
             titleView.setTranslationX(icon == 0 ? dp(2) : 0);
             subtitleView.setTranslationX(icon == 0 ? dp(2) : 0);
 
             boolean isKiwiIcon = icon == R.drawable.settings_kiwigram;
-            int iconSize = isKiwiIcon ? dp(mini ? 36 : 40) : dp(22);
+            int iconSize = isKiwiIcon ? dp(mini ? 36 : 38) : dp(22);
             if (iconView.getLayoutParams() != null && (iconView.getLayoutParams().width != iconSize || iconView.getLayoutParams().height != iconSize)) {
                 iconView.getLayoutParams().width = iconSize;
                 iconView.getLayoutParams().height = iconSize;
                 iconView.requestLayout();
             }
             if (isKiwiIcon) {
-                iconView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                iconView.setOutlineProvider(new android.view.ViewOutlineProvider() {
-                    @Override
-                    public void getOutline(View view, android.graphics.Outline outline) {
-                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(11));
-                    }
-                });
+                iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                iconView.setOutlineProvider(org.telegram.messenger.utils.ViewOutlineProviderImpl.BOUNDS_OVAL);
                 iconView.setClipToOutline(true);
             } else {
                 iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);

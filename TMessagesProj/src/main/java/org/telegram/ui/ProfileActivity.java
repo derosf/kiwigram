@@ -5849,6 +5849,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarGooey = new ProfileGooeyView(context);
         avatarGooey.addView(avatarContainer, LayoutHelper.createFrame(100, 100, Gravity.TOP | Gravity.LEFT));
         avatarContainer2.addView(avatarGooey, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        avatarContainer2.addView(new KiwigramFrameOverlay(context), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 //        avatarContainer2.addView(avatarContainer, LayoutHelper.createFrame(100, 100, Gravity.TOP | Gravity.LEFT, 64, 0, 0, 0));
         avatarImage = new AvatarImageView(context) {
             @Override
@@ -6971,7 +6972,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     return;
                 }
                 if (botInfo != null && userInfo != null && !TextUtils.isEmpty(userInfo.about)) {
-                    text = String.format("%s https://" + getMessagesController().linkPrefix + "/%s", userInfo.about, UserObject.getPublicUsername(user));
+                    text = String.format("%s https://" + getMessagesController().linkPrefix + "/%s", org.telegram.ui.ActionBar.KiwigramAvatarFrames.strip(userInfo.about), UserObject.getPublicUsername(user));
                 } else {
                     text = String.format("https://" + getMessagesController().linkPrefix + "/%s", UserObject.getPublicUsername(user));
                 }
@@ -7035,6 +7036,73 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         }
         return false;
+    }
+
+    /** Рамка поверх аватарки: следит за её положением и размером перед каждым кадром. */
+    private class KiwigramFrameOverlay extends View {
+        private float x, y, r, alpha;
+        private int frame, shape;
+        private final android.view.ViewTreeObserver.OnPreDrawListener tracker = () -> {
+            track();
+            return true;
+        };
+
+        KiwigramFrameOverlay(Context context) {
+            super(context);
+        }
+
+        private void track() {
+            int nextFrame = 0;
+            if (userId != 0) {
+                if (userId == getUserConfig().getClientUserId()) {
+                    nextFrame = org.telegram.ui.ActionBar.KiwigramAvatarFrames.getOwnFrame();
+                } else {
+                    if (org.telegram.ui.ActionBar.KiwigramAvatarFrames.isShowOthers() && userInfo != null) {
+                        nextFrame = org.telegram.ui.ActionBar.KiwigramAvatarFrames.decode(userInfo.about);
+                    }
+                    if (nextFrame == 0 && org.telegram.ui.ActionBar.KiwigramAvatarFrames.isShowOnOthers()) {
+                        nextFrame = org.telegram.ui.ActionBar.KiwigramAvatarFrames.getOwnFrame();
+                    }
+                }
+            }
+            float nx = 0, ny = 0, nr = 0, na = 0;
+            if (nextFrame != 0 && avatarContainer != null && avatarContainer.getVisibility() == VISIBLE) {
+                float size = avatarContainer.getWidth() * avatarContainer.getScaleX();
+                nr = size / 2f;
+                nx = avatarGooey.getX() + avatarContainer.getX() + nr;
+                ny = avatarGooey.getY() + avatarContainer.getY() + avatarContainer.getHeight() * avatarContainer.getScaleY() / 2f;
+                float expand = Math.max(0f, 1f - currentExpandAnimatorValue * 4f);
+                float collapse = Math.max(0f, Math.min(1f, (size - AndroidUtilities.dp(52)) / AndroidUtilities.dp(28)));
+                na = expand * collapse * avatarContainer.getAlpha();
+            }
+            int nextShape = org.telegram.ui.ActionBar.KiwigramAvatarShape.current;
+            if (nx != x || ny != y || nr != r || na != alpha || nextFrame != frame || nextShape != shape) {
+                x = nx;
+                y = ny;
+                r = nr;
+                alpha = na;
+                frame = nextFrame;
+                shape = nextShape;
+                invalidate();
+            }
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            getViewTreeObserver().addOnPreDrawListener(tracker);
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            getViewTreeObserver().removeOnPreDrawListener(tracker);
+            super.onDetachedFromWindow();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            org.telegram.ui.ActionBar.KiwigramAvatarFrames.draw(canvas, x, y, r, frame, alpha);
+        }
     }
 
     private void setAvatarExpandProgress(float animatedFracture) {
@@ -8280,7 +8348,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             } else if (position == channelInfoRow) {
                 text = chatInfo != null ? chatInfo.about : null;
             } else {
-                text = userInfo != null ? userInfo.about : null;
+                text = userInfo != null ? org.telegram.ui.ActionBar.KiwigramAvatarFrames.strip(userInfo.about) : null;
             }
             final String finalText = text;
             if (TextUtils.isEmpty(finalText)) {
@@ -11807,7 +11875,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 versionRow = rowCount++;
             } else {
                 String username = UserObject.getPublicUsername(user);
-                boolean hasInfo = userInfo != null && !TextUtils.isEmpty(userInfo.about) || user != null && !TextUtils.isEmpty(username);
+                boolean hasInfo = userInfo != null && !TextUtils.isEmpty(org.telegram.ui.ActionBar.KiwigramAvatarFrames.strip(userInfo.about)) || user != null && !TextUtils.isEmpty(username);
                 boolean hasPhone = user != null && (!TextUtils.isEmpty(user.phone) || !TextUtils.isEmpty(vcardPhone));
 
                 if (!isBot && userInfo != null && userInfo.unofficial_security_risk) {
@@ -11826,7 +11894,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (!isBot && (hasPhone || !hasInfo)) {
                     phoneRow = rowCount++;
                 }
-                if (userInfo != null && !TextUtils.isEmpty(userInfo.about)) {
+                if (userInfo != null && !TextUtils.isEmpty(org.telegram.ui.ActionBar.KiwigramAvatarFrames.strip(userInfo.about))) {
                     userInfoRow = rowCount++;
                 }
                 if (user != null && username != null) {
@@ -14612,7 +14680,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (position == userInfoRow) {
                         TLRPC.User user = userInfo.user != null ? userInfo.user : getMessagesController().getUser(userInfo.id);
                         boolean addlinks = isBot || (user != null && user.premium && userInfo.about != null);
-                        aboutLinkCell.setTextAndValue(userInfo.about, LocaleController.getString(R.string.UserBio), addlinks);
+                        aboutLinkCell.setTextAndValue(org.telegram.ui.ActionBar.KiwigramAvatarFrames.strip(userInfo.about), LocaleController.getString(R.string.UserBio), addlinks);
                     } else if (position == channelInfoRow) {
                         String text = chatInfo.about;
                         while (text.contains("\n\n\n")) {
@@ -14621,8 +14689,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         aboutLinkCell.setTextAndValue(text, LocaleController.getString(R.string.DescriptionPlaceholder), ChatObject.isChannel(currentChat) && !currentChat.megagroup);
                     } else if (position == bioRow) {
                         String value;
-                        if (userInfo == null || !TextUtils.isEmpty(userInfo.about)) {
-                            value = userInfo == null ? LocaleController.getString(R.string.Loading) : userInfo.about;
+                        if (userInfo == null || !TextUtils.isEmpty(org.telegram.ui.ActionBar.KiwigramAvatarFrames.strip(userInfo.about))) {
+                            value = userInfo == null ? LocaleController.getString(R.string.Loading) : org.telegram.ui.ActionBar.KiwigramAvatarFrames.strip(userInfo.about);
                             aboutLinkCell.setTextAndValue(value, LocaleController.getString(R.string.UserBio), getUserConfig().isPremium());
                             currentBio = userInfo != null ? userInfo.about : null;
                         } else {

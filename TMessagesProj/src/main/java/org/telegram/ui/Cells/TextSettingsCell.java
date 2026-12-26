@@ -136,7 +136,7 @@ public class TextSettingsCell extends FrameLayout {
 
         if (imageView.getVisibility() == VISIBLE) {
             if (imageViewIsColorful) {
-                imageView.measure(MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(38), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(38), MeasureSpec.EXACTLY));
+                imageView.measure(MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(29), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(29), MeasureSpec.EXACTLY));
             } else {
                 imageView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(getMeasuredHeight(), MeasureSpec.AT_MOST));
             }
@@ -254,8 +254,6 @@ public class TextSettingsCell extends FrameLayout {
             } else {
                 params.leftMargin = AndroidUtilities.dp(this.padding);
             }
-        } else if (!org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()) {
-            setColorfulIcon(resId, 0);
         } else {
             imageViewIsColorful = false;
             imageView.setImageResource(resId);
@@ -284,20 +282,16 @@ public class TextSettingsCell extends FrameLayout {
                 params.leftMargin = AndroidUtilities.dp(this.padding);
             }
         } else {
-            final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
-            final int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
-            int[] pair = org.telegram.ui.ActionBar.PixelSettingsStyle.getIconColors(resId, color, isDark, accent);
-            imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            int pad = AndroidUtilities.dp(8);
-            imageView.setPadding(pad, pad, pad, pad);
-            imageView.setBackground(Theme.createCircleDrawable(AndroidUtilities.dp(38), pair[0]));
+            imageView.setScaleType(ImageView.ScaleType.CENTER);
+            imageView.setPadding(AndroidUtilities.dp(2), AndroidUtilities.dp(2), AndroidUtilities.dp(2), AndroidUtilities.dp(2));
+            imageView.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(9), color));
             imageView.setImageResource(resId);
-            imageView.setColorFilter(new PorterDuffColorFilter(pair[1], PorterDuff.Mode.SRC_IN));
+            imageView.setColorFilter(new PorterDuffColorFilter(android.graphics.Color.WHITE, PorterDuff.Mode.SRC_IN));
             imageView.setVisibility(VISIBLE);
             if (LocaleController.isRTL) {
-                params.rightMargin = AndroidUtilities.dp(68);
+                params.rightMargin = AndroidUtilities.dp(65);
             } else {
-                params.leftMargin = AndroidUtilities.dp(68);
+                params.leftMargin = AndroidUtilities.dp(65);
             }
         }
     }

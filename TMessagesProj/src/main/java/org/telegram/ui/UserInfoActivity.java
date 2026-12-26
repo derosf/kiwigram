@@ -615,7 +615,7 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
 
         firstNameEdit.setText(currentFirstName = user.first_name);
         lastNameEdit.setText(currentLastName = user.last_name);
-        bioEdit.setText(currentBio = userFull.about);
+        bioEdit.setText(currentBio = org.telegram.ui.ActionBar.KiwigramAvatarFrames.strip(userFull.about));
         birthday = currentBirthday = userFull.birthday;
         if ((userFull.flags2 & 64) != 0) {
             currentChannel = userFull.personal_channel_id;
@@ -689,7 +689,7 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
             req1.last_name = user.last_name = lastNameEdit.getText().toString();
 
             req1.flags |= 4;
-            req1.about = userFull.about = bioEdit.getText().toString();
+            req1.about = userFull.about = org.telegram.ui.ActionBar.KiwigramAvatarFrames.withMarker(bioEdit.getText().toString(), org.telegram.ui.ActionBar.KiwigramAvatarFrames.decode(userFull.about));
             userFull.flags = TextUtils.isEmpty(userFull.about) ? (userFull.flags & ~2) : (userFull.flags | 2);
 
             requests.add(req1);

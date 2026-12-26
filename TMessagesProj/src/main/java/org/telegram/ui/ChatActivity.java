@@ -1302,7 +1302,6 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_SEND_MONEY = 117;
     public final static int OPTION_STOP_LIVE_LOCATION = 118;
     public final static int OPTION_GIFT_ONCHAIN_OFFER_DECLINE = 119;
-    public final static int OPTION_KIWIGRAM_EDIT_HISTORY = 120;
     public final static int OPTION_KIWIGRAM_TRANSLATE = 121;
 
     private final static int[] allowedNotificationsDuringChatListAnimations = new int[]{
@@ -35067,34 +35066,6 @@ public class ChatActivity extends BaseFragment implements
                 presentFragment(fragment);
                 break;
             }
-            case OPTION_KIWIGRAM_EDIT_HISTORY: {
-                if (selectedObject != null && getParentActivity() != null) {
-                    java.util.List<String> revs = org.telegram.messenger.KiwigramEditHistory.getFormattedHistory(dialog_id, selectedObject.getId());
-                    StringBuilder sb = new StringBuilder();
-                    for (int i = 0; i < revs.size(); i++) {
-                        if (i > 0) sb.append("\n\n");
-                        sb.append(revs.get(i));
-                    }
-                    CharSequence cur = getMessageContent(selectedObject, 0, false);
-                    if (!TextUtils.isEmpty(cur)) {
-                        if (sb.length() > 0) sb.append("\n\n");
-                        sb.append("Текущая версия:\n").append(cur);
-                    }
-                    final String fullText = sb.toString();
-                    AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity(), themeDelegate);
-                    b.setTitle("История изменений");
-                    b.setMessage(fullText.isEmpty() ? "История изменений пуста" : fullText);
-                    b.setPositiveButton("Закрыть", null);
-                    if (!fullText.isEmpty()) {
-                        b.setNeutralButton("Копировать", (d, w) -> {
-                            AndroidUtilities.addToClipboard(fullText);
-                            BulletinFactory.of(ChatActivity.this).createCopyBulletin("Скопировано").show();
-                        });
-                    }
-                    showDialog(b.create());
-                }
-                break;
-            }
             case OPTION_KIWIGRAM_TRANSLATE: {
                 if (selectedObject != null && getParentActivity() != null) {
                     CharSequence raw = getMessageCaption(selectedObject, selectedObjectGroup);
@@ -47962,11 +47933,6 @@ public class ChatActivity extends BaseFragment implements
             icons.add(R.drawable.outline_revert_24);
         }
 
-        if (selectedObject != null && org.telegram.messenger.KiwigramEditHistory.hasHistory(dialog_id, selectedObject.getId())) {
-            items.add("История изменений");
-            options.add(OPTION_KIWIGRAM_EDIT_HISTORY);
-            icons.add(R.drawable.msg_edit);
-        }
         if (selectedObject != null && !selectedObject.isEphemeral() && !options.contains(OPTION_KIWIGRAM_TRANSLATE)) {
             CharSequence trText = getMessageCaption(selectedObject, selectedObjectGroup);
             if (TextUtils.isEmpty(trText)) {

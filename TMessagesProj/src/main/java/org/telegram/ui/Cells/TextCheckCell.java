@@ -456,20 +456,16 @@ public class TextCheckCell extends FrameLayout {
     public void setColorfullIcon(int color, int resId) {
         if (imageView == null) {
             imageView = new RLottieImageView(getContext());
-            imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            addView(imageView, LayoutHelper.createFrame(38, 38, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL, 16, 0, 16, 0));
-            padding = AndroidUtilities.dp(68);
+            imageView.setScaleType(ImageView.ScaleType.CENTER);
+            addView(imageView, LayoutHelper.createFrame(29, 29, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL, 19, 0, 19, 0));
+            padding = AndroidUtilities.dp(65);
             ((MarginLayoutParams) textView.getLayoutParams()).leftMargin = LocaleController.isRTL ? AndroidUtilities.dp(82) : padding;
             ((MarginLayoutParams) textView.getLayoutParams()).rightMargin = LocaleController.isRTL ? padding : AndroidUtilities.dp(82);
         }
-        final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
-        final int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
-        int[] pair = org.telegram.ui.ActionBar.PixelSettingsStyle.getIconColors(resId, color, isDark, accent);
         imageView.setVisibility(VISIBLE);
-        int pad = AndroidUtilities.dp(8);
-        imageView.setPadding(pad, pad, pad, pad);
+        imageView.setPadding(AndroidUtilities.dp(2), AndroidUtilities.dp(2), AndroidUtilities.dp(2), AndroidUtilities.dp(2));
         imageView.setImageResource(resId);
-        imageView.setColorFilter(new PorterDuffColorFilter(pair[1], PorterDuff.Mode.SRC_IN));
-        imageView.setBackground(Theme.createCircleDrawable(AndroidUtilities.dp(38), pair[0]));
+        imageView.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
+        imageView.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(9), color));
     }
 }

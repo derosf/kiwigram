@@ -299,7 +299,13 @@ public class FileLoadOperation {
     }
 
     private void updateParams() {
-        if ((preloadPrefixSize > 0 || MessagesController.getInstance(currentAccount).config.getfileExperimentalParams.get()) && !forceSmallChunk) {
+        int boost = KiwigramFeaturesConfig.getSpeedBoostMode();
+        if (boost == KiwigramFeaturesConfig.SPEED_BOOST_EXTREME && !forceSmallChunk) {
+            downloadChunkSizeBig = 1024 * 512;
+            maxDownloadRequests = 12;
+            maxDownloadRequestsBig = 16;
+            maxDownloadRequestsAnimation = 8;
+        } else if ((boost == KiwigramFeaturesConfig.SPEED_BOOST_FAST || preloadPrefixSize > 0 || MessagesController.getInstance(currentAccount).config.getfileExperimentalParams.get()) && !forceSmallChunk) {
             downloadChunkSizeBig = 1024 * 512;
             maxDownloadRequests = 8;
             maxDownloadRequestsBig = 8;
@@ -308,7 +314,7 @@ public class FileLoadOperation {
             maxDownloadRequests = 4;
             maxDownloadRequestsBig = 4;
         }
-        if (isStory) {
+        if (isStory && boost == KiwigramFeaturesConfig.SPEED_BOOST_OFF) {
             // On slow connections the first part of a visible story arrives sooner when parts are small.
             downloadChunkSizeBig = 1024 * 128;
             maxDownloadRequestsBig = 8;

@@ -1153,7 +1153,8 @@ public class EditTextBoldCursor extends EditTextEffects {
 
     /** Moves the canvas from the cursor's target {@code r} to where it is on its way there. */
     private void smoothCursor(Canvas canvas, Rect r) {
-        if (!smoothCursorEnabled) {
+        final boolean typingCursor = this instanceof EditTextCaption && KiwigramTypingAnim.smoothCursor();
+        if (!smoothCursorEnabled && !typingCursor) {
             cursorAnimX = Float.NaN;
             return;
         }
@@ -1162,7 +1163,7 @@ public class EditTextBoldCursor extends EditTextEffects {
             cursorAnimX = r.left;
             cursorAnimY = r.top;
         } else {
-            final float k = 1f - (float) Math.exp(-Math.min(64, now - cursorAnimTime) / 60f);
+            final float k = 1f - (float) Math.exp(-Math.min(64, now - cursorAnimTime) / (typingCursor ? KiwigramTypingAnim.cursorTau() : 60f));
             cursorAnimX += (r.left - cursorAnimX) * k;
             cursorAnimY += (r.top - cursorAnimY) * k;
             if (Math.abs(r.left - cursorAnimX) < .5f && Math.abs(r.top - cursorAnimY) < .5f) {

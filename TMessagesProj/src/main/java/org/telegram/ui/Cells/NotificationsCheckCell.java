@@ -71,8 +71,8 @@ public class NotificationsCheckCell extends FrameLayout {
         if (withImage) {
             imageView = new ImageView(context);
             imageView.setFocusable(false);
-            imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            addView(imageView, LayoutHelper.createFrame(38, 38, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL, 16, 0, 16, 0));
+            imageView.setScaleType(ImageView.ScaleType.CENTER);
+            addView(imageView, LayoutHelper.createFrame(48, 48, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL, 8, 0, 8, 0));
         }
 
         textView = new TextView(context);
@@ -87,7 +87,7 @@ public class NotificationsCheckCell extends FrameLayout {
         textView.setHorizontallyScrolling(true);
         textView.setSelected(true);
         org.telegram.messenger.KiwigramFeaturesConfig.applyGlobalUiFont(textView, false);
-        addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 80 : (withImage ? 68 : padding), 13 + (currentHeight - 70) / 2, LocaleController.isRTL ? (withImage ? 68 : padding) : 80, 0));
+        addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 80 : (withImage ? 64 : padding), 13 + (currentHeight - 70) / 2, LocaleController.isRTL ? (withImage ? 64 : padding) : 80, 0));
 
         valueTextView = new AnimatedTextView(context);
         valueTextView.setAnimationProperties(.55f, 0, 320, CubicBezierInterpolator.EASE_OUT_QUINT);
@@ -158,19 +158,9 @@ public class NotificationsCheckCell extends FrameLayout {
         textView.setText(text);
         if (imageView != null) {
             imageView.setImageResource(iconResId);
-            if (iconResId != 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()) {
-                final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
-                final int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
-                int[] pair = org.telegram.ui.ActionBar.PixelSettingsStyle.getIconColors(iconResId, 0, isDark, accent);
-                int pad = dp(8);
-                imageView.setPadding(pad, pad, pad, pad);
-                imageView.setBackground(Theme.createCircleDrawable(dp(38), pair[0]));
-                imageView.setColorFilter(new android.graphics.PorterDuffColorFilter(pair[1], PorterDuff.Mode.SRC_IN));
-            } else {
-                imageView.setPadding(0, 0, 0, 0);
-                imageView.setBackground(null);
-                ThemeBind.colorFilter(imageView, Theme.key_dialogIcon, PorterDuff.Mode.MULTIPLY);
-            }
+            imageView.setPadding(0, 0, 0, 0);
+            imageView.setBackground(null);
+            ThemeBind.colorFilter(imageView, Theme.key_dialogIcon, PorterDuff.Mode.MULTIPLY);
         }
         checkBox.setChecked(checked, iconType, animationsEnabled);
         setMultiline(multiline);

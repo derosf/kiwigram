@@ -170,16 +170,28 @@ public final class KiwigramFeaturesConfig {
         if (p != null) p.edit().putBoolean(KEY_GHOST_OFFLINE, v).apply();
     }
 
-    // ==================== #2 EDIT HISTORY ====================
+    // Speed Boost (Download & Upload acceleration)
+    private static final String KEY_SPEED_BOOST = "speed_boost_mode";
+    public static final int SPEED_BOOST_OFF = 0;
+    public static final int SPEED_BOOST_FAST = 1;
+    public static final int SPEED_BOOST_EXTREME = 2;
 
-    public static boolean isSaveEditHistory() {
+    public static int getSpeedBoostMode() {
         SharedPreferences p = getPrefs();
-        return p == null || p.getBoolean(KEY_SAVE_EDIT_HISTORY, true);
+        return p != null ? Math.max(SPEED_BOOST_OFF, Math.min(SPEED_BOOST_EXTREME, p.getInt(KEY_SPEED_BOOST, SPEED_BOOST_FAST))) : SPEED_BOOST_FAST;
     }
 
-    public static void setSaveEditHistory(boolean v) {
+    public static void setSpeedBoostMode(int mode) {
         SharedPreferences p = getPrefs();
-        if (p != null) p.edit().putBoolean(KEY_SAVE_EDIT_HISTORY, v).apply();
+        if (p != null) p.edit().putInt(KEY_SPEED_BOOST, Math.max(SPEED_BOOST_OFF, Math.min(SPEED_BOOST_EXTREME, mode))).apply();
+    }
+
+    public static String getSpeedBoostName() {
+        switch (getSpeedBoostMode()) {
+            case SPEED_BOOST_FAST: return "Быстрая (x2)";
+            case SPEED_BOOST_EXTREME: return "Максимальная (Турбо)";
+            default: return "Стандарт";
+        }
     }
 
     // ==================== #3 & #19 VOICE / VIDEO ====================

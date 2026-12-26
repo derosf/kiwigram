@@ -331,13 +331,13 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
             final float dragW = Math.min(Math.max(baseW, tabW - dp(2)), baseW + dp(12));
             final float sWidth = lerp(baseW, dragW, dragFactor);
 
-            final float baseH = dp(30);
-            final float dragH = dp(34);
+            final float baseH = dp(32);
+            final float dragH = dp(35);
             final float sHeight = lerp(baseH, dragH, dragFactor);
 
             final float baseTop = hideLabels
                     ? (getHeight() - baseH) / 2f
-                    : getPaddingTop();
+                    : getPaddingTop() + dp(1);
             final float pillCenterY = baseTop + baseH / 2f;
 
             canvas.drawRoundRect(

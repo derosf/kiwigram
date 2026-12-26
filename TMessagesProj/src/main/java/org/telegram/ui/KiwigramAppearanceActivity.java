@@ -109,6 +109,8 @@ public class KiwigramAppearanceActivity extends BaseFragment {
     private FrameLayout appIconPickerCard;
     private FrameLayout avatarShapePickerCard;
     private FrameLayout weatherPickerCard;
+    private KiwigramAvatarFrameCard avatarFrameCard;
+    private KiwigramTypingAnimCard typingAnimCard;
 
     @Override
     public View createView(Context context) {
@@ -131,6 +133,10 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         appIconPickerCard = buildAppIconPickerCard(context);
         avatarShapePickerCard = buildAvatarShapePickerCard(context);
         weatherPickerCard = buildWeatherPickerCard(context);
+        avatarFrameCard = new KiwigramAvatarFrameCard(context, () -> {
+            if (listView != null && listView.adapter != null) listView.adapter.update(true);
+        });
+        typingAnimCard = new KiwigramTypingAnimCard(context);
 
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, null);
         listView.setSections();
@@ -158,7 +164,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             items.add(UItem.asSpace(dp(72)));
         }
         if (livePreviewView != null) {
-            items.add(UItem.asCustomShadow(livePreviewView, 236));
+            items.add(UItem.asCustomShadow(livePreviewView, 258));
         }
 
         items.add(UItem.asHeader("Стиль и цвета"));
@@ -179,6 +185,12 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         items.add(UItem.asHeader("Форма аватарок"));
         if (avatarShapePickerCard != null) {
             items.add(UItem.asCustomShadow(avatarShapePickerCard, 146));
+        }
+        if (avatarFrameCard != null) {
+            items.add(UItem.asCustomShadow(avatarFrameCard, LayoutHelper.WRAP_CONTENT));
+        }
+        if (typingAnimCard != null) {
+            items.add(UItem.asCustomShadow(typingAnimCard, LayoutHelper.WRAP_CONTENT));
         }
 
         items.add(UItem.asHeader("Эффект поверх экрана"));
@@ -299,6 +311,13 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 break;
             case ID_RESET_ALL:
                 KiwigramThemeConfig.resetAll();
+                org.telegram.ui.Components.KiwigramTypingAnim.reset();
+                if (typingAnimCard != null) typingAnimCard.build();
+                boolean framePublished = org.telegram.ui.ActionBar.KiwigramAvatarFrames.isPublish();
+                org.telegram.ui.ActionBar.KiwigramAvatarFrames.reset();
+                if (framePublished) {
+                    org.telegram.ui.ActionBar.KiwigramAvatarFrames.sync(currentAccount, error -> {});
+                }
                 KiwigramFeaturesConfig.resetAppearanceExtras();
                 refreshUi();
                 if (getParentActivity() != null) Toast.makeText(getParentActivity(), "Все настройки оформления сброшены", Toast.LENGTH_SHORT).show();
@@ -747,6 +766,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 playSpringPop(v);
                 KiwigramThemeConfig.setAvatarShape(shape);
                 updateAvatarShapePickerCard();
+                if (avatarFrameCard != null) avatarFrameCard.refresh();
                 if (livePreviewView != null) livePreviewView.refresh();
             });
 
@@ -909,6 +929,8 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         updateAppIconPickerCard();
         updateAvatarShapePickerCard();
         updateWeatherPickerCard();
+        if (avatarFrameCard != null) avatarFrameCard.refresh();
+        if (typingAnimCard != null) typingAnimCard.build();
         if (listView != null && listView.adapter != null) {
             listView.setSections();
             listView.adapter.update(true);

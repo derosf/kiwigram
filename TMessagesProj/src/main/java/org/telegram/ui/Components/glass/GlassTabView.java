@@ -85,7 +85,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         imageView.setColorFilter(new PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN));
 
         textView = new TextView(context);
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f);
+        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.2f);
         textView.setSingleLine();
         textView.setLines(1);
         textView.setEllipsize(TextUtils.TruncateAt.END);
@@ -93,7 +93,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         textView.setGravity(Gravity.CENTER);
 
         defaultTextPaint = new TextPaint(textView.getPaint());
-        addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 31.5f, 0, 0));
+        addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 34.5f, 0, 0));
 
         counter = new AnimatedTextView.AnimatedTextDrawable();
         counter.setTypeface(AndroidUtilities.bold());
@@ -154,13 +154,13 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         if (selectedFactor > 0 && !skipDrawSelector) {
             final float alpha = AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(selectedFactor);
             final boolean isDark = Theme.isCurrentThemeDark();
-            // Google Messages / Material 3 active pill indicator (64dp x 30dp behind icon)
-            paintCounterBackground.setColor(Theme.multAlpha(colorSelected, (isDark ? 0.28f : 0.20f) * alpha));
+            // Material 3 Navigation Bar active pill indicator (64dp x 32dp behind icon, matching sample #3)
+            paintCounterBackground.setColor(Theme.multAlpha(colorSelected, (isDark ? 0.26f : 0.18f) * alpha));
             final float pillW = Math.min(viewWidth - dp(4), dp(64));
-            final float pillH = dp(30);
+            final float pillH = dp(32);
             final float pillLeft = (viewWidth - pillW) / 2f;
             final boolean hideLabels = !selfMeasure && org.telegram.ui.ActionBar.KiwigramThemeConfig.isBottomBarHideLabels();
-            final float pillTop = hideLabels ? Math.max(0f, (getHeight() - pillH) / 2f) : dp(0);
+            final float pillTop = hideLabels ? Math.max(0f, (getHeight() - pillH) / 2f) : dp(1);
             tmpRectF.set(pillLeft, pillTop, pillLeft + pillW, pillTop + pillH);
             final float r = pillH / 2f;
             final float sx = lerp(0.45f, 1f, selectedFactor) * MathUtils.clamp(attachScale, 0, 1);
@@ -240,7 +240,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         isSelectedAnimator.setValue(selected, animated);
         checkPlayAnimation(animated);
 
-        textView.setTypeface(selected ? AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_EXTRA_BOLD) : AndroidUtilities.bold());
+        textView.setTypeface(selected ? AndroidUtilities.bold() : android.graphics.Typeface.DEFAULT);
     }
 
     public boolean isTabSelected() {
@@ -523,12 +523,12 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             imageView.setLayoutParams(LayoutHelper.createFrame(
                     24, 24,
                     hideLabels ? Gravity.CENTER : (Gravity.CENTER_HORIZONTAL | Gravity.TOP),
-                    0, hideLabels ? 0 : 3, 0, 0
+                    0, hideLabels ? 0 : 5, 0, 0
             ));
         }
         if (backupImageView != null) {
             backupImageView.setLayoutParams(LayoutHelper.createFrame(
-                    22, 22,
+                    24, 24,
                     hideLabels ? Gravity.CENTER : (Gravity.CENTER_HORIZONTAL | Gravity.TOP),
                     0, hideLabels ? 0 : 5, 0, 0
             ));

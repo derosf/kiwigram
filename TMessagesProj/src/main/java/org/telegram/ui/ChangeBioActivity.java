@@ -178,7 +178,7 @@ public class ChangeBioActivity extends BaseFragment {
 
         TLRPC.UserFull userFull = MessagesController.getInstance(currentAccount).getUserFull(UserConfig.getInstance(currentAccount).getClientUserId());
         if (userFull != null && userFull.about != null) {
-            firstNameField.setText(userFull.about);
+            firstNameField.setText(org.telegram.ui.ActionBar.KiwigramAvatarFrames.strip(userFull.about));
             firstNameField.setSelection(firstNameField.length());
         }
 
@@ -205,7 +205,7 @@ public class ChangeBioActivity extends BaseFragment {
         if (currentName == null) {
             currentName = "";
         }
-        final String newName = firstNameField.getText().toString().replace("\n", "");
+        final String newName = org.telegram.ui.ActionBar.KiwigramAvatarFrames.withMarker(firstNameField.getText().toString().replace("\n", ""), org.telegram.ui.ActionBar.KiwigramAvatarFrames.decode(currentName));
         if (currentName.equals(newName)) {
             finishFragment();
             return;

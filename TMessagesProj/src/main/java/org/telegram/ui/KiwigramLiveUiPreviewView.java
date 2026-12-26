@@ -7,47 +7,103 @@ import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextPaint;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.KiwigramFeaturesConfig;
+import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.KiwigramAvatarShape;
 import org.telegram.ui.ActionBar.KiwigramThemeConfig;
+import org.telegram.ui.ActionBar.MessageDrawable;
 import org.telegram.ui.ActionBar.Theme;
 
 /**
- * Authentic live Telegram/Kiwigram mini-screen preview inside "Внешний вид" (#24).
- * Renders a realistic Telegram chat header, chat bubbles with tails/time/read checks,
- * input capsule, and bottom navigation pill that update live with theme settings.
+ * Real-engine Kiwigram UI live preview using Telegram's genuine drawables & renderer:
+ * - Real cached chat wallpaper ({@link Theme#getCachedWallpaper()})
+ * - Real {@link MessageDrawable} bubbles (authentic Bézier tails, radius, shadows)
+ * - Real system vector icons (back arrow, overflow, checkmarks, tab bar icons)
+ * - Real avatar shape ({@link KiwigramAvatarShape}) and Material 3 bottom navigation bar
  */
 public class KiwigramLiveUiPreviewView extends View {
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint subPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint timePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF frameRect = new RectF();
+    private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint titlePaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint subPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint inTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint outTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint timePaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint tabTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+
+    private final RectF cardRect = new RectF();
     private final RectF tmpRect = new RectF();
     private final RectF avatarRect = new RectF();
-    private final Path clipPath = new Path();
+    private final Path cardClipPath = new Path();
     private final Path avatarPath = new Path();
-    private final Path tailPath = new Path();
+
+    private final MessageDrawable inDrawable;
+    private final MessageDrawable outDrawable;
+
+    private Drawable backDrawable;
+    private Drawable moreDrawable;
+    private Drawable checkDrawable;
+    private Drawable halfCheckDrawable;
+    private Drawable tabChatsIcon;
+    private Drawable tabContactsIcon;
+    private Drawable tabSettingsIcon;
+
+    private int lastBubbleRadiusDp = -1;
 
     public KiwigramLiveUiPreviewView(Context context) {
         super(context);
-        strokePaint.setStyle(Paint.Style.STROKE);
-        strokePaint.setStrokeCap(Paint.Cap.ROUND);
-        strokePaint.setStrokeJoin(Paint.Join.ROUND);
+        borderPaint.setStyle(Paint.Style.STROKE);
+        borderPaint.setStrokeWidth(dp(1));
+
+        titlePaint.setTextSize(dp(14f));
+        subPaint.setTextSize(dp(11f));
+        inTextPaint.setTextSize(dp(14f));
+        outTextPaint.setTextSize(dp(14f));
+        timePaint.setTextSize(dp(10.5f));
+        tabTextPaint.setTextSize(dp(10.5f));
+
+        inDrawable = new MessageDrawable(MessageDrawable.TYPE_TEXT, false, false);
+        outDrawable = new MessageDrawable(MessageDrawable.TYPE_TEXT, true, false);
+
+        backDrawable = loadMutated(context, R.drawable.ic_ab_back);
+        moreDrawable = loadMutated(context, R.drawable.ic_ab_other);
+        checkDrawable = loadMutated(context, R.drawable.msg_check_s);
+        halfCheckDrawable = loadMutated(context, R.drawable.msg_halfcheck);
+        tabChatsIcon = loadMutated(context, R.drawable.gchat_tab_chat_outline);
+        tabContactsIcon = loadMutated(context, R.drawable.gchat_tab_contacts_outline);
+        tabSettingsIcon = loadMutated(context, R.drawable.gchat_tab_settings_filled);
+    }
+
+    private static Drawable loadMutated(Context ctx, int resId) {
+        try {
+            Drawable d = ContextCompat.getDrawable(ctx, resId);
+            return d != null ? d.mutate() : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     public void refresh() {
+        lastBubbleRadiusDp = -1;
+        inDrawable.forceInvalidatePath = true;
+        outDrawable.forceInvalidatePath = true;
         invalidate();
     }
 
@@ -55,7 +111,7 @@ public class KiwigramLiveUiPreviewView extends View {
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         super.onMeasure(
                 MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(dp(236), MeasureSpec.EXACTLY)
+                MeasureSpec.makeMeasureSpec(dp(258), MeasureSpec.EXACTLY)
         );
     }
 
@@ -68,227 +124,253 @@ public class KiwigramLiveUiPreviewView extends View {
         final boolean isDark = Theme.isCurrentThemeDark();
         final int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
         final int surface = Theme.getColor(Theme.key_windowBackgroundWhite);
+        final int windowBg = Theme.getColor(Theme.key_windowBackgroundGray);
         final int textPrimary = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
         final int textSecondary = Theme.getColor(Theme.key_windowBackgroundWhiteGrayText);
-        final int inBubble = Theme.getColor(Theme.key_chat_inBubble);
-        final int outBubble = Theme.getColor(Theme.key_chat_outBubble);
-        final int inText = Theme.getColor(Theme.key_chat_messageTextIn);
-        final int outText = Theme.getColor(Theme.key_chat_messageTextOut);
-        final int outTime = Theme.getColor(Theme.key_chat_outTimeText);
-        final int inTime = Theme.getColor(Theme.key_chat_inTimeText);
-        final int checkColor = Theme.getColor(Theme.key_chat_outSentCheck);
+        final int inTextColor = Theme.getColor(Theme.key_chat_messageTextIn);
+        final int outTextColor = Theme.getColor(Theme.key_chat_messageTextOut);
 
-        final float frameR = dp(Math.max(12, Math.min(28, KiwigramFeaturesConfig.getGlobalCornerRadiusDp())));
-        final float bubbleR = dp(Math.max(6, Math.min(18, org.telegram.messenger.SharedConfig.bubbleRadius)));
-        final boolean hideTail = KiwigramThemeConfig.isHideMessageTail();
+        final float cardR = dp(Math.max(10, Math.min(28, KiwigramFeaturesConfig.getGlobalCornerRadiusDp())));
         final int shape = KiwigramThemeConfig.getAvatarShape();
         final boolean centerTitle = KiwigramThemeConfig.isCenterTitle();
         final Typeface boldTf = KiwigramFeaturesConfig.getGlobalUiTypeface(true);
-        final Typeface regularTf = KiwigramFeaturesConfig.getGlobalUiTypeface(false);
+        final Typeface regTf = KiwigramFeaturesConfig.getGlobalUiTypeface(false);
 
-        frameRect.set(dp(16), dp(6), w - dp(16), h - dp(8));
-
-        // Subtle outer elevation border
-        clipPath.rewind();
-        clipPath.addRoundRect(frameRect, frameR, frameR, Path.Direction.CW);
+        cardRect.set(dp(16), dp(6), w - dp(16), h - dp(8));
 
         canvas.save();
-        canvas.clipPath(clipPath);
+        cardClipPath.rewind();
+        cardClipPath.addRoundRect(cardRect, cardR, cardR, Path.Direction.CW);
+        canvas.clipPath(cardClipPath);
 
-        // 1. Realistic Telegram chat wallpaper gradient
-        int wpTop = isDark
-                ? ColorUtils.blendARGB(0xFF0E1621, accent, 0.14f)
-                : ColorUtils.blendARGB(0xFFD5E6D3, accent, 0.18f);
-        int wpBot = isDark
-                ? ColorUtils.blendARGB(0xFF15202E, accent, 0.08f)
-                : ColorUtils.blendARGB(0xFFE5EFDF, accent, 0.10f);
-        paint.setShader(new LinearGradient(frameRect.left, frameRect.top, frameRect.right, frameRect.bottom, wpTop, wpBot, Shader.TileMode.CLAMP));
-        canvas.drawRect(frameRect, paint);
-        paint.setShader(null);
-
-        // 2. Authentic Telegram Top ActionBar
-        float headerH = dp(46);
-        float headerBot = frameRect.top + headerH;
-        paint.setColor(surface);
-        canvas.drawRect(frameRect.left, frameRect.top, frameRect.right, headerBot, paint);
-
-        // Subtle header divider (respects "Убрать разделители")
-        if (!KiwigramThemeConfig.isHideDividers()) {
-            paint.setColor(isDark ? 0x1FFFFFFF : 0x14000000);
-            canvas.drawRect(frameRect.left, headerBot - dp(0.75f), frameRect.right, headerBot, paint);
+        // 1. Real Telegram chat wallpaper
+        Drawable wallpaper = Theme.getCachedWallpaper();
+        if (wallpaper != null && !(wallpaper instanceof android.graphics.drawable.ColorDrawable)) {
+            wallpaper.setBounds((int) cardRect.left, (int) cardRect.top, (int) cardRect.right, (int) cardRect.bottom);
+            wallpaper.draw(canvas);
+            paint.setShader(null);
+            paint.setColor(isDark ? 0x30000000 : 0x16FFFFFF);
+            canvas.drawRect(cardRect, paint);
+        } else {
+            int topCol = ColorUtils.blendARGB(windowBg, accent, isDark ? 0.14f : 0.10f);
+            int botCol = ColorUtils.blendARGB(windowBg, accent, isDark ? 0.06f : 0.04f);
+            paint.setShader(new LinearGradient(cardRect.left, cardRect.top, cardRect.right, cardRect.bottom, topCol, botCol, Shader.TileMode.CLAMP));
+            canvas.drawRect(cardRect, paint);
+            paint.setShader(null);
         }
 
-        // Back arrow (←)
-        float backCx = frameRect.left + dp(18);
-        float headerCy = frameRect.top + headerH / 2f;
-        strokePaint.setColor(textPrimary);
-        strokePaint.setStrokeWidth(dp(1.8f));
-        canvas.drawLine(backCx - dp(4), headerCy, backCx + dp(5), headerCy, strokePaint);
-        canvas.drawLine(backCx - dp(4), headerCy, backCx + dp(0.5f), headerCy - dp(4.5f), strokePaint);
-        canvas.drawLine(backCx - dp(4), headerCy, backCx + dp(0.5f), headerCy + dp(4.5f), strokePaint);
+        // 2. Real Telegram ActionBar header
+        final float headerH = dp(48);
+        final float headerBot = cardRect.top + headerH;
+        paint.setColor(surface);
+        canvas.drawRect(cardRect.left, cardRect.top, cardRect.right, headerBot, paint);
+        if (!KiwigramThemeConfig.isHideDividers()) {
+            paint.setColor(Theme.getColor(Theme.key_divider));
+            canvas.drawRect(cardRect.left, headerBot - 1, cardRect.right, headerBot, paint);
+        }
 
-        // Avatar with user's selected shape
-        float avSize = dp(30);
-        float avLeft = frameRect.left + dp(34);
+        final float headerCy = cardRect.top + headerH / 2f;
+        if (backDrawable != null) {
+            backDrawable.setColorFilter(new PorterDuffColorFilter(textPrimary, PorterDuff.Mode.SRC_IN));
+            int sz = dp(20);
+            int bx = (int) (cardRect.left + dp(12));
+            int by = (int) (headerCy - sz / 2f);
+            backDrawable.setBounds(bx, by, bx + sz, by + sz);
+            backDrawable.draw(canvas);
+        }
+        if (moreDrawable != null) {
+            moreDrawable.setColorFilter(new PorterDuffColorFilter(textSecondary, PorterDuff.Mode.SRC_IN));
+            int sz = dp(20);
+            int mx = (int) (cardRect.right - dp(12) - sz);
+            int my = (int) (headerCy - sz / 2f);
+            moreDrawable.setBounds(mx, my, mx + sz, my + sz);
+            moreDrawable.draw(canvas);
+        }
+
+        // Avatar with live shape
+        float avSize = dp(32);
+        float avLeft = cardRect.left + dp(40);
         float avTop = headerCy - avSize / 2f;
         avatarRect.set(avLeft, avTop, avLeft + avSize, avTop + avSize);
         paint.setShader(new LinearGradient(avatarRect.left, avatarRect.top, avatarRect.right, avatarRect.bottom,
-                ColorUtils.blendARGB(accent, 0xFFFFFFFF, 0.18f), accent, Shader.TileMode.CLAMP));
+                ColorUtils.blendARGB(accent, 0xFFFFFFFF, 0.22f), accent, Shader.TileMode.CLAMP));
         KiwigramAvatarShape.buildPath(avatarPath, avatarRect, shape);
         canvas.drawPath(avatarPath, paint);
         paint.setShader(null);
 
-        textPaint.setTypeface(boldTf != null ? boldTf : AndroidUtilities.bold());
-        textPaint.setTextSize(dp(11.5f));
-        textPaint.setColor(0xFFFFFFFF);
-        float initW = textPaint.measureText("K");
-        canvas.drawText("K", avatarRect.centerX() - initW / 2f, avatarRect.centerY() + dp(4), textPaint);
+        titlePaint.setTypeface(boldTf != null ? boldTf : AndroidUtilities.bold());
+        titlePaint.setColor(0xFFFFFFFF);
+        titlePaint.setTextSize(dp(13));
+        float kw = titlePaint.measureText("K");
+        canvas.drawText("K", avatarRect.centerX() - kw / 2f, avatarRect.centerY() + dp(4.5f), titlePaint);
 
-        // Contact Name + Online status
-        textPaint.setTextSize(dp(13.5f));
-        textPaint.setColor(textPrimary);
-        subPaint.setTypeface(regularTf);
-        subPaint.setTextSize(dp(10.5f));
+        titlePaint.setColor(textPrimary);
+        titlePaint.setTextSize(dp(14));
+        subPaint.setTypeface(regTf);
         subPaint.setColor(accent);
         if (centerTitle) {
-            float nw = textPaint.measureText("Kiwigram");
+            float nw = titlePaint.measureText("Kiwigram");
             float sw = subPaint.measureText("в сети");
-            canvas.drawText("Kiwigram", frameRect.centerX() - nw / 2f, frameRect.top + dp(20), textPaint);
-            canvas.drawText("в сети", frameRect.centerX() - sw / 2f, frameRect.top + dp(34), subPaint);
+            canvas.drawText("Kiwigram", cardRect.centerX() - nw / 2f, cardRect.top + dp(21), titlePaint);
+            canvas.drawText("в сети", cardRect.centerX() - sw / 2f, cardRect.top + dp(36), subPaint);
         } else {
-            float tx = avLeft + avSize + dp(9);
-            canvas.drawText("Kiwigram", tx, frameRect.top + dp(20), textPaint);
-            canvas.drawText("в сети", tx, frameRect.top + dp(34), subPaint);
+            float tx = avLeft + avSize + dp(10);
+            canvas.drawText("Kiwigram", tx, cardRect.top + dp(21), titlePaint);
+            canvas.drawText("в сети", tx, cardRect.top + dp(36), subPaint);
         }
 
-        // 3-dot overflow menu icon on right
-        float dotX = frameRect.right - dp(16);
-        paint.setColor(textSecondary);
-        canvas.drawCircle(dotX, headerCy - dp(4.5f), dp(1.3f), paint);
-        canvas.drawCircle(dotX, headerCy, dp(1.3f), paint);
-        canvas.drawCircle(dotX, headerCy + dp(4.5f), dp(1.3f), paint);
-
-        // 3. Incoming Telegram Message Bubble
-        float msgAreaLeft = frameRect.left + dp(12);
-        float msgAreaRight = frameRect.right - dp(12);
-        float inTop = headerBot + dp(12);
-        String inStr = "Привет! Как тебе новый дизайн?";
-        textPaint.setTypeface(regularTf);
-        textPaint.setTextSize(dp(12.5f));
-        timePaint.setTypeface(regularTf);
-        timePaint.setTextSize(dp(9.5f));
-
-        float inTextW = textPaint.measureText(inStr);
-        float inTimeW = timePaint.measureText("21:41");
-        float inW = Math.min(msgAreaRight - msgAreaLeft - dp(24), inTextW + inTimeW + dp(26));
-        float inH = dp(33);
-        tmpRect.set(msgAreaLeft + dp(4), inTop, msgAreaLeft + dp(4) + inW, inTop + inH);
-        paint.setColor(inBubble);
-        canvas.drawRoundRect(tmpRect, bubbleR, bubbleR, paint);
-        if (!hideTail) {
-            tailPath.rewind();
-            tailPath.moveTo(tmpRect.left + dp(3), tmpRect.bottom - dp(9));
-            tailPath.quadTo(tmpRect.left + dp(1), tmpRect.bottom, tmpRect.left - dp(5), tmpRect.bottom);
-            tailPath.quadTo(tmpRect.left + dp(5), tmpRect.bottom, tmpRect.left + dp(12), tmpRect.bottom - dp(2));
-            tailPath.close();
-            canvas.drawPath(tailPath, paint);
+        // 3. Real Telegram MessageDrawable bubbles
+        final int curRadiusDp = KiwigramThemeConfig.getMessageBubbleRadiusDp();
+        if (lastBubbleRadiusDp != curRadiusDp) {
+            lastBubbleRadiusDp = curRadiusDp;
+            inDrawable.forceInvalidatePath = true;
+            outDrawable.forceInvalidatePath = true;
         }
-        textPaint.setColor(inText);
-        canvas.drawText(inStr, tmpRect.left + dp(10), tmpRect.top + dp(20.5f), textPaint);
-        timePaint.setColor(inTime);
-        canvas.drawText("21:41", tmpRect.right - inTimeW - dp(8), tmpRect.bottom - dp(7), timePaint);
+        inTextPaint.setColor(inTextColor);
+        outTextPaint.setColor(outTextColor);
+        inTextPaint.setTypeface(KiwigramThemeConfig.getMessageTypeface(false));
+        outTextPaint.setTypeface(KiwigramThemeConfig.getMessageTypeface(true));
+        timePaint.setTypeface(regTf);
 
-        // 4. Outgoing Telegram Message Bubble (with real double checkmarks)
-        float outTop = tmpRect.bottom + dp(8);
-        String outStr = "Выглядит как настоящий Telegram!";
-        float outTextW = textPaint.measureText(outStr);
-        float outTimeW = timePaint.measureText("21:42");
-        float outW = Math.min(msgAreaRight - msgAreaLeft - dp(20), outTextW + outTimeW + dp(38));
-        float outH = dp(33);
-        tmpRect.set(msgAreaRight - dp(4) - outW, outTop, msgAreaRight - dp(4), outTop + outH);
-        paint.setColor(outBubble);
-        canvas.drawRoundRect(tmpRect, bubbleR, bubbleR, paint);
-        if (!hideTail) {
-            tailPath.rewind();
-            tailPath.moveTo(tmpRect.right - dp(3), tmpRect.bottom - dp(9));
-            tailPath.quadTo(tmpRect.right - dp(1), tmpRect.bottom, tmpRect.right + dp(5), tmpRect.bottom);
-            tailPath.quadTo(tmpRect.right - dp(5), tmpRect.bottom, tmpRect.right - dp(12), tmpRect.bottom - dp(2));
-            tailPath.close();
-            canvas.drawPath(tailPath, paint);
+        final int maxTextW = Math.max(dp(110), (int) cardRect.width() - dp(96));
+
+        // Incoming bubble
+        String inMsg = "Привет! Как тебе Kiwigram?";
+        String inTime = "12:40";
+        StaticLayout inLayout = buildLayout(inMsg, inTextPaint, maxTextW);
+        float inTextW = maxLineWidth(inLayout);
+        float inTimeW = timePaint.measureText(inTime);
+        float inLastW = inLayout.getLineCount() > 0 ? inLayout.getLineWidth(inLayout.getLineCount() - 1) : inTextW;
+        boolean inSameLine = (inLastW + dp(8) + inTimeW) <= maxTextW;
+        float inContentW = inSameLine ? Math.max(inTextW, inLastW + dp(8) + inTimeW) : Math.max(inTextW, inTimeW);
+        int inContentH = inLayout.getHeight() + (inSameLine ? 0 : dp(13));
+
+        int inLeft = (int) cardRect.left + dp(10);
+        int inTop = (int) headerBot + dp(12);
+        int inBubbleW = Math.min((int) Math.ceil(inContentW) + dp(8 + 2 + 22), (int) cardRect.width() - dp(32));
+        int inBubbleH = inContentH + dp(16);
+
+        inDrawable.setTop(inTop, (int) cardRect.width(), (int) cardRect.height(), false, false);
+        inDrawable.setBounds(inLeft, inTop, inLeft + inBubbleW, inTop + inBubbleH);
+        inDrawable.draw(canvas);
+
+        canvas.save();
+        canvas.translate(inLeft + dp(8 + 11), inTop + dp(8));
+        inLayout.draw(canvas);
+        canvas.restore();
+
+        timePaint.setColor(ColorUtils.setAlphaComponent(inTextColor, 165));
+        canvas.drawText(inTime, inLeft + inBubbleW - dp(2 + 10) - inTimeW, inTop + inBubbleH - dp(7), timePaint);
+
+        // Outgoing bubble
+        String outMsg = "Нативный дизайн Telegram!";
+        String outTime = "12:41";
+        StaticLayout outLayout = buildLayout(outMsg, outTextPaint, maxTextW);
+        float outTextW = maxLineWidth(outLayout);
+        float outTimeW = timePaint.measureText(outTime);
+        float checksW = checkDrawable != null ? dp(16) : 0;
+        float outMetaW = outTimeW + checksW;
+        float outLastW = outLayout.getLineCount() > 0 ? outLayout.getLineWidth(outLayout.getLineCount() - 1) : outTextW;
+        boolean outSameLine = (outLastW + dp(8) + outMetaW) <= maxTextW;
+        float outContentW = outSameLine ? Math.max(outTextW, outLastW + dp(8) + outMetaW) : Math.max(outTextW, outMetaW);
+        int outContentH = outLayout.getHeight() + (outSameLine ? 0 : dp(13));
+
+        int outBubbleW = Math.min((int) Math.ceil(outContentW) + dp(8 + 2 + 22), (int) cardRect.width() - dp(32));
+        int outBubbleH = outContentH + dp(16);
+        int outRight = (int) cardRect.right - dp(10);
+        int outLeft = outRight - outBubbleW;
+        int outTop = inTop + inBubbleH + dp(8);
+
+        outDrawable.setTop(outTop, (int) cardRect.width(), (int) cardRect.height(), false, false);
+        outDrawable.setBounds(outLeft, outTop, outRight, outTop + outBubbleH);
+        outDrawable.draw(canvas);
+
+        canvas.save();
+        canvas.translate(outLeft + dp(2 + 11), outTop + dp(8));
+        outLayout.draw(canvas);
+        canvas.restore();
+
+        int outMetaColor = ColorUtils.setAlphaComponent(outTextColor, 180);
+        timePaint.setColor(outMetaColor);
+        float outTimeX = outRight - dp(8 + 9) - outMetaW;
+        float outTimeY = outTop + outBubbleH - dp(7);
+        canvas.drawText(outTime, outTimeX, outTimeY, timePaint);
+
+        if (checkDrawable != null) {
+            PorterDuffColorFilter cf = new PorterDuffColorFilter(outMetaColor, PorterDuff.Mode.SRC_IN);
+            int cx = (int) (outTimeX + outTimeW + dp(2));
+            int cy = (int) (outTimeY - dp(10));
+            int csz = dp(12);
+            checkDrawable.setColorFilter(cf);
+            checkDrawable.setBounds(cx, cy, cx + csz, cy + csz);
+            checkDrawable.draw(canvas);
+            if (halfCheckDrawable != null) {
+                halfCheckDrawable.setColorFilter(cf);
+                halfCheckDrawable.setBounds(cx + dp(3.8f), cy, cx + dp(3.8f) + csz, cy + csz);
+                halfCheckDrawable.draw(canvas);
+            }
         }
-        textPaint.setColor(outText);
-        canvas.drawText(outStr, tmpRect.left + dp(10), tmpRect.top + dp(20.5f), textPaint);
-        timePaint.setColor(outTime);
-        canvas.drawText("21:42", tmpRect.right - outTimeW - dp(20), tmpRect.bottom - dp(7), timePaint);
 
-        // Double checkmarks (✓✓)
-        float ckX = tmpRect.right - dp(15);
-        float ckY = tmpRect.bottom - dp(10.5f);
-        strokePaint.setColor(checkColor);
-        strokePaint.setStrokeWidth(dp(1.25f));
-        canvas.drawLine(ckX, ckY, ckX + dp(2.3f), ckY + dp(2.4f), strokePaint);
-        canvas.drawLine(ckX + dp(2.3f), ckY + dp(2.4f), ckX + dp(6.2f), ckY - dp(2.2f), strokePaint);
-        canvas.drawLine(ckX + dp(3.6f), ckY + dp(0.6f), ckX + dp(5.2f), ckY + dp(2.4f), strokePaint);
-        canvas.drawLine(ckX + dp(5.2f), ckY + dp(2.4f), ckX + dp(9.1f), ckY - dp(2.2f), strokePaint);
-
-        // 5. Realistic Bottom Navigation Bar Pill (Chats / Contacts / Settings)
-        float barH = dp(40);
-        float barBot = frameRect.bottom - dp(10);
-        float barTop = barBot - barH;
-        float barR = Math.min(barH / 2f, dp(KiwigramThemeConfig.getBottomBarRadiusDp() * 0.72f));
-        tmpRect.set(frameRect.left + dp(14), barTop, frameRect.right - dp(14), barBot);
+        // 4. Real Material 3 Bottom Navigation Bar (matching sample #3: pill around active icon + label below)
+        float barH = dp(52);
+        float barTop = cardRect.bottom - barH;
         paint.setColor(Theme.getColor(Theme.key_glass_targetMainTabs));
-        canvas.drawRoundRect(tmpRect, barR, barR, paint);
-        strokePaint.setStrokeWidth(dp(0.8f));
-        strokePaint.setColor(isDark ? 0x24FFFFFF : 0x16000000);
-        canvas.drawRoundRect(tmpRect, barR, barR, strokePaint);
+        canvas.drawRect(cardRect.left, barTop, cardRect.right, cardRect.bottom, paint);
 
-        float segW = tmpRect.width() / 3f;
-        // Active pill under "Чаты"
-        RectF pill = new RectF(tmpRect.left + dp(4), tmpRect.top + dp(4), tmpRect.left + segW - dp(2), tmpRect.bottom - dp(4));
-        paint.setColor(ColorUtils.setAlphaComponent(accent, isDark ? 82 : 48));
-        canvas.drawRoundRect(pill, barR, barR, paint);
+        final int tabSelected = Theme.getColor(Theme.key_glass_tabSelected);
+        final int tabUnselected = Theme.getColor(Theme.key_glass_tabUnselected);
+        final float segW = cardRect.width() / 3f;
+        final String[] tabLabels = new String[]{"Чаты", "Контакты", "Настройки"};
+        final Drawable[] tabIcons = new Drawable[]{tabChatsIcon, tabContactsIcon, tabSettingsIcon};
 
-        String[] tabNames = new String[]{"Чаты", "Контакты", "Настройки"};
-        subPaint.setTextSize(dp(9.5f));
         for (int i = 0; i < 3; i++) {
-            float cx = tmpRect.left + segW * i + segW / 2f;
-            float iconCy = tmpRect.top + dp(14.5f);
-            boolean active = (i == 0);
-            int col = active ? accent : textSecondary;
-            drawMiniTabIcon(canvas, i, cx, iconCy, col);
-            subPaint.setTypeface(active ? (boldTf != null ? boldTf : AndroidUtilities.bold()) : regularTf);
-            subPaint.setColor(col);
-            float tw = subPaint.measureText(tabNames[i]);
-            canvas.drawText(tabNames[i], cx - tw / 2f, tmpRect.bottom - dp(7.5f), subPaint);
+            float cx = cardRect.left + segW * i + segW / 2f;
+            boolean active = (i == 2);
+            float pillTop = barTop + dp(5);
+            float pillH = dp(26);
+            if (active) {
+                float pillW = dp(52);
+                tmpRect.set(cx - pillW / 2f, pillTop, cx + pillW / 2f, pillTop + pillH);
+                paint.setColor(Theme.multAlpha(tabSelected, isDark ? 0.26f : 0.18f));
+                canvas.drawRoundRect(tmpRect, pillH / 2f, pillH / 2f, paint);
+            }
+            Drawable icon = tabIcons[i];
+            if (icon != null) {
+                int isz = dp(19);
+                int ix = (int) (cx - isz / 2f);
+                int iy = (int) (pillTop + (pillH - isz) / 2f);
+                icon.setColorFilter(new PorterDuffColorFilter(active ? tabSelected : tabUnselected, PorterDuff.Mode.SRC_IN));
+                icon.setBounds(ix, iy, ix + isz, iy + isz);
+                icon.draw(canvas);
+            }
+            tabTextPaint.setTypeface(active ? (boldTf != null ? boldTf : AndroidUtilities.bold()) : regTf);
+            tabTextPaint.setColor(active ? tabSelected : tabUnselected);
+            float tw = tabTextPaint.measureText(tabLabels[i]);
+            canvas.drawText(tabLabels[i], cx - tw / 2f, cardRect.bottom - dp(7), tabTextPaint);
         }
 
         canvas.restore();
 
-        // Crisp outer card stroke
-        strokePaint.setStrokeWidth(dp(1f));
-        strokePaint.setColor(isDark ? 0x26FFFFFF : 0x18000000);
-        canvas.drawRoundRect(frameRect, frameR, frameR, strokePaint);
+        borderPaint.setColor(isDark ? 0x24FFFFFF : 0x16000000);
+        canvas.drawRoundRect(cardRect, cardR, cardR, borderPaint);
     }
 
-    private void drawMiniTabIcon(Canvas canvas, int idx, float cx, float cy, int color) {
-        paint.setColor(color);
-        strokePaint.setColor(color);
-        strokePaint.setStrokeWidth(dp(1.4f));
-        if (idx == 0) {
-            // Chat bubble icon
-            RectF b = new RectF(cx - dp(6.5f), cy - dp(4.8f), cx + dp(6.5f), cy + dp(3.8f));
-            canvas.drawRoundRect(b, dp(3.2f), dp(3.2f), paint);
-            canvas.drawCircle(cx - dp(4f), cy + dp(4.4f), dp(1.5f), paint);
-        } else if (idx == 1) {
-            // Contacts person icon
-            canvas.drawCircle(cx, cy - dp(2.6f), dp(2.6f), strokePaint);
-            RectF arc = new RectF(cx - dp(5.5f), cy + dp(0.6f), cx + dp(5.5f), cy + dp(7.5f));
-            canvas.drawArc(arc, 185, 170, false, strokePaint);
-        } else {
-            // Settings gear circle
-            canvas.drawCircle(cx, cy, dp(4.2f), strokePaint);
-            canvas.drawCircle(cx, cy, dp(1.5f), paint);
+    private static StaticLayout buildLayout(String text, TextPaint paint, int maxWidth) {
+        float measured = paint.measureText(text);
+        int width = Math.max(dp(24), Math.min(maxWidth, (int) Math.ceil(measured) + dp(2)));
+        return StaticLayout.Builder.obtain(text, 0, text.length(), paint, width)
+                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                .setLineSpacing(0f, 1.0f)
+                .setIncludePad(false)
+                .build();
+    }
+
+    private static float maxLineWidth(StaticLayout layout) {
+        float max = 0f;
+        for (int i = 0; i < layout.getLineCount(); i++) {
+            float lw = layout.getLineWidth(i);
+            if (lw > max) max = lw;
         }
+        return max;
     }
 }

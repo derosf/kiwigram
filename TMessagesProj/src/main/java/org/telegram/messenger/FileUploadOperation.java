@@ -336,9 +336,21 @@ public class FileUploadOperation {
                     }
                     uploadChunkSize = chunkSize;
                 }
+                int boost = KiwigramFeaturesConfig.getSpeedBoostMode();
+                if (boost != KiwigramFeaturesConfig.SPEED_BOOST_OFF && !slowNetwork) {
+                    uploadChunkSize = Math.max(uploadChunkSize, isBigFile ? 512 : 256);
+                }
                 maxRequestsCount = Math.max(1, (slowNetwork ? maxUploadingSlowNetworkKBytes : maxUploadingKBytes) / uploadChunkSize);
-                // TDLib uploads premium files over 8 sessions.
-                uploadConnectionsCount = AccountInstance.getInstance(currentAccount).getUserConfig().isPremium() ? ConnectionsManager.UploadConnectionsCountPremium : 4;
+                if (boost == KiwigramFeaturesConfig.SPEED_BOOST_EXTREME && !slowNetwork) {
+                    maxRequestsCount = Math.max(maxRequestsCount, 12);
+                    uploadConnectionsCount = Math.max(8, ConnectionsManager.UploadConnectionsCountPremium);
+                } else if (boost == KiwigramFeaturesConfig.SPEED_BOOST_FAST && !slowNetwork) {
+                    maxRequestsCount = Math.max(maxRequestsCount, 8);
+                    uploadConnectionsCount = Math.max(8, ConnectionsManager.UploadConnectionsCountPremium);
+                } else {
+                    // TDLib uploads premium files over 8 sessions.
+                    uploadConnectionsCount = AccountInstance.getInstance(currentAccount).getUserConfig().isPremium() ? ConnectionsManager.UploadConnectionsCountPremium : 4;
+                }
 
                 if (isEncrypted) {
                     freeRequestIvs = new ArrayList<>(maxRequestsCount);

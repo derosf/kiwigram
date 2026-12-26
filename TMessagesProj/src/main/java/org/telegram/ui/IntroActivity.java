@@ -156,9 +156,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     public View createView(Context context) {
         logoDrawable = context.getResources().getDrawable(R.drawable.telegram_logo).mutate();
         logoDrawable.setBounds(0, dp(8.666f), dp(115), dp(35));
-        SpannableStringBuilder ssb = new SpannableStringBuilder(LocaleController.getString(R.string.Page1Title));
-        ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        titles[0] = ssb;
+        titles[0] = "Kiwigram";
 
 
         actionBar.setAddToContainer(false);
@@ -249,7 +247,15 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         frameContainerView.addView(frameLayout2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 0, 78, 0, 0));
 
         TextureView textureView = new TextureView(context);
+        textureView.setAlpha(0f);
         frameLayout2.addView(textureView, LayoutHelper.createFrame(ICON_WIDTH_DP, ICON_HEIGHT_DP, Gravity.CENTER));
+
+        android.widget.ImageView kiwiIntroLogo = new android.widget.ImageView(context);
+        kiwiIntroLogo.setImageResource(R.drawable.settings_kiwigram);
+        kiwiIntroLogo.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        kiwiIntroLogo.setOutlineProvider(org.telegram.messenger.utils.ViewOutlineProviderImpl.BOUNDS_OVAL);
+        kiwiIntroLogo.setClipToOutline(true);
+        frameLayout2.addView(kiwiIntroLogo, LayoutHelper.createFrame(126, 126, Gravity.CENTER));
         textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             @Override
             public void onSurfaceTextureAvailable(@NonNull SurfaceTexture surface, int width, int height) {
@@ -309,6 +315,12 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 }
                 float offset = (position * width + positionOffsetPixels - currentViewPagerPage * width) / width;
                 Intro.setScrollOffset(offset);
+                float firstPageProgress = position == 0 ? positionOffset : 1f;
+                float logoAlpha = Math.max(0f, Math.min(1f, 1f - firstPageProgress * 1.4f));
+                kiwiIntroLogo.setAlpha(logoAlpha);
+                kiwiIntroLogo.setScaleX(0.88f + 0.12f * logoAlpha);
+                kiwiIntroLogo.setScaleY(0.88f + 0.12f * logoAlpha);
+                textureView.setAlpha(1f - logoAlpha);
             }
 
             @Override

@@ -431,13 +431,19 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         imageView.setTranslationY(0);
     }
 
+    private static boolean isTopLevelPixelIcon(int resId) {
+        return resId == org.telegram.messenger.R.drawable.ms_kiwi_palette
+                || resId == org.telegram.messenger.R.drawable.ms_kiwi_tune
+                || resId == org.telegram.messenger.R.drawable.ms_settings_privacy
+                || resId == org.telegram.messenger.R.drawable.ms_settings_features;
+    }
+
     private void configurePixelIcon(int resId, int hintColor) {
         currentIconResId = resId;
         currentHintColor = hintColor;
-        boolean usePixelCircle = resId != 0
+        boolean usePixelCircle = isTopLevelPixelIcon(resId)
                 && !inDialogs
-                && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()
-                && resId != org.telegram.messenger.R.drawable.settings_kiwigram;
+                && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout();
         isKiwigramCircleIcon = usePixelCircle;
         imageView.setBackground(null);
         imageView.setTranslationX(0);
@@ -451,6 +457,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         } else {
             imageView.setScaleType(ImageView.ScaleType.CENTER);
             imageView.setPadding(0, dp(7), 0, 0);
+            imageView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider), PorterDuff.Mode.SRC_IN));
         }
     }
 
@@ -502,18 +509,13 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     }
 
     public void setTextAndIcon(CharSequence text, Drawable drawable, boolean divider) {
-        if (drawable != null && !(drawable instanceof RLottieDrawable) && !inDialogs && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()) {
-            configurePixelIcon(text != null ? text.toString().hashCode() : 1, 0);
-        } else {
-            clearPixelIcon();
-            offsetFromImage = getOffsetFromImage(false);
-            imageLeft = 18;
-            imageView.setColorFilter(null);
-            imageView.setPadding(0, dp(6), 0, 0);
-        }
+        clearPixelIcon();
+        offsetFromImage = getOffsetFromImage(false);
+        imageLeft = 18;
         textView.setText(text);
         textView.setRightDrawable(null);
         valueTextView.setText(valueText = null, false);
+        imageView.setColorFilter(null);
         if (drawable instanceof RLottieDrawable) {
             imageView.setAnimation((RLottieDrawable) drawable);
         } else {
@@ -522,6 +524,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         imageView.setVisibility(VISIBLE);
         valueTextView.setVisibility(GONE);
         valueImageView.setVisibility(GONE);
+        imageView.setPadding(0, dp(6), 0, 0);
         needDivider = divider;
         setWillNotDraw(!needDivider);
         if (emojiDrawable != null) {
@@ -530,18 +533,13 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     }
 
     public void setTextAndValueAndIcon(CharSequence text, CharSequence value, Drawable drawable, boolean divider) {
-        if (drawable != null && !(drawable instanceof RLottieDrawable) && !inDialogs && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()) {
-            configurePixelIcon(text != null ? text.toString().hashCode() : 1, 0);
-        } else {
-            clearPixelIcon();
-            offsetFromImage = getOffsetFromImage(false);
-            imageLeft = 18;
-            imageView.setColorFilter(null);
-            imageView.setPadding(0, dp(6), 0, 0);
-        }
+        clearPixelIcon();
+        offsetFromImage = getOffsetFromImage(false);
+        imageLeft = 18;
         textView.setText(text);
         textView.setRightDrawable(null);
         valueTextView.setText(valueText = value, false);
+        imageView.setColorFilter(null);
         if (drawable instanceof RLottieDrawable) {
             imageView.setAnimation((RLottieDrawable) drawable);
         } else {
@@ -550,6 +548,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         imageView.setVisibility(VISIBLE);
         valueTextView.setVisibility(VISIBLE);
         valueImageView.setVisibility(GONE);
+        imageView.setPadding(0, dp(6), 0, 0);
         needDivider = divider;
         setWillNotDraw(!needDivider);
         if (emojiDrawable != null) {
@@ -737,7 +736,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
 
     public void setColorfulIcon(int colorTop, int colorBottom, int resId) {
         if (!inDialogs && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()
-                && resId != 0 && resId != org.telegram.messenger.R.drawable.settings_kiwigram) {
+                && isTopLevelPixelIcon(resId)) {
             iconKeyColors = false;
             imageView.setVisibility(VISIBLE);
             configurePixelIcon(resId, colorTop);

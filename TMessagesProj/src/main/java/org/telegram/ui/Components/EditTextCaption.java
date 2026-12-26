@@ -90,10 +90,14 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
         void onSpansChanged();
     }
 
+    private KiwigramTypingAnim kiwigramTypingAnim;
+
     public EditTextCaption(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
         this.resourcesProvider = resourcesProvider;
         quoteColor = themedQuoteColor = Theme.getColor(Theme.key_chat_inQuote, resourcesProvider);
+        kiwigramTypingAnim = new KiwigramTypingAnim(this);
+        addTextChangedListener(kiwigramTypingAnim);
         addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -902,6 +906,7 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
         canvas.save();
         canvas.translate(0, offsetY);
         super.onDraw(canvas);
+        if (kiwigramTypingAnim != null) kiwigramTypingAnim.draw(canvas);
         try {
             if (captionLayout != null && userNameLength == length()) {
                 Paint paint = getPaint();

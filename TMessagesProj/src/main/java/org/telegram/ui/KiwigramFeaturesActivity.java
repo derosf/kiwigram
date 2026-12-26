@@ -12,7 +12,6 @@ import android.widget.Toast;
 
 import org.telegram.messenger.KiwigramAutoReply;
 import org.telegram.messenger.KiwigramDeletedMessages;
-import org.telegram.messenger.KiwigramEditHistory;
 import org.telegram.messenger.KiwigramFeaturesConfig;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
@@ -28,24 +27,24 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 /**
- * Kiwigram "Функции" screen: all non-appearance messaging features cleanly grouped:
- * - Удалённые и изменённые сообщения
+ * Kiwigram "Функции" screen: all non-appearance features cleanly grouped:
+ * - Ускорение загрузки и выгрузки
+ * - Удалённые сообщения
  * - Автоответчик и быстрые ответы
  * - Голосовые и видео (скорость, автовоспроизведение, перемотка)
  * - Локальный Telegram Premium
  */
 public class KiwigramFeaturesActivity extends BaseFragment {
 
-    private static final int ID_SAVE_DELETED = 1;
-    private static final int ID_CLEAR_DELETED = 2;
-    private static final int ID_SAVE_EDITS = 3;
-    private static final int ID_CLEAR_EDITS = 4;
-    private static final int ID_AUTO_REPLY = 5;
-    private static final int ID_QUICK_REPLIES = 6;
-    private static final int ID_VOICE_SPEED = 7;
-    private static final int ID_DISABLE_VOICE_AUTOPLAY = 8;
-    private static final int ID_VIDEO_SEEK = 9;
-    private static final int ID_LOCAL_PREMIUM = 10;
+    private static final int ID_SPEED_BOOST = 1;
+    private static final int ID_SAVE_DELETED = 2;
+    private static final int ID_CLEAR_DELETED = 3;
+    private static final int ID_AUTO_REPLY = 4;
+    private static final int ID_QUICK_REPLIES = 5;
+    private static final int ID_VOICE_SPEED = 6;
+    private static final int ID_DISABLE_VOICE_AUTOPLAY = 7;
+    private static final int ID_VIDEO_SEEK = 8;
+    private static final int ID_LOCAL_PREMIUM = 9;
 
     private UniversalRecyclerView listView;
 
@@ -92,12 +91,14 @@ public class KiwigramFeaturesActivity extends BaseFragment {
             items.add(UItem.asSpace(dp(72)));
         }
 
-        items.add(UItem.asHeader("Удалённые и изменённые сообщения"));
+        items.add(UItem.asHeader("Сеть и файлы"));
+        items.add(UItem.asButton(ID_SPEED_BOOST, "Ускорение загрузки и выгрузки", KiwigramFeaturesConfig.getSpeedBoostName()));
+        items.add(UItem.asShadow("Увеличивает размер чанков и число одновременных потоков при скачивании и отправке медиафайлов."));
+
+        items.add(UItem.asHeader("Удалённые сообщения"));
         items.add(UItem.asCheck(ID_SAVE_DELETED, "Сохранять удалённые сообщения").setChecked(KiwigramDeletedMessages.isSaveDeletedMessages()));
         items.add(UItem.asButton(ID_CLEAR_DELETED, "Очистить сохранённые пометки", String.valueOf(KiwigramDeletedMessages.getSavedCount())));
-        items.add(UItem.asCheck(ID_SAVE_EDITS, "История редактирования сообщений").setChecked(KiwigramFeaturesConfig.isSaveEditHistory()));
-        items.add(UItem.asButton(ID_CLEAR_EDITS, "Очистить историю правок", String.valueOf(KiwigramEditHistory.getTotalSavedCount())));
-        items.add(UItem.asShadow("Нажмите на отредактированное сообщение в чате → «История изменений», чтобы увидеть оригинал."));
+        items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Автоответчик и шаблоны"));
         items.add(UItem.asButton(ID_AUTO_REPLY, "Настройка автоответчика", KiwigramAutoReply.isEnabled() ? "Включён" : "Выключен"));
@@ -119,6 +120,9 @@ public class KiwigramFeaturesActivity extends BaseFragment {
         if (item == null) return;
         Context ctx = getParentActivity();
         switch (item.id) {
+            case ID_SPEED_BOOST:
+                showSpeedBoostPicker();
+                break;
             case ID_SAVE_DELETED:
                 boolean next = !KiwigramDeletedMessages.isSaveDeletedMessages();
                 KiwigramDeletedMessages.setSaveDeletedMessages(next);
@@ -128,15 +132,6 @@ public class KiwigramFeaturesActivity extends BaseFragment {
                 KiwigramDeletedMessages.clearHistory();
                 refresh();
                 if (ctx != null) Toast.makeText(ctx, "Список пометок очищен", Toast.LENGTH_SHORT).show();
-                break;
-            case ID_SAVE_EDITS:
-                KiwigramFeaturesConfig.setSaveEditHistory(!KiwigramFeaturesConfig.isSaveEditHistory());
-                refresh();
-                break;
-            case ID_CLEAR_EDITS:
-                KiwigramEditHistory.clearAll();
-                refresh();
-                if (ctx != null) Toast.makeText(ctx, "История правок очищена", Toast.LENGTH_SHORT).show();
                 break;
             case ID_AUTO_REPLY:
                 presentFragment(new KiwigramAutoReplyActivity());
@@ -161,6 +156,25 @@ public class KiwigramFeaturesActivity extends BaseFragment {
                 if (ctx != null) Toast.makeText(ctx, lp ? "Локальный Premium включён" : "Локальный Premium выключен", Toast.LENGTH_SHORT).show();
                 break;
         }
+    }
+
+    private void showSpeedBoostPicker() {
+        Context ctx = getParentActivity();
+        if (ctx == null) return;
+        String[] labels = new String[]{
+                "Стандарт (как в Telegram)",
+                "Быстрая (x2 — 512 КБ, 8 потоков)",
+                "Максимальная (Турбо — 512 КБ, до 16 потоков)"
+        };
+        AlertDialog.Builder b = new AlertDialog.Builder(ctx);
+        b.setTitle("Ускорение загрузки и выгрузки");
+        b.setItems(labels, (d, which) -> {
+            KiwigramFeaturesConfig.setSpeedBoostMode(which);
+            refresh();
+            Toast.makeText(ctx, "Режим скорости: " + KiwigramFeaturesConfig.getSpeedBoostName(), Toast.LENGTH_SHORT).show();
+        });
+        b.setNegativeButton("Отмена", null);
+        showDialog(b.create());
     }
 
     private void showQuickRepliesEditor() {

@@ -468,34 +468,74 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
 
         float centerY = getMeasuredHeight() / 2f;
         float left = selectorWidth / 2f, right = getMeasuredWidth() - selectorWidth / 2;
-        float top = centerY - AndroidUtilities.dp(lineWidthDp) / 2f, bottom = centerY + AndroidUtilities.dp(lineWidthDp) / 2f;
+        final float m3TrackH = (!twoSided && lineWidthDp <= 4) ? AndroidUtilities.dpf2(6.0f) : AndroidUtilities.dp(lineWidthDp);
+        float top = centerY - m3TrackH / 2f, bottom = centerY + m3TrackH / 2f;
 
-        rect.set(left, top, right, bottom);
-        drawProgressBar(canvas, rect, innerPaint1);
-        if (bufferedProgress > 0) {
-            innerPaint1.setColor(getThemedColor(Theme.key_player_progressCachedBackground));
-            rect.set(left, top, selectorWidth / 2f + bufferedProgress * (getMeasuredWidth() - selectorWidth), bottom);
-            drawProgressBar(canvas, rect, innerPaint1);
-        }
-        if (twoSided) {
-            canvas.drawRect(getMeasuredWidth() / 2 - AndroidUtilities.dp(1), getMeasuredHeight() / 2 - AndroidUtilities.dp(6), getMeasuredWidth() / 2 + AndroidUtilities.dp(1), getMeasuredHeight() / 2 + AndroidUtilities.dp(6), outerPaint1);
-            if (thumbX > (getMeasuredWidth() - selectorWidth) / 2) {
-                canvas.drawRect(getMeasuredWidth() / 2, getMeasuredHeight() / 2 - AndroidUtilities.dp(1), selectorWidth / 2 + thumbX, getMeasuredHeight() / 2 + AndroidUtilities.dp(1), outerPaint1);
-            } else {
-                canvas.drawRect(thumbX + selectorWidth / 2, getMeasuredHeight() / 2 - AndroidUtilities.dp(1), getMeasuredWidth() / 2, getMeasuredHeight() / 2 + AndroidUtilities.dp(1), outerPaint1);
+        if (!twoSided && lineWidthDp <= 4 && (timestamps == null || timestamps.isEmpty())) {
+            // Android 15/16 Material 3 Expressive Slider: thick pill track + split gap around vertical pill handle
+            float handleCx = left + thumbX;
+            float gap = AndroidUtilities.dpf2(5.5f);
+            float inactiveLeft = Math.min(right, handleCx + gap);
+            if (inactiveLeft < right) {
+                rect.set(inactiveLeft, top, right, bottom);
+                drawProgressBar(canvas, rect, innerPaint1);
+            }
+            if (bufferedProgress > 0) {
+                innerPaint1.setColor(getThemedColor(Theme.key_player_progressCachedBackground));
+                float bufRight = selectorWidth / 2f + bufferedProgress * (getMeasuredWidth() - selectorWidth);
+                if (bufRight > inactiveLeft) {
+                    rect.set(inactiveLeft, top, bufRight, bottom);
+                    drawProgressBar(canvas, rect, innerPaint1);
+                }
+            }
+            float activeRight = Math.max(left, handleCx - gap);
+            if (activeRight > left) {
+                if (minProgress >= 0) {
+                    float minX = Math.min(activeRight, left + minProgress * (right - left));
+                    if (activeRight > minX) {
+                        rect.set(minX, top, activeRight, bottom);
+                        drawProgressBar(canvas, rect, outerPaint1);
+                    }
+                    int wasAlpha = outerPaint1.getAlpha();
+                    if (minX > left) {
+                        rect.set(left, top, minX, bottom);
+                        outerPaint1.setAlpha((int) (0.50f * wasAlpha));
+                        drawProgressBar(canvas, rect, outerPaint1);
+                        outerPaint1.setAlpha(wasAlpha);
+                    }
+                } else {
+                    rect.set(left, top, activeRight, bottom);
+                    drawProgressBar(canvas, rect, outerPaint1);
+                }
             }
         } else {
-            if (minProgress >= 0) {
-                rect.set(left + minProgress * (right - left), top, left + thumbX, bottom);
-                drawProgressBar(canvas, rect, outerPaint1);
-                int wasAlpha = outerPaint1.getAlpha();
-                rect.set(left, top, left + minProgress * (right - left), bottom);
-                outerPaint1.setAlpha((int) (0.50f * wasAlpha));
-                drawProgressBar(canvas, rect, outerPaint1);
-                outerPaint1.setAlpha(wasAlpha);
+            rect.set(left, top, right, bottom);
+            drawProgressBar(canvas, rect, innerPaint1);
+            if (bufferedProgress > 0) {
+                innerPaint1.setColor(getThemedColor(Theme.key_player_progressCachedBackground));
+                rect.set(left, top, selectorWidth / 2f + bufferedProgress * (getMeasuredWidth() - selectorWidth), bottom);
+                drawProgressBar(canvas, rect, innerPaint1);
+            }
+            if (twoSided) {
+                canvas.drawRect(getMeasuredWidth() / 2 - AndroidUtilities.dp(1), getMeasuredHeight() / 2 - AndroidUtilities.dp(6), getMeasuredWidth() / 2 + AndroidUtilities.dp(1), getMeasuredHeight() / 2 + AndroidUtilities.dp(6), outerPaint1);
+                if (thumbX > (getMeasuredWidth() - selectorWidth) / 2) {
+                    canvas.drawRect(getMeasuredWidth() / 2, getMeasuredHeight() / 2 - AndroidUtilities.dp(1), selectorWidth / 2 + thumbX, getMeasuredHeight() / 2 + AndroidUtilities.dp(1), outerPaint1);
+                } else {
+                    canvas.drawRect(thumbX + selectorWidth / 2, getMeasuredHeight() / 2 - AndroidUtilities.dp(1), getMeasuredWidth() / 2, getMeasuredHeight() / 2 + AndroidUtilities.dp(1), outerPaint1);
+                }
             } else {
-                rect.set(left, top, left + thumbX, bottom);
-                drawProgressBar(canvas, rect, outerPaint1);
+                if (minProgress >= 0) {
+                    rect.set(left + minProgress * (right - left), top, left + thumbX, bottom);
+                    drawProgressBar(canvas, rect, outerPaint1);
+                    int wasAlpha = outerPaint1.getAlpha();
+                    rect.set(left, top, left + minProgress * (right - left), bottom);
+                    outerPaint1.setAlpha((int) (0.50f * wasAlpha));
+                    drawProgressBar(canvas, rect, outerPaint1);
+                    outerPaint1.setAlpha(wasAlpha);
+                } else {
+                    rect.set(left, top, left + thumbX, bottom);
+                    drawProgressBar(canvas, rect, outerPaint1);
+                }
             }
         }
 
@@ -535,15 +575,28 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
             }
         }
 
+        float pressT = Utilities.clamp((currentRadius - AndroidUtilities.dp(6)) / (float) Math.max(1, AndroidUtilities.dp(2)), 1f, 0f);
+        float m3HandleHalfW = AndroidUtilities.lerp(AndroidUtilities.dpf2(2.2f), AndroidUtilities.dpf2(1.5f), pressT);
+        float m3HandleHalfH = AndroidUtilities.lerp(AndroidUtilities.dpf2(10.0f), AndroidUtilities.dpf2(12.0f), pressT);
+        float cyHandle = y + thumbSize / 2f;
+
         if (transitionProgress < 1f) {
             final float oldCircleProgress = 1f - Easings.easeInQuad.getInterpolation(Math.min(1f, transitionProgress * 3f));
             final float newCircleProgress = Easings.easeOutQuad.getInterpolation(transitionProgress);
             if (oldCircleProgress > 0f) {
-                canvas.drawCircle(transitionThumbX + selectorWidth / 2, y + thumbSize / 2, currentRadius * oldCircleProgress, outerPaint1);
+                float ox = transitionThumbX + selectorWidth / 2f;
+                rect.set(ox - m3HandleHalfW * oldCircleProgress, cyHandle - m3HandleHalfH * oldCircleProgress,
+                        ox + m3HandleHalfW * oldCircleProgress, cyHandle + m3HandleHalfH * oldCircleProgress);
+                canvas.drawRoundRect(rect, m3HandleHalfW, m3HandleHalfW, outerPaint1);
             }
-            canvas.drawCircle(thumbX + selectorWidth / 2, y + thumbSize / 2, currentRadius * newCircleProgress, outerPaint1);
+            float nx = thumbX + selectorWidth / 2f;
+            rect.set(nx - m3HandleHalfW * newCircleProgress, cyHandle - m3HandleHalfH * newCircleProgress,
+                    nx + m3HandleHalfW * newCircleProgress, cyHandle + m3HandleHalfH * newCircleProgress);
+            canvas.drawRoundRect(rect, m3HandleHalfW, m3HandleHalfW, outerPaint1);
         } else {
-            canvas.drawCircle(thumbX + selectorWidth / 2, y + thumbSize / 2, currentRadius, outerPaint1);
+            float nx = thumbX + selectorWidth / 2f;
+            rect.set(nx - m3HandleHalfW, cyHandle - m3HandleHalfH, nx + m3HandleHalfW, cyHandle + m3HandleHalfH);
+            canvas.drawRoundRect(rect, m3HandleHalfW, m3HandleHalfW, outerPaint1);
         }
 
         drawTimestampLabel(canvas);
@@ -674,7 +727,7 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
     }
 
     private void drawProgressBar(Canvas canvas, RectF rect, Paint paint) {
-        float radius = AndroidUtilities.dp(2);
+        float radius = Math.max(AndroidUtilities.dp(2), (rect.bottom - rect.top) * 0.5f);
         if (timestamps == null || timestamps.isEmpty()) {
             canvas.drawRoundRect(rect, radius, radius, paint);
         } else {

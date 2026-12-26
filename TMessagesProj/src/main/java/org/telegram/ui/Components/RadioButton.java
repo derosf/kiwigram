@@ -48,7 +48,7 @@ public class RadioButton extends View {
         super(context);
         if (paint == null) {
             paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            paint.setStrokeWidth(AndroidUtilities.dp(2));
+            paint.setStrokeWidth(AndroidUtilities.dpf2(2.2f));
             paint.setStyle(Paint.Style.STROKE);
             checkedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             eraser = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -162,19 +162,16 @@ public class RadioButton extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         float circleProgress;
+        final int tonalUnchecked = checkedColor != 0
+                ? ColorUtils.blendARGB(color, checkedColor, 0.22f)
+                : color;
         if (progress <= 0.5f) {
-            paint.setColor(color);
-            checkedPaint.setColor(color);
+            paint.setColor(tonalUnchecked);
+            checkedPaint.setColor(tonalUnchecked);
             circleProgress = progress / 0.5f;
         } else {
             circleProgress = 2.0f - progress / 0.5f;
-            int r1 = Color.red(color);
-            int rD = (int) ((Color.red(checkedColor) - r1) * (1.0f - circleProgress));
-            int g1 = Color.green(color);
-            int gD = (int) ((Color.green(checkedColor) - g1) * (1.0f - circleProgress));
-            int b1 = Color.blue(color);
-            int bD = (int) ((Color.blue(checkedColor) - b1) * (1.0f - circleProgress));
-            int c = Color.rgb(r1 + rD, g1 + gD, b1 + bD);
+            int c = ColorUtils.blendARGB(tonalUnchecked, checkedColor, 1.0f - circleProgress);
             paint.setColor(c);
             checkedPaint.setColor(c);
         }

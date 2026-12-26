@@ -301,24 +301,124 @@ public class KiwigramThemeConfig {
     }
 
     public static int getSystemWallpaperAccent() {
+        Theme.ThemeInfo currentTheme = Theme.getCurrentTheme();
+        return getSystemWallpaperAccent(currentTheme != null && currentTheme.isDark());
+    }
+
+    public static int getSystemWallpaperAccent(boolean dark) {
         Context ctx = ApplicationLoader.applicationContext;
         if (ctx != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
-                return ctx.getColor(android.R.color.system_accent1_600) | 0xFF000000;
+                if (dark) {
+                    int a200 = ctx.getColor(android.R.color.system_accent1_200) | 0xFF000000;
+                    int a300 = ctx.getColor(android.R.color.system_accent1_300) | 0xFF000000;
+                    return androidx.core.graphics.ColorUtils.blendARGB(a200, a300, 0.35f) | 0xFF000000;
+                } else {
+                    return ctx.getColor(android.R.color.system_accent1_600) | 0xFF000000;
+                }
             } catch (Throwable ignored) {}
         }
-        return DEFAULT_ACCENT;
+        return dark ? lightenColor(DEFAULT_ACCENT, 0.25f) : DEFAULT_ACCENT;
     }
 
     public static int getSystemWallpaperSurface(boolean dark) {
+        return getMonetSurface(dark, 0, getSystemWallpaperAccent(dark));
+    }
+
+    /**
+     * Authentic Android 12-16 Material You 5-tier Monet tonal surface scale.
+     * level 0 = surface, 1 = surfaceContainerLow (cards), 2 = surfaceContainer,
+     * 3 = surfaceContainerHigh (dialogs/sheets/input), 4 = surfaceContainerHighest (tabs/badges).
+     */
+    public static int getMonetSurface(boolean dark, int level, int effAccent) {
         Context ctx = ApplicationLoader.applicationContext;
-        if (ctx != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (useWallpaperColors && ctx != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
-                int res = dark ? android.R.color.system_neutral1_900 : android.R.color.system_accent1_50;
+                if (dark) {
+                    int n1_900 = ctx.getColor(android.R.color.system_neutral1_900) | 0xFF000000;
+                    int n2_900 = ctx.getColor(android.R.color.system_neutral2_900) | 0xFF000000;
+                    int n2_800 = ctx.getColor(android.R.color.system_neutral2_800) | 0xFF000000;
+                    int a2_800 = ctx.getColor(android.R.color.system_accent2_800) | 0xFF000000;
+                    switch (level) {
+                        case 0:
+                            return androidx.core.graphics.ColorUtils.blendARGB(n1_900, n2_900, 0.55f);
+                        case 1:
+                            return androidx.core.graphics.ColorUtils.blendARGB(n2_900, n2_800, 0.38f);
+                        case 2:
+                            return androidx.core.graphics.ColorUtils.blendARGB(n2_900, n2_800, 0.65f);
+                        case 3:
+                            return androidx.core.graphics.ColorUtils.blendARGB(n2_800, a2_800, 0.32f);
+                        case 4:
+                        default:
+                            return androidx.core.graphics.ColorUtils.blendARGB(n2_800, a2_800, 0.52f);
+                    }
+                } else {
+                    int n1_10 = ctx.getColor(android.R.color.system_neutral1_10) | 0xFF000000;
+                    int n2_50 = ctx.getColor(android.R.color.system_neutral2_50) | 0xFF000000;
+                    int a1_50 = ctx.getColor(android.R.color.system_accent1_50) | 0xFF000000;
+                    int a2_100 = ctx.getColor(android.R.color.system_accent2_100) | 0xFF000000;
+                    switch (level) {
+                        case 0:
+                            return androidx.core.graphics.ColorUtils.blendARGB(n2_50, a1_50, 0.45f);
+                        case 1:
+                            return androidx.core.graphics.ColorUtils.blendARGB(n1_10, a1_50, 0.14f);
+                        case 2:
+                            return androidx.core.graphics.ColorUtils.blendARGB(n2_50, a2_100, 0.30f);
+                        case 3:
+                            return androidx.core.graphics.ColorUtils.blendARGB(a1_50, a2_100, 0.42f);
+                        case 4:
+                        default:
+                            return androidx.core.graphics.ColorUtils.blendARGB(a1_50, a2_100, 0.62f);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+        if (dark) {
+            switch (level) {
+                case 0:
+                    return androidx.core.graphics.ColorUtils.blendARGB(0xFF101217, effAccent, 0.08f);
+                case 1:
+                    return androidx.core.graphics.ColorUtils.blendARGB(0xFF191D24, effAccent, 0.10f);
+                case 2:
+                    return androidx.core.graphics.ColorUtils.blendARGB(0xFF212630, effAccent, 0.12f);
+                case 3:
+                    return androidx.core.graphics.ColorUtils.blendARGB(0xFF252B36, effAccent, 0.14f);
+                case 4:
+                default:
+                    return androidx.core.graphics.ColorUtils.blendARGB(0xFF282F3C, effAccent, 0.16f);
+            }
+        } else {
+            switch (level) {
+                case 0:
+                    return androidx.core.graphics.ColorUtils.blendARGB(0xFFEEF2FA, effAccent, 0.09f);
+                case 1:
+                    return androidx.core.graphics.ColorUtils.blendARGB(0xFFFCFDFF, effAccent, 0.025f);
+                case 2:
+                    return androidx.core.graphics.ColorUtils.blendARGB(0xFFEBEFF8, effAccent, 0.08f);
+                case 3:
+                    return androidx.core.graphics.ColorUtils.blendARGB(0xFFE7EDF8, effAccent, 0.11f);
+                case 4:
+                default:
+                    return androidx.core.graphics.ColorUtils.blendARGB(0xFFE2E9F7, effAccent, 0.14f);
+            }
+        }
+    }
+
+    public static int getPrimaryContainer(boolean dark, int effAccent) {
+        Context ctx = ApplicationLoader.applicationContext;
+        if (useWallpaperColors && ctx != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                int res = dark ? android.R.color.system_accent1_700 : android.R.color.system_accent1_100;
                 return ctx.getColor(res) | 0xFF000000;
             } catch (Throwable ignored) {}
         }
-        return dark ? 0xFF000000 : 0xFFF0F4EB;
+        return dark
+                ? androidx.core.graphics.ColorUtils.blendARGB(0xFF1D222C, effAccent, 0.36f)
+                : androidx.core.graphics.ColorUtils.blendARGB(0xFFFFFFFF, effAccent, 0.22f);
+    }
+
+    public static int getOnAccentColor(int accent) {
+        return androidx.core.graphics.ColorUtils.calculateLuminance(accent) > 0.44 ? 0xFF101318 : 0xFFFFFFFF;
     }
 
     public static void setUseWallpaperColors(boolean enabled) {
@@ -548,6 +648,7 @@ public class KiwigramThemeConfig {
         if (prefs != null) {
             prefs.edit().putInt(KEY_BLUR_MODE, blurMode).apply();
         }
+        org.telegram.utils.glass.GlassEngine.getCurrentGlassSettings();
         notifyThemeChanged();
     }
 
@@ -1411,12 +1512,19 @@ public class KiwigramThemeConfig {
             effLight = 0xFFEF474E;
         } else if (hasAccent) {
             effAccent = accentColor;
-            effDark = isDark ? lightenColor(effAccent, 0.22f) : darkenColor(effAccent, 0.85f);
+            if (isDark) {
+                float[] hsv = new float[3];
+                Color.colorToHSV(effAccent, hsv);
+                if (hsv[2] < 0.62f) {
+                    effAccent = lightenColor(effAccent, 0.24f);
+                }
+            }
+            effDark = isDark ? lightenColor(effAccent, 0.16f) : darkenColor(effAccent, 0.85f);
             effLight = lightenColor(effAccent, 0.16f);
         } else if (useWallpaperColors && isWallpaperColorsSupported()) {
-            effAccent = getSystemWallpaperAccent();
-            effDark = isDark ? lightenColor(effAccent, 0.22f) : darkenColor(effAccent, 0.85f);
-            effLight = lightenColor(effAccent, 0.16f);
+            effAccent = getSystemWallpaperAccent(isDark);
+            effDark = isDark ? lightenColor(effAccent, 0.10f) : darkenColor(effAccent, 0.85f);
+            effLight = lightenColor(effAccent, 0.14f);
         } else if (autoThemeAccent && currentTheme != null) {
             Theme.ThemeAccent accent = currentTheme.getAccent(false);
             if (accent != null && accent.accentColor != 0) {
@@ -1427,10 +1535,12 @@ public class KiwigramThemeConfig {
                     candidate = DEFAULT_ACCENT;
                 }
                 effAccent = candidate;
-                effDark = isDark ? lightenColor(effAccent, 0.22f) : darkenColor(effAccent, 0.85f);
+                effDark = isDark ? lightenColor(effAccent, 0.18f) : darkenColor(effAccent, 0.85f);
                 effLight = lightenColor(effAccent, 0.16f);
             }
         }
+        final int onAccent = getOnAccentColor(effAccent);
+        final int primaryContainer = getPrimaryContainer(isDark, effAccent);
 
         // Custom bottom bar colors (always highest priority for bottom navigation bar)
         if (hasBottomBarBgColor && key == Theme.key_glass_targetMainTabs) {
@@ -1549,110 +1659,140 @@ public class KiwigramThemeConfig {
                     || key == Theme.key_dialogBackgroundGray
                     || key == Theme.key_actionBarDefault
                     || key == Theme.key_actionBarDefaultArchived) {
-                return androidx.core.graphics.ColorUtils.blendARGB(0xFF111318, effAccent, 0.05f);
+                return getMonetSurface(true, 0, effAccent);
             }
             if (key == Theme.key_windowBackgroundWhite) {
-                return androidx.core.graphics.ColorUtils.blendARGB(0xFF1B1E24, effAccent, 0.06f);
+                return getMonetSurface(true, 1, effAccent);
             }
             if (key == Theme.key_dialogBackground
                     || key == Theme.key_actionBarDefaultSubmenuBackground
                     || key == Theme.key_chat_messagePanelBackground
                     || key == Theme.key_glass_targetMainTopPanel) {
-                return androidx.core.graphics.ColorUtils.blendARGB(0xFF23272F, effAccent, 0.09f);
+                return getMonetSurface(true, 3, effAccent);
             }
             if (key == Theme.key_glass_targetMainTabs) {
-                return androidx.core.graphics.ColorUtils.blendARGB(0xFF20242C, effAccent, 0.11f);
+                return getMonetSurface(true, 4, effAccent);
             }
             if (key == Theme.key_chats_pinnedOverlay) {
-                return androidx.core.graphics.ColorUtils.blendARGB(0xFF242830, effAccent, 0.08f);
+                return getMonetSurface(true, 2, effAccent);
             }
             if (key == Theme.key_actionBarDefaultTitle || key == Theme.key_actionBarDefaultIcon) {
-                return 0xFFE6E8EE;
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFFEAEFF8, effAccent, 0.06f);
             }
             if (key == Theme.key_actionBarDefaultSubtitle) {
-                return 0xFF9EA4B0;
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFFA0A7B5, effAccent, 0.10f);
             }
             if (!hasInBubble && key == Theme.key_chat_inBubble) {
-                return androidx.core.graphics.ColorUtils.blendARGB(0xFF252932, effAccent, 0.08f);
+                return getMonetSurface(true, 2, effAccent);
             }
             if (!hasInBubble && key == Theme.key_chat_inBubbleSelected) {
-                return androidx.core.graphics.ColorUtils.blendARGB(0xFF2F343F, effAccent, 0.12f);
+                return androidx.core.graphics.ColorUtils.blendARGB(getMonetSurface(true, 3, effAccent), effAccent, 0.14f);
             }
             if (!hasOutBubble) {
                 if (key == Theme.key_chat_outBubble
                         || key == Theme.key_chat_outBubbleGradient1
                         || key == Theme.key_chat_outBubbleGradient2
                         || key == Theme.key_chat_outBubbleGradient3) {
-                    return androidx.core.graphics.ColorUtils.blendARGB(0xFF1B1F26, effAccent, 0.44f);
+                    return primaryContainer;
                 }
                 if (key == Theme.key_chat_outBubbleGradientAnimated) {
                     return 0;
                 }
                 if (key == Theme.key_chat_outBubbleSelected) {
-                    return androidx.core.graphics.ColorUtils.blendARGB(0xFF1B1F26, effAccent, 0.56f);
+                    return androidx.core.graphics.ColorUtils.blendARGB(primaryContainer, effAccent, 0.22f);
                 }
             }
             if (!hideDividers && key == Theme.key_divider) {
-                return androidx.core.graphics.ColorUtils.blendARGB(0xFF2E333D, effAccent, 0.08f);
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFF2E333D, effAccent, 0.12f);
             }
         } else {
             if (key == Theme.key_windowBackgroundGray
                     || key == Theme.key_dialogBackgroundGray
                     || key == Theme.key_actionBarDefault
                     || key == Theme.key_actionBarDefaultArchived) {
-                if (useWallpaperColors && isWallpaperColorsSupported()) {
-                    return getSystemWallpaperSurface(false);
-                }
-                return androidx.core.graphics.ColorUtils.blendARGB(0xFFF2F5FA, effAccent, 0.05f);
+                return getMonetSurface(false, 0, effAccent);
             }
             if (key == Theme.key_windowBackgroundWhite) {
-                return androidx.core.graphics.ColorUtils.blendARGB(0xFFFFFFFF, effAccent, 0.015f);
+                return getMonetSurface(false, 1, effAccent);
             }
             if (key == Theme.key_dialogBackground
                     || key == Theme.key_actionBarDefaultSubmenuBackground
                     || key == Theme.key_chat_messagePanelBackground
                     || key == Theme.key_glass_targetMainTopPanel) {
-                return androidx.core.graphics.ColorUtils.blendARGB(0xFFEAEEF7, effAccent, 0.07f);
+                return getMonetSurface(false, 3, effAccent);
             }
             if (key == Theme.key_glass_targetMainTabs) {
-                return androidx.core.graphics.ColorUtils.blendARGB(0xFFE9EFF8, effAccent, 0.09f);
+                return getMonetSurface(false, 4, effAccent);
+            }
+            if (key == Theme.key_chats_pinnedOverlay) {
+                return getMonetSurface(false, 2, effAccent);
             }
             if (key == Theme.key_actionBarDefaultTitle || key == Theme.key_actionBarDefaultIcon) {
-                return 0xFF1A1C1E;
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFF1A1C1E, effAccent, 0.08f);
             }
             if (key == Theme.key_actionBarDefaultSubtitle) {
-                return 0xFF5F6368;
+                return androidx.core.graphics.ColorUtils.blendARGB(0xFF5F6368, effAccent, 0.12f);
             }
             if (key == Theme.key_actionBarDefaultSelector) {
-                return 0x16000000;
+                return androidx.core.graphics.ColorUtils.setAlphaComponent(effAccent, 26);
             }
             if (!hasInBubble && key == Theme.key_chat_inBubble) {
-                return androidx.core.graphics.ColorUtils.blendARGB(0xFFEDF1F8, effAccent, 0.05f);
+                return getMonetSurface(false, 2, effAccent);
             }
             if (!hasInBubble && key == Theme.key_chat_inBubbleSelected) {
-                return androidx.core.graphics.ColorUtils.blendARGB(0xFFE1E7F2, effAccent, 0.10f);
+                return androidx.core.graphics.ColorUtils.blendARGB(getMonetSurface(false, 3, effAccent), effAccent, 0.12f);
             }
             if (!hasOutBubble) {
                 if (key == Theme.key_chat_outBubble
                         || key == Theme.key_chat_outBubbleGradient1
                         || key == Theme.key_chat_outBubbleGradient2
                         || key == Theme.key_chat_outBubbleGradient3) {
-                    return androidx.core.graphics.ColorUtils.blendARGB(0xFFFFFFFF, effAccent, 0.24f);
+                    return primaryContainer;
                 }
                 if (key == Theme.key_chat_outBubbleGradientAnimated) {
                     return 0;
                 }
                 if (key == Theme.key_chat_outBubbleSelected) {
-                    return androidx.core.graphics.ColorUtils.blendARGB(0xFFFFFFFF, effAccent, 0.34f);
+                    return androidx.core.graphics.ColorUtils.blendARGB(primaryContainer, effAccent, 0.18f);
                 }
             }
         }
 
         if (applyAccent) {
+            if (key == Theme.key_chats_actionIcon
+                    || key == Theme.key_chats_unreadCounterText
+                    || key == Theme.key_featuredStickers_buttonText
+                    || key == Theme.key_dialogFloatingIcon
+                    || key == Theme.key_chat_goDownButtonCounter
+                    || key == Theme.key_checkboxSquareCheck
+                    || key == Theme.key_dialogCheckboxSquareCheck) {
+                return onAccent;
+            }
+            if (key == Theme.key_chats_unreadCounterMuted) {
+                return androidx.core.graphics.ColorUtils.blendARGB(
+                        isDark ? 0xFF333946 : 0xFFC5CEE0, effAccent, 0.24f);
+            }
+            if (key == Theme.key_chat_goDownButton
+                    || key == Theme.key_profile_actionBackground) {
+                return primaryContainer;
+            }
+            if (key == Theme.key_profile_actionPressedBackground) {
+                return androidx.core.graphics.ColorUtils.blendARGB(primaryContainer, effAccent, 0.22f);
+            }
+            if (key == Theme.key_profile_actionIcon) {
+                return isDark ? effLight : effDark;
+            }
+            if (key == Theme.key_dialogButtonSelector) {
+                return androidx.core.graphics.ColorUtils.setAlphaComponent(effAccent, isDark ? 42 : 28);
+            }
+            if (key == Theme.key_player_progressBackground) {
+                return androidx.core.graphics.ColorUtils.setAlphaComponent(effAccent, isDark ? 64 : 48);
+            }
             if (key == Theme.key_chats_actionBackground
                     || key == Theme.key_featuredStickers_addButton
                     || key == Theme.key_featuredStickers_addedIcon
                     || key == Theme.key_chats_unreadCounter
+                    || key == Theme.key_chat_goDownButtonCounterBackground
                     || key == Theme.key_chats_archiveBackground
                     || key == Theme.key_switchTrackChecked
                     || key == Theme.key_switch2TrackChecked
@@ -1667,6 +1807,9 @@ public class KiwigramThemeConfig {
                     || key == Theme.key_fastScrollActive
                     || key == Theme.key_avatar_backgroundArchivedHidden
                     || key == Theme.key_inappPlayerPlayPause
+                    || key == Theme.key_player_progress
+                    || key == Theme.key_chat_inAudioSeekbarFill
+                    || key == Theme.key_chat_inVoiceSeekbarFill
                     || key == Theme.key_returnToCallBackground
                     || key == Theme.key_sharedMedia_startStopLoadIcon
                     || key == Theme.key_dialog_liveLocationProgress

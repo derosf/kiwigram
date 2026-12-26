@@ -401,8 +401,11 @@ public class Switch extends View implements Theme.Colorable {
         final float thumbR = AndroidUtilities.lerp(AndroidUtilities.dpf2(8.0f), AndroidUtilities.dpf2(11.0f), progress) * scale;
         final float strokeW = AndroidUtilities.dpf2(1.8f) * scale;
         final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
-        final int m3OffOutline = isDark ? 0xFF8E9199 : 0xFF74777F;
-        final int m3OffTrackFill = isDark ? 0xFF2F3238 : 0xFFE3E5EC;
+        final int accentPreview = processColor(Theme.getColor(trackCheckedColorKey, resourcesProvider));
+        final int m3OffOutline = androidx.core.graphics.ColorUtils.blendARGB(
+                isDark ? 0xFF8E9199 : 0xFF74777F, accentPreview, isDark ? 0.22f : 0.16f);
+        final int m3OffTrackFill = androidx.core.graphics.ColorUtils.blendARGB(
+                isDark ? 0xFF2B2F37 : 0xFFE2E5EE, accentPreview, isDark ? 0.14f : 0.10f);
 
         int color1;
         int color2;

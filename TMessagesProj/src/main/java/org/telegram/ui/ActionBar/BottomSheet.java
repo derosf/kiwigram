@@ -1362,9 +1362,10 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         touchSlop = vc.getScaledTouchSlop();
 
         Rect padding = new Rect();
-        shadowDrawable = new FilterTrackingDrawable(context.getResources().getDrawable(R.drawable.sheet_shadow_round).mutate());
+        Drawable baseSheetDrawable = context.getResources().getDrawable(R.drawable.sheet_shadow_round).mutate();
+        baseSheetDrawable.getPadding(padding);
+        shadowDrawable = new FilterTrackingDrawable(new MaterialYouSheetDrawable(padding));
         shadowDrawable.setColorFilter(themedBackgroundFilter = new PorterDuffColorFilter(internalBackgroundColor = getThemedColor(Theme.key_dialogBackground), PorterDuff.Mode.MULTIPLY));
-        shadowDrawable.getPadding(padding);
         backgroundPaddingLeft = padding.left;
         backgroundPaddingTop = padding.top;
 
@@ -1555,6 +1556,8 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         }
 
         if (containerView == null) {
+            final Paint m3HandlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            final android.graphics.RectF m3HandleRect = new android.graphics.RectF();
             containerView = new FrameLayout(getContext()) {
                 @Override
                 public boolean hasOverlappingRendering() {
@@ -1569,9 +1572,27 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                     }
                     onContainerTranslationYChanged(translationY);
                 }
+
+                @Override
+                protected void dispatchDraw(Canvas canvas) {
+                    super.dispatchDraw(canvas);
+                    if (applyTopPadding && useBackgroundTopPadding && !isFullscreen && getMeasuredWidth() > dp(120)) {
+                        boolean dark = Theme.isCurrentThemeDark();
+                        int accent = KiwigramThemeConfig.getAccentColor();
+                        m3HandlePaint.setColor(ColorUtils.setAlphaComponent(
+                                ColorUtils.blendARGB(dark ? 0xFFFFFFFF : 0xFF1F242D, accent, 0.25f),
+                                dark ? 76 : 56));
+                        float hw = dp(36);
+                        float hh = AndroidUtilities.dpf2(3.6f);
+                        float cx = getMeasuredWidth() * 0.5f;
+                        float top = backgroundPaddingTop + AndroidUtilities.dpf2(2.8f);
+                        m3HandleRect.set(cx - hw * 0.5f, top, cx + hw * 0.5f, top + hh);
+                        canvas.drawRoundRect(m3HandleRect, hh * 0.5f, hh * 0.5f, m3HandlePaint);
+                    }
+                }
             };
             containerView.setBackgroundDrawable(shadowDrawable);
-            containerView.setPadding(backgroundPaddingLeft, (applyTopPadding ? dp(8) : 0) + backgroundPaddingTop - 1, backgroundPaddingLeft, (applyBottomPadding ? dp(8) : 0));
+            containerView.setPadding(backgroundPaddingLeft, (applyTopPadding ? dp(10) : 0) + backgroundPaddingTop - 1, backgroundPaddingLeft, (applyBottomPadding ? dp(8) : 0));
         }
         containerView.setVisibility(View.INVISIBLE);
         container.addView(containerView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
@@ -2724,5 +2745,97 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     @NonNull
     protected WindowInsetsCompat onApplyWindowInsetsToRoot(@NonNull View v, @NonNull WindowInsetsCompat insets) {
         return insets;
+    }
+
+    /**
+     * Vector Android 15/16 Material 3 Expressive bottom sheet surface with crisp 28dp top corners,
+     * preserving exact 9-patch padding and ColorFilter compatibility across all BottomSheet subclasses.
+     */
+    private static class MaterialYouSheetDrawable extends Drawable {
+        private final Rect padding;
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path path = new android.graphics.Path();
+        private final android.graphics.RectF rectF = new android.graphics.RectF();
+        private final float[] radii = new float[8];
+        private int alpha = 255;
+
+        MaterialYouSheetDrawable(Rect padding) {
+            this.padding = new Rect(padding);
+            fillPaint.setColor(0xFFFFFFFF);
+            fillPaint.setStyle(Paint.Style.FILL);
+            shadowPaint.setStyle(Paint.Style.FILL);
+            strokePaint.setStyle(Paint.Style.STROKE);
+            strokePaint.setStrokeWidth(AndroidUtilities.dpf2(0.85f));
+        }
+
+        @Override
+        public boolean getPadding(@NonNull Rect outPadding) {
+            outPadding.set(padding);
+            return true;
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            Rect b = getBounds();
+            if (b.isEmpty()) return;
+            float l = b.left + padding.left;
+            float t = b.top + padding.top;
+            float r = b.right - padding.right;
+            float bot = b.bottom;
+            if (r <= l || bot <= t) return;
+
+            float rad = Math.min(dp(28), Math.min((r - l) * 0.5f, (bot - t) * 0.5f));
+            radii[0] = radii[1] = radii[2] = radii[3] = rad;
+            radii[4] = radii[5] = radii[6] = radii[7] = 0f;
+
+            // Soft hardware-accelerated elevation halo
+            float aFrac = alpha / 255f;
+            if (padding.top > dp(2)) {
+                shadowPaint.setColor(ColorUtils.setAlphaComponent(0xFF000000, Math.round(16 * aFrac)));
+                rectF.set(Math.max(b.left, l - dp(2)), Math.max(b.top, t - dp(3)), Math.min(b.right, r + dp(2)), bot);
+                path.rewind();
+                path.addRoundRect(rectF, radii, android.graphics.Path.Direction.CW);
+                canvas.drawPath(path, shadowPaint);
+
+                shadowPaint.setColor(ColorUtils.setAlphaComponent(0xFF000000, Math.round(28 * aFrac)));
+                rectF.set(Math.max(b.left, l - dp(1)), Math.max(b.top, t - dp(1.5f)), Math.min(b.right, r + dp(1)), bot);
+                path.rewind();
+                path.addRoundRect(rectF, radii, android.graphics.Path.Direction.CW);
+                canvas.drawPath(path, shadowPaint);
+            }
+
+            rectF.set(l, t, r, bot);
+            path.rewind();
+            path.addRoundRect(rectF, radii, android.graphics.Path.Direction.CW);
+            fillPaint.setAlpha(alpha);
+            canvas.drawPath(path, fillPaint);
+
+            boolean dark = Theme.isCurrentThemeDark();
+            strokePaint.setColor(ColorUtils.setAlphaComponent(dark ? 0xFFFFFFFF : 0xFF000000, Math.round((dark ? 22 : 14) * aFrac)));
+            float half = strokePaint.getStrokeWidth() * 0.5f;
+            rectF.set(l + half, t + half, r - half, bot + dp(2));
+            path.rewind();
+            path.addRoundRect(rectF, radii, android.graphics.Path.Direction.CW);
+            canvas.drawPath(path, strokePaint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            this.alpha = alpha;
+            invalidateSelf();
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter colorFilter) {
+            fillPaint.setColorFilter(colorFilter);
+            invalidateSelf();
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
     }
 }

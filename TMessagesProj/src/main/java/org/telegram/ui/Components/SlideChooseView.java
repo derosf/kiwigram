@@ -249,7 +249,9 @@ public class SlideChooseView extends View {
                     float nct = MathUtils.clamp(1f - Math.min(Math.abs(a - selectedIndexAnimated), Math.abs(a - selectedIndexAnimated - 1)), 0, 1);
                     width -= AndroidUtilities.dp(3) * nct;
                     x += AndroidUtilities.dp(3) * nt;
-                    canvas.drawRect(x, cy - AndroidUtilities.dp(1), x + width, cy + AndroidUtilities.dp(1), paint);
+                    float trackHalfH = AndroidUtilities.dpf2(2.2f);
+                    AndroidUtilities.rectTmp.set(x, cy - trackHalfH, x + width, cy + trackHalfH);
+                    canvas.drawRoundRect(AndroidUtilities.rectTmp, trackHalfH, trackHalfH, paint);
                 }
             }
             int size = optionsSizes[a];
@@ -285,11 +287,15 @@ public class SlideChooseView extends View {
             }
         }
 
+        // Android 15/16 Material 3 Expressive vertical pill handle
         float cx = sideSide + (lineSize + gapSize * 2 + circleSize) * selectedIndexAnimated + circleSize / 2;
-        paint.setColor(ColorUtils.setAlphaComponent(getThemedColor(Theme.key_switchTrackChecked), 80));
-        canvas.drawCircle(cx, cy, AndroidUtilities.dp(12 * movingAnimated), paint);
+        paint.setColor(ColorUtils.setAlphaComponent(getThemedColor(Theme.key_switchTrackChecked), 64));
+        canvas.drawCircle(cx, cy, AndroidUtilities.dp(14 * movingAnimated), paint);
         paint.setColor(getThemedColor(Theme.key_switchTrackChecked));
-        canvas.drawCircle(cx, cy, AndroidUtilities.dp(6), paint);
+        float pillHalfW = AndroidUtilities.lerp(AndroidUtilities.dpf2(2.4f), AndroidUtilities.dpf2(1.8f), movingAnimated);
+        float pillHalfH = AndroidUtilities.lerp(AndroidUtilities.dpf2(9.0f), AndroidUtilities.dpf2(11.0f), movingAnimated);
+        AndroidUtilities.rectTmp.set(cx - pillHalfW, cy - pillHalfH, cx + pillHalfW, cy + pillHalfH);
+        canvas.drawRoundRect(AndroidUtilities.rectTmp, pillHalfW, pillHalfW, paint);
     }
 
     @Override

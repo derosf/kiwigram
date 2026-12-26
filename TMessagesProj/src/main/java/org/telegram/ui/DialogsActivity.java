@@ -14192,8 +14192,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         if (BitwiseUtils.hasFlag(flags, GlassEngine.FLAG_INVALIDATED_POSITIONS)) {
             final int additionalList = dp(48);
-            final int mainTabBottom = fragmentView.getMeasuredHeight() - navigationBarHeight - dp(DialogsActivity.MAIN_TABS_MARGIN);
-            final int mainTabTop = mainTabBottom - dp(DialogsActivity.MAIN_TABS_HEIGHT);
+            final boolean materialYouBar = org.telegram.ui.ActionBar.KiwigramThemeConfig.isBottomBarMaterialYou();
+            final int mainTabBottom = materialYouBar
+                ? fragmentView.getMeasuredHeight()
+                : (fragmentView.getMeasuredHeight() - navigationBarHeight - dp(DialogsActivity.MAIN_TABS_MARGIN));
+            final int mainTabTop = materialYouBar
+                ? (mainTabBottom - navigationBarHeight - dp(64))
+                : (mainTabBottom - dp(DialogsActivity.MAIN_TABS_HEIGHT));
 
             final int actionBarHeight = actionBar.getMeasuredHeight()
                 + dp(DialogsActivity.SEARCH_FIELD_HEIGHT)
@@ -14226,6 +14231,21 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             scrollableViewNoiseSuppressor.setupRenderNodes(iBlur3Positions, hasBottomBlur ? 2 : 1);
         }
         scrollableViewNoiseSuppressor.invalidateResultRenderNodes(iBlur3Capture, fragmentView.getMeasuredWidth(), fragmentView.getMeasuredHeight());
+        if (parentGlassOnCaptured != null) {
+            parentGlassOnCaptured.run();
+        }
+    }
+
+    private Runnable parentGlassOnCaptured;
+
+    @Override
+    public void setParentGlass(@Nullable RectF position, @Nullable Runnable onCaptured) {
+        super.setParentGlass(position, onCaptured);
+        boolean changed = parentGlassOnCaptured != onCaptured;
+        parentGlassOnCaptured = onCaptured;
+        if (changed && onCaptured != null && glassEngine != null) {
+            glassEngine.invalidate();
+        }
     }
 
     private int calculateListViewPaddingBottom() {

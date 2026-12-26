@@ -162,7 +162,14 @@ public class ActionBarPopupWindow extends PopupWindow {
             this.resourcesProvider = resourcesProvider = Theme.getWindowsProvider(resourcesProvider);
 
             if (resId != 0) {
-                backgroundDrawable = getResources().getDrawable(resId).mutate();
+                Drawable raw = getResources().getDrawable(resId).mutate();
+                if (resId == R.drawable.popup_fixed_alert2) {
+                    Rect pad = new Rect();
+                    raw.getPadding(pad);
+                    backgroundDrawable = new MaterialYouPopupDrawable(pad);
+                } else {
+                    backgroundDrawable = raw;
+                }
                 setPadding(dp(8), dp(8), dp(8), dp(8));
             }
             if (backgroundDrawable != null) {
@@ -548,7 +555,7 @@ public class ActionBarPopupWindow extends PopupWindow {
                         } else {
                             path.rewind();
                         }
-                        path.addRoundRect(AndroidUtilities.rectTmp, dp(12), dp(12), Path.Direction.CW);
+                        path.addRoundRect(AndroidUtilities.rectTmp, dp(20), dp(20), Path.Direction.CW);
                         canvas.clipPath(path);
                         for (int i = 0; i < linearLayout.getChildCount(); i++) {
                             if (linearLayout.getChildAt(i) instanceof GapView && linearLayout.getChildAt(i).getVisibility() == View.VISIBLE) {
@@ -1199,6 +1206,87 @@ public class ActionBarPopupWindow extends PopupWindow {
                 shadowDrawable.setBounds(0, 0, getWidth(), getHeight());
                 shadowDrawable.draw(canvas);
             }
+        }
+    }
+
+    /**
+     * Vector Android 15/16 Material 3 Expressive popup menu card with 20dp rounded corners,
+     * soft ambient elevation shadow, subtle tonal outline, and full ColorFilter/padding compatibility.
+     */
+    private static class MaterialYouPopupDrawable extends Drawable {
+        private final Rect padding;
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rectF = new RectF();
+        private int alpha = 255;
+
+        MaterialYouPopupDrawable(Rect padding) {
+            this.padding = new Rect(padding);
+            fillPaint.setColor(0xFFFFFFFF);
+            fillPaint.setStyle(Paint.Style.FILL);
+            shadowPaint.setStyle(Paint.Style.FILL);
+            strokePaint.setStyle(Paint.Style.STROKE);
+            strokePaint.setStrokeWidth(AndroidUtilities.dpf2(0.85f));
+        }
+
+        @Override
+        public boolean getPadding(@NonNull Rect outPadding) {
+            outPadding.set(padding);
+            return true;
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            Rect b = getBounds();
+            if (b.isEmpty()) return;
+            float l = b.left + padding.left;
+            float t = b.top + padding.top;
+            float r = b.right - padding.right;
+            float bot = b.bottom - padding.bottom;
+            if (r <= l || bot <= t) return;
+
+            float rad = Math.min(dp(20), Math.min((r - l) * 0.5f, (bot - t) * 0.5f));
+            float aFrac = alpha / 255f;
+
+            // Soft layered ambient shadow inside padding bounds
+            shadowPaint.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(0xFF000000, Math.round(14 * aFrac)));
+            rectF.set(Math.max(b.left, l - dp(3)), Math.max(b.top, t - dp(1.5f)),
+                    Math.min(b.right, r + dp(3)), Math.min(b.bottom, bot + dp(4.5f)));
+            canvas.drawRoundRect(rectF, rad + dp(2), rad + dp(2), shadowPaint);
+
+            shadowPaint.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(0xFF000000, Math.round(24 * aFrac)));
+            rectF.set(Math.max(b.left, l - dp(1.5f)), Math.max(b.top, t - dp(0.5f)),
+                    Math.min(b.right, r + dp(1.5f)), Math.min(b.bottom, bot + dp(2.2f)));
+            canvas.drawRoundRect(rectF, rad + dp(1), rad + dp(1), shadowPaint);
+
+            rectF.set(l, t, r, bot);
+            fillPaint.setAlpha(alpha);
+            canvas.drawRoundRect(rectF, rad, rad, fillPaint);
+
+            boolean dark = Theme.isCurrentThemeDark();
+            strokePaint.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(
+                    dark ? 0xFFFFFFFF : 0xFF000000, Math.round((dark ? 26 : 16) * aFrac)));
+            float half = strokePaint.getStrokeWidth() * 0.5f;
+            rectF.set(l + half, t + half, r - half, bot - half);
+            canvas.drawRoundRect(rectF, Math.max(0f, rad - half), Math.max(0f, rad - half), strokePaint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            this.alpha = alpha;
+            invalidateSelf();
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter colorFilter) {
+            fillPaint.setColorFilter(colorFilter);
+            invalidateSelf();
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
         }
     }
 }

@@ -302,9 +302,9 @@ public class FileLoadOperation {
         int boost = KiwigramFeaturesConfig.getSpeedBoostMode();
         if (boost == KiwigramFeaturesConfig.SPEED_BOOST_EXTREME && !forceSmallChunk) {
             downloadChunkSizeBig = 1024 * 512;
-            maxDownloadRequests = 12;
-            maxDownloadRequestsBig = 16;
-            maxDownloadRequestsAnimation = 8;
+            maxDownloadRequests = 8;
+            maxDownloadRequestsBig = 10;
+            maxDownloadRequestsAnimation = 6;
         } else if ((boost == KiwigramFeaturesConfig.SPEED_BOOST_FAST || preloadPrefixSize > 0 || MessagesController.getInstance(currentAccount).config.getfileExperimentalParams.get()) && !forceSmallChunk) {
             downloadChunkSizeBig = 1024 * 512;
             maxDownloadRequests = 8;

@@ -341,15 +341,17 @@ public class FileUploadOperation {
                     uploadChunkSize = Math.max(uploadChunkSize, isBigFile ? 512 : 256);
                 }
                 maxRequestsCount = Math.max(1, (slowNetwork ? maxUploadingSlowNetworkKBytes : maxUploadingKBytes) / uploadChunkSize);
+                final boolean realPremium = AccountInstance.getInstance(currentAccount).getUserConfig().isRealPremium();
+                final int safeUploadConns = realPremium ? ConnectionsManager.UploadConnectionsCountPremium : 4;
                 if (boost == KiwigramFeaturesConfig.SPEED_BOOST_EXTREME && !slowNetwork) {
-                    maxRequestsCount = Math.max(maxRequestsCount, 12);
-                    uploadConnectionsCount = Math.max(8, ConnectionsManager.UploadConnectionsCountPremium);
-                } else if (boost == KiwigramFeaturesConfig.SPEED_BOOST_FAST && !slowNetwork) {
                     maxRequestsCount = Math.max(maxRequestsCount, 8);
-                    uploadConnectionsCount = Math.max(8, ConnectionsManager.UploadConnectionsCountPremium);
+                    uploadConnectionsCount = safeUploadConns;
+                } else if (boost == KiwigramFeaturesConfig.SPEED_BOOST_FAST && !slowNetwork) {
+                    maxRequestsCount = Math.max(maxRequestsCount, 6);
+                    uploadConnectionsCount = safeUploadConns;
                 } else {
                     // TDLib uploads premium files over 8 sessions.
-                    uploadConnectionsCount = AccountInstance.getInstance(currentAccount).getUserConfig().isPremium() ? ConnectionsManager.UploadConnectionsCountPremium : 4;
+                    uploadConnectionsCount = safeUploadConns;
                 }
 
                 if (isEncrypted) {

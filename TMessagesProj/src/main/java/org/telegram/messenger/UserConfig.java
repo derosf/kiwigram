@@ -583,6 +583,12 @@ public class UserConfig extends BaseController {
         return user.premium;
     }
 
+    /** True only when the account actually holds a real server-side Telegram Premium subscription. */
+    public boolean isRealPremium() {
+        TLRPC.User user = currentUser;
+        return user != null && user.premium;
+    }
+
     public Long getEmojiStatus() {
         return UserObject.getEmojiStatusDocumentId(currentUser);
     }

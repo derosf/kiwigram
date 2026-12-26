@@ -113,7 +113,7 @@ public class KiwigramFeaturesActivity extends BaseFragment {
 
         items.add(UItem.asHeader("Telegram Premium"));
         items.add(UItem.asCheck(ID_LOCAL_PREMIUM, "Локальный Premium").setChecked(KiwigramThemeConfig.isLocalPremium()));
-        items.add(UItem.asShadow("Открывает клиентские возможности Premium на этом устройстве (скрытие рекламы, иконки и др.). Серверные ограничения Telegram не снимаются."));
+        items.add(UItem.asShadow("Открывает клиентские возможности оформления на этом устройстве (иконки, интерфейс и др.). Официальная реклама и серверные ограничения Telegram не затрагиваются."));
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {

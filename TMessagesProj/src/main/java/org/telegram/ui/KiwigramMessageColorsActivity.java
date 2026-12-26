@@ -87,7 +87,7 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
         });
 
         FrameLayout root = new FrameLayout(context);
-        root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        org.telegram.ui.ActionBar.ThemeBind.backgroundColor(root, Theme.key_windowBackgroundGray);
 
         previewView = new KiwigramMessagesPreviewView(context);
 

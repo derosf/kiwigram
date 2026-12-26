@@ -1057,6 +1057,12 @@ public abstract class BaseFragment {
         if (actionBar != null) {
             actionBar.updateColors();
         }
+        if (simpleActionBar != null) {
+            simpleActionBar.updateColors();
+        }
+        if (glassEngine != null) {
+            glassEngine.updateThemedColorsNow();
+        }
     }
 
     /** theme editor: color keys this page shows that no ThemeBind binding / Theme.Colorable view on screen reports */

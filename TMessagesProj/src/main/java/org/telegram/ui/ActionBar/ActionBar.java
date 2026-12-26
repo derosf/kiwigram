@@ -2678,6 +2678,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (additionalSubTitleOverlayContainer != null) {
             additionalSubTitleOverlayContainer.updateColors();
         }
+        ThemeBind.update(this);
+        invalidate();
         requestLayout();
     }
     @Override

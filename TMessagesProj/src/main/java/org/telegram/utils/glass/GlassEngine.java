@@ -269,6 +269,36 @@ public class GlassEngine {
         otherGenerationId++;
     }
 
+    /**
+     * Immediately refreshes every themed color source and registered glass drawable,
+     * even for detached/offscreen tabs whose onDraw() has not run yet.
+     */
+    public void updateThemedColorsNow() {
+        lastThemeGenerationId = Theme.getThemeGenerationId();
+        for (int a = 0, N = themedSourceColorStates.size(); a < N; a++) {
+            final ThemedSourceColorState state = themedSourceColorStates.get(a);
+            try {
+                state.sourceColor.setColor(state.colorDelegate.getThemedColor());
+            } catch (Throwable ignored) {}
+        }
+        for (int a = 0, N = viewPositionStates.size(); a < N; a++) {
+            final ViewPositionState state = viewPositionStates.get(a);
+            try {
+                state.drawable.updateColors();
+                state.drawable.invalidateSelf();
+                state.view.invalidate();
+                state.invalidated = true;
+            } catch (Throwable ignored) {}
+        }
+        otherGenerationId++;
+        onDrawUpdateFlags |= FLAG_INVALIDATED_THEMED;
+        if (glassInvalidationListener != null) {
+            try {
+                glassInvalidationListener.onGlassInvalidated(FLAG_INVALIDATED_THEMED);
+            } catch (Throwable ignored) {}
+        }
+    }
+
     /** Writes what the capture's recording depends on (see {@link GlassCaptureSignature}), once per drawn frame. */
     public interface CaptureSignatureWriter {
         void write(@NonNull GlassCaptureSignature out);

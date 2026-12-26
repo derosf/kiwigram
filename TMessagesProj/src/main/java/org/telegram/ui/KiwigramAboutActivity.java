@@ -37,9 +37,12 @@ public class KiwigramAboutActivity extends BaseFragment {
     private static final int ID_CHANNEL = 2;
     private static final int ID_GITHUB = 4;
     private static final int ID_SUPPORT = 3;
+    private static final int ID_CICADA_3033 = 5;
 
     private UniversalRecyclerView listView;
     private FrameLayout headerCard;
+    private int cicadaTapCount = 0;
+    private long lastCicadaTapMs = 0L;
 
     @Override
     public View createView(Context context) {
@@ -56,9 +59,29 @@ public class KiwigramAboutActivity extends BaseFragment {
         });
 
         FrameLayout root = new FrameLayout(context);
-        root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        org.telegram.ui.ActionBar.ThemeBind.backgroundColor(root, Theme.key_windowBackgroundGray);
 
         headerCard = createBrandHeaderCard(context);
+        View cardInner = headerCard.findViewWithTag("card");
+        if (cardInner != null) {
+            cardInner.setClickable(true);
+            cardInner.setOnClickListener(v -> {
+                long now = android.os.SystemClock.uptimeMillis();
+                if (now - lastCicadaTapMs > 2500L) {
+                    cicadaTapCount = 0;
+                }
+                lastCicadaTapMs = now;
+                cicadaTapCount++;
+                if (cicadaTapCount == 5) {
+                    android.widget.Toast.makeText(context, "...", android.widget.Toast.LENGTH_SHORT).show();
+                } else if (cicadaTapCount == 6) {
+                    android.widget.Toast.makeText(context, "3033...", android.widget.Toast.LENGTH_SHORT).show();
+                } else if (cicadaTapCount >= 7) {
+                    cicadaTapCount = 0;
+                    presentFragment(new KiwigramCicada3033Activity());
+                }
+            });
+        }
 
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, null);
         listView.setSections();
@@ -67,6 +90,19 @@ public class KiwigramAboutActivity extends BaseFragment {
 
         fragmentView = root;
         return fragmentView;
+    }
+
+    @Override
+    public void onThemeColorsChanged() {
+        super.onThemeColorsChanged();
+        if (headerCard != null) {
+            updateBrandHeaderCard(headerCard);
+        }
+        if (listView != null) {
+            if (listView.adapter != null) listView.adapter.update(false);
+            listView.invalidateItemDecorations();
+            listView.invalidate();
+        }
     }
 
     @Override
@@ -90,6 +126,9 @@ public class KiwigramAboutActivity extends BaseFragment {
         items.add(UItem.asButton(ID_CHANNEL, "Канал Kiwigram", "@kiwigramoffical"));
         items.add(UItem.asButton(ID_GITHUB, "Исходный код на GitHub", "derosf/kiwigram"));
         items.add(UItem.asButton(ID_SUPPORT, "Поддержать проект"));
+        if (KiwigramCicada3033Activity.isSolved()) {
+            items.add(UItem.asButton(ID_CICADA_3033, "🦗 Посвящённый Цикады 3033", "Сертификат"));
+        }
         items.add(UItem.asShadow("Спасибо, что пользуетесь Kiwigram 💚"));
     }
 
@@ -109,6 +148,9 @@ public class KiwigramAboutActivity extends BaseFragment {
                 break;
             case ID_SUPPORT:
                 org.telegram.messenger.KiwigramBadges.showSupportProjectDialog(this);
+                break;
+            case ID_CICADA_3033:
+                presentFragment(new KiwigramCicada3033Activity());
                 break;
         }
     }

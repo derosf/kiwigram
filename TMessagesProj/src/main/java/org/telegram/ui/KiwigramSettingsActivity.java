@@ -51,7 +51,7 @@ public class KiwigramSettingsActivity extends BaseFragment {
         });
 
         FrameLayout frameLayout = new FrameLayout(context);
-        frameLayout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        org.telegram.ui.ActionBar.ThemeBind.backgroundColor(frameLayout, Theme.key_windowBackgroundGray);
 
         headerCard = KiwigramAboutActivity.createBrandHeaderCard(context);
 

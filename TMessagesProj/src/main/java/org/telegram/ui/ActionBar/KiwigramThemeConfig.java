@@ -18,6 +18,8 @@ public class KiwigramThemeConfig {
 
     private static final String PREFS_NAME = "kiwigram_theme_prefs";
     private static final String KEY_ACCENT = "accent_color";
+    private static final String KEY_CUSTOM_BG_COLOR = "custom_bg_color";
+    private static final String KEY_CUSTOM_HEADER_COLOR = "custom_header_color";
     private static final String KEY_OUT_BUBBLE = "out_bubble_color";
     private static final String KEY_IN_BUBBLE = "in_bubble_color";
     private static final String KEY_OUT_TEXT = "out_text_color";
@@ -152,6 +154,10 @@ public class KiwigramThemeConfig {
     private static int bottomBarActiveColor = DEFAULT_ACCENT;
     private static boolean hasBottomBarInactiveColor = false;
     private static int bottomBarInactiveColor = 0xFF707579;
+    private static boolean hasCustomBgColor = false;
+    private static int customBgColor = 0xFF141820;
+    private static boolean hasCustomHeaderColor = false;
+    private static int customHeaderColor = 0xFF1A202C;
 
     private static int avatarShape = KiwigramAvatarShape.CIRCLE;
     private static boolean motionBlurEnabled = false;
@@ -275,6 +281,10 @@ public class KiwigramThemeConfig {
         bottomBarActiveColor = prefs.getInt(KEY_BOTTOM_BAR_ACTIVE_COLOR, DEFAULT_ACCENT);
         hasBottomBarInactiveColor = prefs.contains(KEY_BOTTOM_BAR_INACTIVE_COLOR);
         bottomBarInactiveColor = prefs.getInt(KEY_BOTTOM_BAR_INACTIVE_COLOR, 0xFF707579);
+        hasCustomBgColor = prefs.contains(KEY_CUSTOM_BG_COLOR);
+        customBgColor = prefs.getInt(KEY_CUSTOM_BG_COLOR, 0xFF141820);
+        hasCustomHeaderColor = prefs.contains(KEY_CUSTOM_HEADER_COLOR);
+        customHeaderColor = prefs.getInt(KEY_CUSTOM_HEADER_COLOR, 0xFF1A202C);
         avatarShape = KiwigramAvatarShape.sanitize(prefs.getInt(KEY_AVATAR_SHAPE + "_" + getCurrentAccountTag(), KiwigramAvatarShape.CIRCLE));
         KiwigramAvatarShape.current = avatarShape;
         motionBlurEnabled = prefs.getBoolean(KEY_MOTION_BLUR, false);
@@ -440,27 +450,27 @@ public class KiwigramThemeConfig {
             switch (level) {
                 case 0:
                     base = monetContrastLevel == CONTRAST_HIGH ? 0xFF08090C : 0xFF101217;
-                    ratio = 0.08f;
+                    ratio = 0.16f;
                     break;
                 case 1:
                     base = monetContrastLevel == CONTRAST_HIGH ? 0xFF1A1E26 : 0xFF191D24;
-                    ratio = 0.10f;
+                    ratio = 0.19f;
                     break;
                 case 2:
                     base = 0xFF212630;
-                    ratio = 0.12f;
+                    ratio = 0.22f;
                     break;
                 case 3:
                     base = 0xFF252B36;
-                    ratio = 0.14f;
+                    ratio = 0.26f;
                     break;
                 case 4:
                 default:
                     base = 0xFF282F3C;
-                    ratio = 0.16f;
+                    ratio = 0.30f;
                     break;
             }
-            float clamped = Math.max(0f, Math.min(0.42f, ratio * tintScale));
+            float clamped = Math.max(0f, Math.min(0.45f, ratio * tintScale));
             return androidx.core.graphics.ColorUtils.blendARGB(base, effAccent, clamped);
         } else {
             int base;
@@ -468,27 +478,27 @@ public class KiwigramThemeConfig {
             switch (level) {
                 case 0:
                     base = monetContrastLevel == CONTRAST_HIGH ? 0xFFE3E8F2 : 0xFFEEF2FA;
-                    ratio = 0.09f * contrastBoost;
+                    ratio = 0.17f * contrastBoost;
                     break;
                 case 1:
                     base = monetContrastLevel == CONTRAST_HIGH ? 0xFFFFFFFF : 0xFFFCFDFF;
-                    ratio = 0.025f;
+                    ratio = 0.07f;
                     break;
                 case 2:
                     base = 0xFFEBEFF8;
-                    ratio = 0.08f;
+                    ratio = 0.15f;
                     break;
                 case 3:
                     base = 0xFFE7EDF8;
-                    ratio = 0.11f;
+                    ratio = 0.20f;
                     break;
                 case 4:
                 default:
                     base = 0xFFE2E9F7;
-                    ratio = 0.14f;
+                    ratio = 0.25f;
                     break;
             }
-            float clamped = Math.max(0f, Math.min(0.36f, ratio * tintScale));
+            float clamped = Math.max(0f, Math.min(0.40f, ratio * tintScale));
             return androidx.core.graphics.ColorUtils.blendARGB(base, effAccent, clamped);
         }
     }
@@ -759,21 +769,75 @@ public class KiwigramThemeConfig {
      */
     public static void onTelegramThemeExplicitlySelected() {
         ensureLoaded();
-        if (!hasAccent && !useWallpaperColors && autoThemeAccent) {
+        if (!hasAccent && !useWallpaperColors && autoThemeAccent && !hasCustomBgColor && !hasCustomHeaderColor) {
             return;
         }
         hasAccent = false;
         useWallpaperColors = false;
         autoThemeAccent = true;
+        hasCustomBgColor = false;
+        hasCustomHeaderColor = false;
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {
             prefs.edit()
                     .remove(KEY_ACCENT)
+                    .remove(KEY_CUSTOM_BG_COLOR)
+                    .remove(KEY_CUSTOM_HEADER_COLOR)
                     .putBoolean(KEY_WALLPAPER_COLORS, false)
                     .putBoolean(KEY_AUTO_ACCENT, true)
                     .apply();
         }
         updateHasAny();
+    }
+
+    public static boolean hasCustomBgColor() {
+        ensureLoaded();
+        return hasCustomBgColor;
+    }
+
+    public static int getCustomBgColor() {
+        ensureLoaded();
+        return hasCustomBgColor ? customBgColor : Theme.getColor(Theme.key_windowBackgroundGray);
+    }
+
+    public static void setCustomBgColor(Integer color) {
+        ensureLoaded();
+        SharedPreferences prefs = getPrefs();
+        if (color == null) {
+            hasCustomBgColor = false;
+            if (prefs != null) prefs.edit().remove(KEY_CUSTOM_BG_COLOR).apply();
+        } else {
+            hasCustomBgColor = true;
+            customBgColor = color | 0xFF000000;
+            if (prefs != null) prefs.edit().putInt(KEY_CUSTOM_BG_COLOR, customBgColor).apply();
+        }
+        updateHasAny();
+        notifyThemeChanged();
+    }
+
+    public static boolean hasCustomHeaderColor() {
+        ensureLoaded();
+        return hasCustomHeaderColor;
+    }
+
+    public static int getCustomHeaderColor() {
+        ensureLoaded();
+        return hasCustomHeaderColor ? customHeaderColor : Theme.getColor(Theme.key_actionBarDefault);
+    }
+
+    public static void setCustomHeaderColor(Integer color) {
+        ensureLoaded();
+        SharedPreferences prefs = getPrefs();
+        if (color == null) {
+            hasCustomHeaderColor = false;
+            if (prefs != null) prefs.edit().remove(KEY_CUSTOM_HEADER_COLOR).apply();
+        } else {
+            hasCustomHeaderColor = true;
+            customHeaderColor = color | 0xFF000000;
+            if (prefs != null) prefs.edit().putInt(KEY_CUSTOM_HEADER_COLOR, customHeaderColor).apply();
+        }
+        updateHasAny();
+        notifyThemeChanged();
     }
 
     public static int getAccentColor() {
@@ -1725,6 +1789,8 @@ public class KiwigramThemeConfig {
         hasAccent = false;
         accentColor = DEFAULT_ACCENT;
         updateDerivedAccent();
+        hasCustomBgColor = false;
+        hasCustomHeaderColor = false;
         hasOutBubble = false;
         hasInBubble = false;
         hasOutText = false;
@@ -1834,10 +1900,15 @@ public class KiwigramThemeConfig {
 
     public static void notifyThemeChanged() {
         AndroidUtilities.runOnUIThread(() -> {
+            Theme.invalidateTheme();
             Theme.applyCommonTheme();
             Theme.applyDialogsTheme();
             Theme.applyProfileTheme();
             Theme.applyChatTheme(false, false);
+            ThemeBind.updateAll(true, null);
+            if (org.telegram.ui.LaunchActivity.instance != null) {
+                org.telegram.ui.LaunchActivity.instance.notifyThemeColorsChanged();
+            }
             NotificationCenter.getGlobalInstance().postNotificationName(
                     NotificationCenter.didSetNewTheme,
                     false,
@@ -1854,12 +1925,69 @@ public class KiwigramThemeConfig {
             return null;
         }
 
+        // Never block Telegram's built-in Theme Editor while editing theme colors live
+        if (org.telegram.ui.Components.ThemeEditorView.getInstance() != null) {
+            return null;
+        }
+
         Theme.ThemeInfo currentTheme = Theme.getCurrentTheme();
         boolean isDark = currentTheme != null && currentTheme.isDark();
 
         // Hide flat horizontal dividers when enabled
         if (hideDividers && key == Theme.key_divider) {
             return 0x00000000;
+        }
+
+        // Explicit user custom top bar / header color (highest priority)
+        if (hasCustomHeaderColor) {
+            boolean headerIsLight = androidx.core.graphics.ColorUtils.calculateLuminance(customHeaderColor) > 0.48;
+            if (key == Theme.key_actionBarDefault
+                    || key == Theme.key_actionBarDefaultArchived
+                    || key == Theme.key_glass_targetMainTopPanel) {
+                return customHeaderColor;
+            }
+            if (key == Theme.key_actionBarDefaultTitle || key == Theme.key_actionBarDefaultIcon) {
+                return headerIsLight ? 0xFF14171A : 0xFFFFFFFF;
+            }
+            if (key == Theme.key_actionBarDefaultSubtitle) {
+                return headerIsLight ? 0xFF53606E : 0xCCFFFFFF;
+            }
+        }
+
+        // Explicit user custom background color (highest priority for surfaces)
+        if (hasCustomBgColor) {
+            boolean bgIsLight = androidx.core.graphics.ColorUtils.calculateLuminance(customBgColor) > 0.46;
+            if (key == Theme.key_windowBackgroundGray || key == Theme.key_dialogBackgroundGray) {
+                return customBgColor;
+            }
+            if (!hasCustomHeaderColor && (key == Theme.key_actionBarDefault
+                    || key == Theme.key_actionBarDefaultArchived
+                    || key == Theme.key_glass_targetMainTopPanel)) {
+                return customBgColor;
+            }
+            if (!hasCustomHeaderColor && (key == Theme.key_actionBarDefaultTitle || key == Theme.key_actionBarDefaultIcon)) {
+                return bgIsLight ? 0xFF14171A : 0xFFFFFFFF;
+            }
+            if (!hasCustomHeaderColor && key == Theme.key_actionBarDefaultSubtitle) {
+                return bgIsLight ? 0xFF53606E : 0xCCFFFFFF;
+            }
+            if (key == Theme.key_windowBackgroundWhite) {
+                return bgIsLight
+                        ? androidx.core.graphics.ColorUtils.blendARGB(customBgColor, 0xFFFFFFFF, 0.55f)
+                        : androidx.core.graphics.ColorUtils.blendARGB(customBgColor, 0xFFFFFFFF, 0.08f);
+            }
+            if (key == Theme.key_dialogBackground
+                    || key == Theme.key_actionBarDefaultSubmenuBackground
+                    || key == Theme.key_chat_messagePanelBackground) {
+                return bgIsLight
+                        ? androidx.core.graphics.ColorUtils.blendARGB(customBgColor, 0xFFFFFFFF, 0.42f)
+                        : androidx.core.graphics.ColorUtils.blendARGB(customBgColor, 0xFFFFFFFF, 0.12f);
+            }
+            if (key == Theme.key_chats_pinnedOverlay) {
+                return bgIsLight
+                        ? androidx.core.graphics.ColorUtils.blendARGB(customBgColor, 0xFF000000, 0.04f)
+                        : androidx.core.graphics.ColorUtils.blendARGB(customBgColor, 0xFFFFFFFF, 0.05f);
+            }
         }
 
         // Active accent priority:
@@ -1913,6 +2041,10 @@ public class KiwigramThemeConfig {
         if (hasBottomBarInactiveColor && key == Theme.key_glass_tabUnselected) {
             return bottomBarInactiveColor;
         }
+
+        final boolean customAtThemeSurfaces = !nothingDesign && !hasAccent && !useWallpaperColors
+                && !hasCustomBgColor && !hasCustomHeaderColor
+                && currentTheme != null && currentTheme.pathToFile != null;
 
         // Nothing OS Design (Beta) — pure monochrome matte hardware surfaces + Nothing Red
         if (nothingDesign) {
@@ -2015,7 +2147,7 @@ public class KiwigramThemeConfig {
                     return 0xFFFFFFFF;
                 }
             }
-        } else if (isDark) {
+        } else if (!customAtThemeSurfaces && isDark) {
             if (key == Theme.key_windowBackgroundGray
                     || key == Theme.key_dialogBackgroundGray
                     || key == Theme.key_actionBarDefault
@@ -2052,7 +2184,7 @@ public class KiwigramThemeConfig {
             if (!hideDividers && key == Theme.key_divider) {
                 return androidx.core.graphics.ColorUtils.blendARGB(0xFF2E333D, effAccent, 0.12f);
             }
-        } else {
+        } else if (!customAtThemeSurfaces) {
             if (key == Theme.key_windowBackgroundGray
                     || key == Theme.key_dialogBackgroundGray
                     || key == Theme.key_actionBarDefault

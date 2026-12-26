@@ -88,6 +88,8 @@ public class KiwigramAppearanceActivity extends BaseFragment {
     private static final int ID_TAB_PALETTE_STUDIO = 28;
     private static final int ID_TAB_CHAT_LIST = 29;
     private static final int ID_WEATHER_INTENSITY = 30;
+    private static final int ID_CUSTOM_BG_COLOR = 31;
+    private static final int ID_CUSTOM_HEADER_COLOR = 32;
 
     private static final int REQ_IMPORT_GLOBAL_FONT = 7501;
     private static final int REQ_PICK_SETTINGS_BG = 7502;
@@ -136,7 +138,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         });
 
         FrameLayout frameLayout = new FrameLayout(context);
-        frameLayout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        org.telegram.ui.ActionBar.ThemeBind.backgroundColor(frameLayout, Theme.key_windowBackgroundGray);
 
         livePreviewView = new KiwigramLiveUiPreviewView(context, getParentLayout());
         appIconPickerCard = buildAppIconPickerCard(context);
@@ -184,6 +186,10 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         else if (KiwigramThemeConfig.isUseWallpaperColors()) accentSummary = "Под обои";
         else accentSummary = "Авто (по теме)";
         items.add(UItem.asButton(ID_ACCENT, "Свой цвет акцента", accentSummary));
+        items.add(UItem.asButton(ID_CUSTOM_BG_COLOR, "Цвет фона",
+                KiwigramThemeConfig.hasCustomBgColor() ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getCustomBgColor()) : "По умолчанию"));
+        items.add(UItem.asButton(ID_CUSTOM_HEADER_COLOR, "Цвет верхней панели",
+                KiwigramThemeConfig.hasCustomHeaderColor() ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getCustomHeaderColor()) : "По умолчанию"));
         items.add(UItem.asButton(ID_GLOBAL_RADIUS, "Скругление всего интерфейса", KiwigramFeaturesConfig.getGlobalCornerRadiusDp() + " dp"));
         items.add(UItem.asShadow(null));
 
@@ -277,6 +283,28 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                     KiwigramThemeConfig.setAccentColor(color);
                     refreshUi();
                 });
+                break;
+            case ID_CUSTOM_BG_COLOR:
+                showSurfaceColorPickerDialog(
+                        "Цвет фона",
+                        KiwigramThemeConfig.getCustomBgColor(),
+                        KiwigramThemeConfig.hasCustomBgColor(),
+                        color -> {
+                            KiwigramThemeConfig.setCustomBgColor(color);
+                            refreshUi();
+                        }
+                );
+                break;
+            case ID_CUSTOM_HEADER_COLOR:
+                showSurfaceColorPickerDialog(
+                        "Цвет верхней панели",
+                        KiwigramThemeConfig.getCustomHeaderColor(),
+                        KiwigramThemeConfig.hasCustomHeaderColor(),
+                        color -> {
+                            KiwigramThemeConfig.setCustomHeaderColor(color);
+                            refreshUi();
+                        }
+                );
                 break;
             case ID_GLOBAL_RADIUS:
                 showGlobalRadiusDialog();
@@ -1068,6 +1096,154 @@ public class KiwigramAppearanceActivity extends BaseFragment {
 
     private interface ColorCallback {
         void onSelected(Integer color);
+    }
+
+    private void showSurfaceColorPickerDialog(String title, int initialColor, boolean hadInitialCustom, ColorCallback callback) {
+        Context context = getParentActivity();
+        if (context == null) return;
+
+        final int[] currentColor = new int[]{initialColor | 0xFF000000};
+        final boolean[] updating = new boolean[]{false};
+
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20), dp(12), dp(20), dp(8));
+
+        View preview = new View(context);
+        GradientDrawable previewBg = new GradientDrawable();
+        previewBg.setCornerRadius(dp(18));
+        previewBg.setColor(currentColor[0]);
+        previewBg.setStroke(dp(1), 0x33000000);
+        preview.setBackground(previewBg);
+        root.addView(preview, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 54, 0, 0, 0, 12));
+
+        EditText hexInput = new EditText(context);
+        hexInput.setSingleLine(true);
+        hexInput.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        hexInput.setHintTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText));
+        hexInput.setHint("#141820");
+        hexInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(7)});
+        hexInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        hexInput.setText(KiwigramThemeConfig.toHex(currentColor[0]));
+        root.addView(hexInput, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        SeekBar rBar = makeSeekRow(context, root, "R", Color.red(currentColor[0]));
+        SeekBar gBar = makeSeekRow(context, root, "G", Color.green(currentColor[0]));
+        SeekBar bBar = makeSeekRow(context, root, "B", Color.blue(currentColor[0]));
+
+        final int origColor = initialColor | 0xFF000000;
+        final boolean[] committed = new boolean[]{false};
+        final long[] lastLiveApplyMs = new long[]{0L};
+
+        Runnable applyLiveColor = () -> {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - lastLiveApplyMs[0] < 45L) return;
+            lastLiveApplyMs[0] = now;
+            callback.onSelected(currentColor[0]);
+        };
+
+        Runnable syncPreviewAndHex = () -> {
+            currentColor[0] = Color.rgb(rBar.getProgress(), gBar.getProgress(), bBar.getProgress());
+            previewBg.setColor(currentColor[0]);
+            if (!updating[0]) {
+                updating[0] = true;
+                hexInput.setText(KiwigramThemeConfig.toHex(currentColor[0]));
+                hexInput.setSelection(hexInput.getText().length());
+                updating[0] = false;
+            }
+            applyLiveColor.run();
+        };
+
+        SeekBar.OnSeekBarChangeListener listener = new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (fromUser) syncPreviewAndHex.run();
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                callback.onSelected(currentColor[0]);
+            }
+        };
+        rBar.setOnSeekBarChangeListener(listener);
+        gBar.setOnSeekBarChangeListener(listener);
+        bBar.setOnSeekBarChangeListener(listener);
+
+        hexInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) {
+                if (updating[0]) return;
+                String str = s.toString().trim();
+                if (str.length() == 7 && str.startsWith("#")) {
+                    try {
+                        int parsed = Color.parseColor(str);
+                        updating[0] = true;
+                        currentColor[0] = parsed | 0xFF000000;
+                        previewBg.setColor(currentColor[0]);
+                        rBar.setProgress(Color.red(currentColor[0]));
+                        gBar.setProgress(Color.green(currentColor[0]));
+                        bBar.setProgress(Color.blue(currentColor[0]));
+                        updating[0] = false;
+                        callback.onSelected(currentColor[0]);
+                    } catch (Exception ignored) {}
+                }
+            }
+        });
+
+        final int[] surfacePresets = new int[]{
+                0xFF0E1117, 0xFF121C16, 0xFF141826, 0xFF1C1424, 0xFF221418, 0xFF1D1A12,
+                0xFFF2F5FA, 0xFFEBF5EE, 0xFFEAF0FA, 0xFFF4ECFA, 0xFFFAECEE, 0xFFFAF4E6
+        };
+        for (int rowIdx = 0; rowIdx < 2; rowIdx++) {
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            for (int col = 0; col < 6; col++) {
+                final int preset = surfacePresets[rowIdx * 6 + col];
+                View dot = new View(context);
+                GradientDrawable dotBg = new GradientDrawable();
+                dotBg.setShape(GradientDrawable.OVAL);
+                dotBg.setColor(preset);
+                dotBg.setStroke(dp(1), 0x44808080);
+                dot.setBackground(dotBg);
+                dot.setOnClickListener(v -> {
+                    updating[0] = true;
+                    currentColor[0] = preset;
+                    previewBg.setColor(preset);
+                    rBar.setProgress(Color.red(preset));
+                    gBar.setProgress(Color.green(preset));
+                    bBar.setProgress(Color.blue(preset));
+                    hexInput.setText(KiwigramThemeConfig.toHex(preset));
+                    hexInput.setSelection(hexInput.getText().length());
+                    updating[0] = false;
+                    callback.onSelected(preset);
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(34), dp(34));
+                lp.setMargins(dp(4), dp(6), dp(4), dp(2));
+                row.addView(dot, lp);
+            }
+            root.addView(row, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
+        }
+
+        Runnable revertOriginal = () -> {
+            if (committed[0]) return;
+            callback.onSelected(hadInitialCustom ? origColor : null);
+        };
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(context);
+        builder.setTitle(title);
+        builder.setView(root);
+        builder.setPositiveButton("Применить", (d, w) -> {
+            committed[0] = true;
+            callback.onSelected(currentColor[0]);
+        });
+        builder.setNeutralButton("Сбросить", (d, w) -> {
+            committed[0] = true;
+            callback.onSelected(null);
+        });
+        builder.setNegativeButton("Отмена", (d, w) -> revertOriginal.run());
+        AlertDialog dialog = builder.create();
+        dialog.setOnCancelListener(d -> revertOriginal.run());
+        showDialog(dialog);
     }
 
     private void showColorPickerDialog(String title, int initialColor, ColorCallback callback) {

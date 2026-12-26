@@ -584,6 +584,18 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     private int lastNavigationBarColor;
 
+    @Override
+    public void onThemeColorsChanged() {
+        super.onThemeColorsChanged();
+        updateColors();
+        if (actionBarFadeView != null) {
+            actionBarFadeView.invalidate();
+        }
+        if (navigationBar != null) {
+            navigationBar.invalidate();
+        }
+    }
+
     public void updateColors() {
         org.telegram.ui.ActionBar.KiwigramNickStyle.applyToTextView(titleView, getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
         if (titleBadgeView != null) {

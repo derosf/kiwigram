@@ -3098,8 +3098,14 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     }
                 }
             }
+            ThemeBind.updateTree(fragment.getFragmentView(), true);
             if (fragment.getActionBar() != null) {
+                ThemeBind.updateTree(fragment.getActionBar(), true);
                 fragment.getActionBar().updateColors();
+            }
+            if (fragment.getSimpleActionBar() != null) {
+                ThemeBind.updateTree(fragment.getSimpleActionBar(), true);
+                fragment.getSimpleActionBar().updateColors();
             }
             fragment.onThemeColorsChanged();
             invalidateThemedViewTree(fragment.getFragmentView());

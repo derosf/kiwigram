@@ -79,7 +79,7 @@ public class KiwigramPresetsActivity extends BaseFragment {
         initPresets();
 
         FrameLayout root = new FrameLayout(context);
-        root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        org.telegram.ui.ActionBar.ThemeBind.backgroundColor(root, Theme.key_windowBackgroundGray);
 
         presetsGrid = buildPresetsGrid(context);
 

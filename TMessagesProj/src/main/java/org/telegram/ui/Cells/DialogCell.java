@@ -5446,33 +5446,63 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     canvas.scale(progressFinal, progressFinal, rect.centerX(), rect.centerY());
                 }
 
-                if (drawBubble) {
-                    if (counterPath == null || counterPathRect == null || !counterPathRect.equals(rect)) {
-                        if (counterPathRect == null) {
-                            counterPathRect = new RectF(rect);
-                        } else {
-                            counterPathRect.set(rect);
-                        }
-                        if (counterPath == null) {
-                            counterPath = new Path();
-                        }
-                        BubbleCounterPath.addBubbleRect(counterPath, counterPathRect, dp(10.33f));
-                    }
-                    canvas.drawPath(counterPath, paint);
-                    if (outline) {
-                        canvas.drawPath(counterPath, counterPaintOutline);
+                final int badgeStyle = org.telegram.ui.ActionBar.KiwigramThemeConfig.getUnreadBadgeStyle();
+                if (!drawBubble && badgeStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.BADGE_DOT) {
+                    float dotR = dp(5.5f);
+                    canvas.drawCircle(rect.right - dotR - dp(2), rect.centerY(), dotR, paint);
+                } else if (!drawBubble && badgeStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.BADGE_OUTLINE) {
+                    int baseColor = paint.getColor();
+                    int savedAlpha = paint.getAlpha();
+                    paint.setColor(ColorUtils.setAlphaComponent(baseColor, Math.round(savedAlpha * 0.16f)));
+                    canvas.drawRoundRect(rect, dp(11.5f), dp(11.5f), paint);
+                    Paint.Style prevStyle = paint.getStyle();
+                    float prevStroke = paint.getStrokeWidth();
+                    paint.setStyle(Paint.Style.STROKE);
+                    paint.setStrokeWidth(dpf2(1.6f));
+                    paint.setColor(ColorUtils.setAlphaComponent(baseColor, savedAlpha));
+                    canvas.drawRoundRect(rect, dp(11.5f), dp(11.5f), paint);
+                    paint.setStyle(prevStyle);
+                    paint.setStrokeWidth(prevStroke);
+                    paint.setColor(baseColor);
+                    paint.setAlpha(savedAlpha);
+                    if (drawLayout != null) {
+                        int prevTextCol = Theme.dialogs_countTextPaint2.getColor();
+                        Theme.dialogs_countTextPaint2.setColor(baseColor);
+                        canvas.save();
+                        canvas.translate(countLeftLocal + dp(BADGE_TEXT_PADDING), countTop + dpf2(3));
+                        drawLayout.draw(canvas);
+                        canvas.restore();
+                        Theme.dialogs_countTextPaint2.setColor(prevTextCol);
                     }
                 } else {
-                    canvas.drawRoundRect(rect, dp(11.5f), dp(11.5f), paint);
-                    if (outline) {
-                        canvas.drawRoundRect(rect, dp(11.5f), dp(11.5f), counterPaintOutline);
+                    if (drawBubble) {
+                        if (counterPath == null || counterPathRect == null || !counterPathRect.equals(rect)) {
+                            if (counterPathRect == null) {
+                                counterPathRect = new RectF(rect);
+                            } else {
+                                counterPathRect.set(rect);
+                            }
+                            if (counterPath == null) {
+                                counterPath = new Path();
+                            }
+                            BubbleCounterPath.addBubbleRect(counterPath, counterPathRect, dp(10.33f));
+                        }
+                        canvas.drawPath(counterPath, paint);
+                        if (outline) {
+                            canvas.drawPath(counterPath, counterPaintOutline);
+                        }
+                    } else {
+                        canvas.drawRoundRect(rect, dp(11.5f), dp(11.5f), paint);
+                        if (outline) {
+                            canvas.drawRoundRect(rect, dp(11.5f), dp(11.5f), counterPaintOutline);
+                        }
                     }
-                }
-                if (drawLayout != null) {
-                    canvas.save();
-                    canvas.translate(countLeftLocal + dp(BADGE_TEXT_PADDING), countTop + dpf2(3));
-                    drawLayout.draw(canvas);
-                    canvas.restore();
+                    if (drawLayout != null) {
+                        canvas.save();
+                        canvas.translate(countLeftLocal + dp(BADGE_TEXT_PADDING), countTop + dpf2(3));
+                        drawLayout.draw(canvas);
+                        canvas.restore();
+                    }
                 }
 
                 canvas.restoreToCount(restoreToCount);

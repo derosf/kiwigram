@@ -84,6 +84,10 @@ public class KiwigramAppearanceActivity extends BaseFragment {
     private static final int ID_KIWIS_COUNT = 24;
     private static final int ID_KIWIS_IMAGE = 25;
     private static final int ID_KIWIS_DEFAULT = 26;
+    private static final int ID_TAB_PRESETS = 27;
+    private static final int ID_TAB_PALETTE_STUDIO = 28;
+    private static final int ID_TAB_CHAT_LIST = 29;
+    private static final int ID_WEATHER_INTENSITY = 30;
 
     private static final int REQ_IMPORT_GLOBAL_FONT = 7501;
     private static final int REQ_PICK_SETTINGS_BG = 7502;
@@ -173,6 +177,9 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         }
 
         items.add(UItem.asHeader("Стиль и цвета"));
+        items.add(UItem.asButton(ID_TAB_PRESETS, "Галерея пресетов и обмен стилем", "6 тем • .kiwi"));
+        items.add(UItem.asButton(ID_TAB_PALETTE_STUDIO, "Конструктор палитры Material You",
+                KiwigramThemeConfig.getMonetPaletteStyleName(KiwigramThemeConfig.getMonetPaletteStyle())));
         items.add(UItem.asCheck(ID_WALLPAPER_COLORS, "Цвета под обои").setChecked(KiwigramThemeConfig.isUseWallpaperColors()));
         String accentSummary;
         if (KiwigramThemeConfig.hasCustomAccent()) accentSummary = KiwigramThemeConfig.toHex(KiwigramThemeConfig.getAccentColor());
@@ -213,8 +220,14 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         if (weatherPickerCard != null) {
             items.add(UItem.asCustomShadow(weatherPickerCard, 86));
         }
+        if (KiwigramFeaturesConfig.getWeatherEffect() != KiwigramFeaturesConfig.WEATHER_OFF) {
+            items.add(UItem.asButton(ID_WEATHER_INTENSITY, "Интенсивность эффекта", KiwigramThemeConfig.getWeatherIntensity() + "%"));
+            items.add(UItem.asShadow(null));
+        }
 
         items.add(UItem.asHeader("Экраны и элементы"));
+        items.add(UItem.asButton(ID_TAB_CHAT_LIST, "Список чатов и шапка",
+                KiwigramThemeConfig.getChatListStyleName(KiwigramThemeConfig.getChatListStyle())));
         items.add(UItem.asButton(ID_TAB_MESSAGES, "Сообщения"));
         items.add(UItem.asButton(ID_TAB_BOTTOM_BAR, "Нижняя панель"));
         items.add(UItem.asButton(ID_TAB_TRANSPARENCY, "Размытие и прозрачность"));
@@ -269,6 +282,18 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 break;
             case ID_GLOBAL_RADIUS:
                 showGlobalRadiusDialog();
+                break;
+            case ID_TAB_PRESETS:
+                presentFragment(new KiwigramPresetsActivity());
+                break;
+            case ID_TAB_PALETTE_STUDIO:
+                presentFragment(new KiwigramPaletteStudioActivity());
+                break;
+            case ID_TAB_CHAT_LIST:
+                presentFragment(new KiwigramChatListStyleActivity());
+                break;
+            case ID_WEATHER_INTENSITY:
+                showWeatherIntensityDialog();
                 break;
             case ID_TAB_MESSAGES:
                 presentFragment(new KiwigramMessageColorsActivity());
@@ -399,6 +424,9 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 playSpringPop(v);
                 KiwigramFeaturesConfig.setWeatherEffect(mode);
                 updateWeatherPickerCard();
+                if (listView != null && listView.adapter != null) {
+                    listView.adapter.update(true);
+                }
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT);
             lp.setMargins(dp(4), 0, dp(4), 0);
@@ -495,6 +523,50 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         });
         b.setNeutralButton("Pixel (24 dp)", (d, w) -> {
             KiwigramFeaturesConfig.setGlobalCornerRadiusDp(24);
+            refreshUi();
+        });
+        b.setNegativeButton("Отмена", null);
+        showDialog(b.create());
+    }
+
+    private void showWeatherIntensityDialog() {
+        Context ctx = getParentActivity();
+        if (ctx == null) return;
+        LinearLayout root = new LinearLayout(ctx);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20), dp(14), dp(20), dp(8));
+
+        final int[] val = new int[]{KiwigramThemeConfig.getWeatherIntensity()};
+        TextView label = new TextView(ctx);
+        label.setText("Интенсивность: " + val[0] + "%");
+        label.setTypeface(AndroidUtilities.bold());
+        label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        label.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        label.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.addView(label, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
+
+        SeekBar sb = new SeekBar(ctx);
+        sb.setMax(150);
+        sb.setProgress(Math.max(0, val[0] - 30));
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int p, boolean fromUser) {
+                val[0] = p + 30;
+                label.setText("Интенсивность: " + val[0] + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+        root.addView(sb, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        AlertDialog.Builder b = new AlertDialog.Builder(ctx);
+        b.setTitle("Интенсивность эффекта");
+        b.setView(root);
+        b.setPositiveButton("Применить", (d, w) -> {
+            KiwigramThemeConfig.setWeatherIntensity(val[0]);
+            refreshUi();
+        });
+        b.setNeutralButton("100%", (d, w) -> {
+            KiwigramThemeConfig.setWeatherIntensity(100);
             refreshUi();
         });
         b.setNegativeButton("Отмена", null);

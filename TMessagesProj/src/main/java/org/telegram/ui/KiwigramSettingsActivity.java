@@ -35,7 +35,6 @@ public class KiwigramSettingsActivity extends BaseFragment {
 
     private UniversalRecyclerView listView;
     private FrameLayout headerCard;
-    private KiwigramPixelTilesView pixelTilesView;
 
     @Override
     public View createView(Context context) {
@@ -55,7 +54,6 @@ public class KiwigramSettingsActivity extends BaseFragment {
         frameLayout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
 
         headerCard = KiwigramAboutActivity.createBrandHeaderCard(context);
-        pixelTilesView = KiwigramPixelTilesView.createKiwigramHubTiles(context, this);
 
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, null);
         listView.setSections();
@@ -78,9 +76,6 @@ public class KiwigramSettingsActivity extends BaseFragment {
         if (headerCard != null) {
             KiwigramAboutActivity.updateBrandHeaderCard(headerCard);
         }
-        if (pixelTilesView != null) {
-            pixelTilesView.updateColors();
-        }
         if (fragmentView != null) {
             fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
         }
@@ -95,9 +90,6 @@ public class KiwigramSettingsActivity extends BaseFragment {
         }
         if (headerCard != null) {
             items.add(UItem.asCustomShadow(headerCard, 102));
-        }
-        if (pixelTilesView != null) {
-            items.add(UItem.asCustomShadow(pixelTilesView, 212));
         }
 
         items.add(UItem.asHeader("Основные разделы"));

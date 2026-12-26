@@ -49,6 +49,7 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
     private static final int ID_SHADOW_TOGGLE = 10;
     private static final int ID_SHADOW_STRENGTH = 11;
     private static final int ID_BUBBLE_RADIUS = 12;
+    private static final int ID_OUT_BUBBLE_GRADIENT = 13;
 
     private static final int REQ_IMPORT_IN_FONT = 7401;
     private static final int REQ_IMPORT_OUT_FONT = 7402;
@@ -130,6 +131,13 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
                         : "По теме"
         ));
         items.add(UItem.asButton(
+                ID_OUT_BUBBLE_GRADIENT,
+                "Градиент исходящих (2-й цвет)",
+                KiwigramThemeConfig.hasCustomOutBubbleGradient()
+                        ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getOutBubbleGradientColor())
+                        : "Выкл"
+        ));
+        items.add(UItem.asButton(
                 ID_IN_BUBBLE,
                 "Фон входящих",
                 KiwigramThemeConfig.hasCustomInBubble()
@@ -200,6 +208,12 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
             case ID_OUT_BUBBLE:
                 showColorPickerDialog("Фон исходящих сообщений", KiwigramThemeConfig.getOutBubbleColor(), color -> {
                     KiwigramThemeConfig.setOutBubbleColor(color);
+                    refresh();
+                });
+                break;
+            case ID_OUT_BUBBLE_GRADIENT:
+                showColorPickerDialog("2-й цвет градиента исходящих", KiwigramThemeConfig.getOutBubbleGradientColor(), color -> {
+                    KiwigramThemeConfig.setOutBubbleGradientColor(color);
                     refresh();
                 });
                 break;

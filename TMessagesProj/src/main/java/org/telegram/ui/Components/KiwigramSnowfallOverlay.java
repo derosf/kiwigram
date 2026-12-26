@@ -249,7 +249,9 @@ public class KiwigramSnowfallOverlay extends View implements NotificationCenter.
         ensureSprites();
 
         long now = SystemClock.uptimeMillis();
-        float dt = lastFrameMs == 0 ? 0.016f : Math.min(0.045f, Math.max(0.001f, (now - lastFrameMs) / 1000f));
+        float intensity = org.telegram.ui.ActionBar.KiwigramThemeConfig.getWeatherIntensity() / 100f;
+        float speedScale = 0.65f + 0.35f * intensity;
+        float dt = (lastFrameMs == 0 ? 0.016f : Math.min(0.045f, Math.max(0.001f, (now - lastFrameMs) / 1000f))) * speedScale;
         lastFrameMs = now;
         elapsedSec += dt;
 
@@ -258,13 +260,13 @@ public class KiwigramSnowfallOverlay extends View implements NotificationCenter.
         final float windGust = (float) (Math.sin(elapsedSec * 0.42f) * 0.65 + Math.sin(elapsedSec * 1.15f) * 0.35);
 
         if (currentMode == KiwigramFeaturesConfig.WEATHER_RAIN) {
-            drawRain(canvas, w, h, dt, isDark);
+            drawRain(canvas, w, h, dt, isDark, intensity);
         } else if (currentMode == KiwigramFeaturesConfig.WEATHER_SAKURA) {
-            drawSakura(canvas, w, h, dt, windGust, isDark);
+            drawSakura(canvas, w, h, dt, windGust, isDark, intensity);
         } else if (currentMode == KiwigramFeaturesConfig.WEATHER_STARDUST) {
-            drawStars(canvas, w, h, dt, isDark);
+            drawStars(canvas, w, h, dt, isDark, intensity);
         } else {
-            drawSnow(canvas, w, h, dt, windGust, isDark);
+            drawSnow(canvas, w, h, dt, windGust, isDark, intensity);
         }
 
         if (currentMode != KiwigramFeaturesConfig.WEATHER_OFF) {
@@ -272,10 +274,11 @@ public class KiwigramSnowfallOverlay extends View implements NotificationCenter.
         }
     }
 
-    private void drawSnow(Canvas canvas, int w, int h, float dt, float windGust, boolean isDark) {
+    private void drawSnow(Canvas canvas, int w, int h, float dt, float windGust, boolean isDark, float intensity) {
         Bitmap bmp = isDark ? softSnowDarkBmp : softSnowLightBmp;
         float alphaMult = isDark ? 0.92f : 0.85f;
-        for (int i = 0; i < SNOW_COUNT; i++) {
+        int count = Math.max(12, Math.min(MAX_PARTICLES, Math.round(SNOW_COUNT * intensity)));
+        for (int i = 0; i < count; i++) {
             Particle p = particles[i];
             p.y += p.speedY * dt;
             p.x += (p.speedX + windGust * 0.018f * (0.4f + p.depth)) * dt;
@@ -296,13 +299,14 @@ public class KiwigramSnowfallOverlay extends View implements NotificationCenter.
         paint.setAlpha(255);
     }
 
-    private void drawSakura(Canvas canvas, int w, int h, float dt, float windGust, boolean isDark) {
+    private void drawSakura(Canvas canvas, int w, int h, float dt, float windGust, boolean isDark, float intensity) {
         // Soft natural cherry blossom palette (outer petal pink + delicate light highlight)
         final int[] outerCols = isDark
                 ? new int[]{ 0x00FFBFD4, 0x00FFA6C4, 0x00FFD7E5, 0x00F694B8 }
                 : new int[]{ 0x00F48FB1, 0x00F06292, 0x00FFACC7, 0x00EC7FA8 };
         paint.setStyle(Paint.Style.FILL);
-        for (int i = 0; i < SAKURA_COUNT; i++) {
+        int count = Math.max(8, Math.min(MAX_PARTICLES, Math.round(SAKURA_COUNT * intensity)));
+        for (int i = 0; i < count; i++) {
             Particle p = particles[i];
             float gustFactor = 0.55f + 0.45f * windGust;
             p.y += p.speedY * dt;
@@ -335,11 +339,12 @@ public class KiwigramSnowfallOverlay extends View implements NotificationCenter.
         }
     }
 
-    private void drawRain(Canvas canvas, int w, int h, float dt, boolean isDark) {
+    private void drawRain(Canvas canvas, int w, int h, float dt, boolean isDark, float intensity) {
         final int headRgb = isDark ? 0x00CBE4FF : 0x004E7EB8;
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeCap(Paint.Cap.ROUND);
-        for (int i = 0; i < RAIN_COUNT; i++) {
+        int count = Math.max(16, Math.min(MAX_PARTICLES, Math.round(RAIN_COUNT * intensity)));
+        for (int i = 0; i < count; i++) {
             Particle p = particles[i];
             p.y += p.speedY * dt;
             p.x += p.speedX * dt;
@@ -398,12 +403,12 @@ public class KiwigramSnowfallOverlay extends View implements NotificationCenter.
         }
     }
 
-    private void drawStars(Canvas canvas, int w, int h, float dt, boolean isDark) {
+    private void drawStars(Canvas canvas, int w, int h, float dt, boolean isDark, float intensity) {
         final float alphaScale = isDark ? 1.0f : 0.78f;
         flarePaint.setStyle(Paint.Style.STROKE);
         flarePaint.setStrokeCap(Paint.Cap.ROUND);
-
-        for (int i = 0; i < STAR_COUNT; i++) {
+        int count = Math.max(12, Math.min(MAX_PARTICLES, Math.round(STAR_COUNT * intensity)));
+        for (int i = 0; i < count; i++) {
             Particle p = particles[i];
             p.y += p.speedY * dt;
             p.x += p.speedX * dt;

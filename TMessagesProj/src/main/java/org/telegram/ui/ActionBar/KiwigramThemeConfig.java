@@ -79,6 +79,48 @@ public class KiwigramThemeConfig {
     public static final int BLUR_MODE_BLUR = 1;
     public static final int BLUR_MODE_LIQUID_GLASS = 2;
 
+    public static final int PALETTE_TONAL = 0;
+    public static final int PALETTE_VIBRANT = 1;
+    public static final int PALETTE_EXPRESSIVE = 2;
+    public static final int PALETTE_MONOCHROME = 3;
+
+    public static final int CONTRAST_STANDARD = 0;
+    public static final int CONTRAST_MEDIUM = 1;
+    public static final int CONTRAST_HIGH = 2;
+
+    public static final int CHAT_LIST_PIXEL_TILES = 0;
+    public static final int CHAT_LIST_COMPACT_TILES = 1;
+    public static final int CHAT_LIST_CLASSIC = 2;
+
+    public static final int BADGE_PILL = 0;
+    public static final int BADGE_OUTLINE = 1;
+    public static final int BADGE_DOT = 2;
+
+    public static final String HEADER_TITLE_ACCOUNT = "__ACCOUNT__";
+
+    private static final String KEY_MONET_TINT_STRENGTH = "monet_tint_strength";
+    private static final String KEY_MONET_PALETTE_STYLE = "monet_palette_style";
+    private static final String KEY_MONET_CONTRAST = "monet_contrast_level";
+    private static final String KEY_CHAT_LIST_STYLE = "chat_list_style";
+    private static final String KEY_CUSTOM_HEADER_TITLE = "custom_chat_header_title";
+    private static final String KEY_HIDE_CHATS_SEARCH = "hide_chats_search_bar";
+    private static final String KEY_HIDE_CHATS_STORIES = "hide_chats_stories";
+    private static final String KEY_UNREAD_BADGE_STYLE = "unread_badge_style";
+    private static final String KEY_OUT_BUBBLE_GRADIENT = "out_bubble_gradient_color";
+    private static final String KEY_WEATHER_INTENSITY = "weather_intensity";
+
+    private static int monetTintStrength = 100; // 0..200 percent
+    private static int monetPaletteStyle = PALETTE_TONAL;
+    private static int monetContrastLevel = CONTRAST_STANDARD;
+    private static int chatListStyle = CHAT_LIST_PIXEL_TILES;
+    private static String customChatHeaderTitle = "";
+    private static boolean hideChatsSearchBar = false;
+    private static boolean hideChatsStories = false;
+    private static int unreadBadgeStyle = BADGE_PILL;
+    private static boolean hasOutBubbleGradient = false;
+    private static int outBubbleGradientColor = 0xFF1976D2;
+    private static int weatherIntensity = 100; // 30..180 percent
+
     public static final int DEFAULT_ACCENT = 0xFF4F8A24;
 
     private static boolean loaded = false;
@@ -256,6 +298,19 @@ public class KiwigramThemeConfig {
         profileBannerBlendWithBg = prefs.getBoolean(KEY_PROFILE_BANNER_BLEND, true);
         profileBannerShowOnOthers = prefs.getBoolean(KEY_PROFILE_BANNER_OTHERS, true);
 
+        monetTintStrength = Math.max(0, Math.min(200, prefs.getInt(KEY_MONET_TINT_STRENGTH, 100)));
+        monetPaletteStyle = Math.max(PALETTE_TONAL, Math.min(PALETTE_MONOCHROME, prefs.getInt(KEY_MONET_PALETTE_STYLE, PALETTE_TONAL)));
+        monetContrastLevel = Math.max(CONTRAST_STANDARD, Math.min(CONTRAST_HIGH, prefs.getInt(KEY_MONET_CONTRAST, CONTRAST_STANDARD)));
+        chatListStyle = Math.max(CHAT_LIST_PIXEL_TILES, Math.min(CHAT_LIST_CLASSIC, prefs.getInt(KEY_CHAT_LIST_STYLE, CHAT_LIST_PIXEL_TILES)));
+        customChatHeaderTitle = prefs.getString(KEY_CUSTOM_HEADER_TITLE, "");
+        if (customChatHeaderTitle == null) customChatHeaderTitle = "";
+        hideChatsSearchBar = prefs.getBoolean(KEY_HIDE_CHATS_SEARCH, false);
+        hideChatsStories = prefs.getBoolean(KEY_HIDE_CHATS_STORIES, false);
+        unreadBadgeStyle = Math.max(BADGE_PILL, Math.min(BADGE_DOT, prefs.getInt(KEY_UNREAD_BADGE_STYLE, BADGE_PILL)));
+        hasOutBubbleGradient = prefs.contains(KEY_OUT_BUBBLE_GRADIENT);
+        outBubbleGradientColor = prefs.getInt(KEY_OUT_BUBBLE_GRADIENT, 0xFF1976D2);
+        weatherIntensity = Math.max(30, Math.min(180, prefs.getInt(KEY_WEATHER_INTENSITY, 100)));
+
         updateHasAny();
     }
 
@@ -326,13 +381,19 @@ public class KiwigramThemeConfig {
     }
 
     /**
-     * Authentic Android 12-16 Material You 5-tier Monet tonal surface scale.
-     * level 0 = surface, 1 = surfaceContainerLow (cards), 2 = surfaceContainer,
-     * 3 = surfaceContainerHigh (dialogs/sheets/input), 4 = surfaceContainerHighest (tabs/badges).
+     * Authentic Android 12-16 Material You 5-tier Monet tonal surface scale,
+     * responsive to Monet Tint Strength (0..200%), Palette Style, and Contrast Level.
      */
     public static int getMonetSurface(boolean dark, int level, int effAccent) {
+        ensureLoaded();
+        final float tintScale = monetPaletteStyle == PALETTE_MONOCHROME
+                ? 0f
+                : (monetTintStrength / 100f) * (monetPaletteStyle == PALETTE_EXPRESSIVE ? 1.25f : (monetPaletteStyle == PALETTE_VIBRANT ? 1.15f : 1.0f));
+        final float contrastBoost = monetContrastLevel == CONTRAST_HIGH ? 1.35f : (monetContrastLevel == CONTRAST_MEDIUM ? 1.18f : 1.0f);
+
         Context ctx = ApplicationLoader.applicationContext;
-        if (useWallpaperColors && ctx != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (useWallpaperColors && monetPaletteStyle == PALETTE_TONAL && monetTintStrength == 100 && monetContrastLevel == CONTRAST_STANDARD
+                && ctx != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
                 if (dark) {
                     int n1_900 = ctx.getColor(android.R.color.system_neutral1_900) | 0xFF000000;
@@ -374,47 +435,246 @@ public class KiwigramThemeConfig {
             } catch (Throwable ignored) {}
         }
         if (dark) {
+            int base;
+            float ratio;
             switch (level) {
                 case 0:
-                    return androidx.core.graphics.ColorUtils.blendARGB(0xFF101217, effAccent, 0.08f);
+                    base = monetContrastLevel == CONTRAST_HIGH ? 0xFF08090C : 0xFF101217;
+                    ratio = 0.08f;
+                    break;
                 case 1:
-                    return androidx.core.graphics.ColorUtils.blendARGB(0xFF191D24, effAccent, 0.10f);
+                    base = monetContrastLevel == CONTRAST_HIGH ? 0xFF1A1E26 : 0xFF191D24;
+                    ratio = 0.10f;
+                    break;
                 case 2:
-                    return androidx.core.graphics.ColorUtils.blendARGB(0xFF212630, effAccent, 0.12f);
+                    base = 0xFF212630;
+                    ratio = 0.12f;
+                    break;
                 case 3:
-                    return androidx.core.graphics.ColorUtils.blendARGB(0xFF252B36, effAccent, 0.14f);
+                    base = 0xFF252B36;
+                    ratio = 0.14f;
+                    break;
                 case 4:
                 default:
-                    return androidx.core.graphics.ColorUtils.blendARGB(0xFF282F3C, effAccent, 0.16f);
+                    base = 0xFF282F3C;
+                    ratio = 0.16f;
+                    break;
             }
+            float clamped = Math.max(0f, Math.min(0.42f, ratio * tintScale));
+            return androidx.core.graphics.ColorUtils.blendARGB(base, effAccent, clamped);
         } else {
+            int base;
+            float ratio;
             switch (level) {
                 case 0:
-                    return androidx.core.graphics.ColorUtils.blendARGB(0xFFEEF2FA, effAccent, 0.09f);
+                    base = monetContrastLevel == CONTRAST_HIGH ? 0xFFE3E8F2 : 0xFFEEF2FA;
+                    ratio = 0.09f * contrastBoost;
+                    break;
                 case 1:
-                    return androidx.core.graphics.ColorUtils.blendARGB(0xFFFCFDFF, effAccent, 0.025f);
+                    base = monetContrastLevel == CONTRAST_HIGH ? 0xFFFFFFFF : 0xFFFCFDFF;
+                    ratio = 0.025f;
+                    break;
                 case 2:
-                    return androidx.core.graphics.ColorUtils.blendARGB(0xFFEBEFF8, effAccent, 0.08f);
+                    base = 0xFFEBEFF8;
+                    ratio = 0.08f;
+                    break;
                 case 3:
-                    return androidx.core.graphics.ColorUtils.blendARGB(0xFFE7EDF8, effAccent, 0.11f);
+                    base = 0xFFE7EDF8;
+                    ratio = 0.11f;
+                    break;
                 case 4:
                 default:
-                    return androidx.core.graphics.ColorUtils.blendARGB(0xFFE2E9F7, effAccent, 0.14f);
+                    base = 0xFFE2E9F7;
+                    ratio = 0.14f;
+                    break;
             }
+            float clamped = Math.max(0f, Math.min(0.36f, ratio * tintScale));
+            return androidx.core.graphics.ColorUtils.blendARGB(base, effAccent, clamped);
         }
     }
 
     public static int getPrimaryContainer(boolean dark, int effAccent) {
+        ensureLoaded();
+        if (monetPaletteStyle == PALETTE_MONOCHROME) {
+            return dark ? 0xFF2E3138 : 0xFFE2E5EC;
+        }
         Context ctx = ApplicationLoader.applicationContext;
-        if (useWallpaperColors && ctx != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (useWallpaperColors && monetPaletteStyle == PALETTE_TONAL && monetTintStrength == 100 && monetContrastLevel == CONTRAST_STANDARD
+                && ctx != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
                 int res = dark ? android.R.color.system_accent1_700 : android.R.color.system_accent1_100;
                 return ctx.getColor(res) | 0xFF000000;
             } catch (Throwable ignored) {}
         }
+        float tintScale = Math.max(0.25f, Math.min(1.6f, monetTintStrength / 100f));
         return dark
-                ? androidx.core.graphics.ColorUtils.blendARGB(0xFF1D222C, effAccent, 0.36f)
-                : androidx.core.graphics.ColorUtils.blendARGB(0xFFFFFFFF, effAccent, 0.22f);
+                ? androidx.core.graphics.ColorUtils.blendARGB(0xFF1D222C, effAccent, Math.min(0.62f, 0.36f * tintScale))
+                : androidx.core.graphics.ColorUtils.blendARGB(0xFFFFFFFF, effAccent, Math.min(0.45f, 0.22f * tintScale));
+    }
+
+    public static int applyPaletteStyleToAccent(int baseAccent, boolean isDark) {
+        ensureLoaded();
+        if (monetPaletteStyle == PALETTE_MONOCHROME) {
+            return isDark ? 0xFFE2E5EC : 0xFF22252A;
+        }
+        if (monetPaletteStyle == PALETTE_VIBRANT || monetPaletteStyle == PALETTE_EXPRESSIVE) {
+            float[] hsv = new float[3];
+            Color.colorToHSV(baseAccent, hsv);
+            hsv[1] = Math.min(1.0f, hsv[1] * (monetPaletteStyle == PALETTE_EXPRESSIVE ? 1.32f : 1.18f));
+            if (isDark) {
+                hsv[2] = Math.max(hsv[2], monetPaletteStyle == PALETTE_EXPRESSIVE ? 0.88f : 0.80f);
+            }
+            return Color.HSVToColor(0xFF, hsv);
+        }
+        return baseAccent;
+    }
+
+    // ==================== PALETTE STUDIO & FULL CUSTOMIZATION GETTERS/SETTERS ====================
+
+    public static int getMonetTintStrength() { ensureLoaded(); return monetTintStrength; }
+    public static void setMonetTintStrength(int percent) {
+        ensureLoaded();
+        monetTintStrength = Math.max(0, Math.min(200, percent));
+        SharedPreferences p = getPrefs();
+        if (p != null) p.edit().putInt(KEY_MONET_TINT_STRENGTH, monetTintStrength).apply();
+        notifyThemeChanged();
+    }
+
+    public static int getMonetPaletteStyle() { ensureLoaded(); return monetPaletteStyle; }
+    public static String getMonetPaletteStyleName(int style) {
+        switch (style) {
+            case PALETTE_VIBRANT: return "Сочный (Vibrant)";
+            case PALETTE_EXPRESSIVE: return "Экспрессивный";
+            case PALETTE_MONOCHROME: return "Монохром";
+            case PALETTE_TONAL:
+            default: return "Стандарт (Pixel)";
+        }
+    }
+    public static void setMonetPaletteStyle(int style) {
+        ensureLoaded();
+        monetPaletteStyle = Math.max(PALETTE_TONAL, Math.min(PALETTE_MONOCHROME, style));
+        SharedPreferences p = getPrefs();
+        if (p != null) p.edit().putInt(KEY_MONET_PALETTE_STYLE, monetPaletteStyle).apply();
+        notifyThemeChanged();
+    }
+
+    public static int getMonetContrastLevel() { ensureLoaded(); return monetContrastLevel; }
+    public static String getMonetContrastName(int level) {
+        switch (level) {
+            case CONTRAST_MEDIUM: return "Средний";
+            case CONTRAST_HIGH: return "Высокий";
+            case CONTRAST_STANDARD:
+            default: return "Стандарт";
+        }
+    }
+    public static void setMonetContrastLevel(int level) {
+        ensureLoaded();
+        monetContrastLevel = Math.max(CONTRAST_STANDARD, Math.min(CONTRAST_HIGH, level));
+        SharedPreferences p = getPrefs();
+        if (p != null) p.edit().putInt(KEY_MONET_CONTRAST, monetContrastLevel).apply();
+        notifyThemeChanged();
+    }
+
+    public static int getChatListStyle() { ensureLoaded(); return chatListStyle; }
+    public static String getChatListStyleName(int style) {
+        switch (style) {
+            case CHAT_LIST_COMPACT_TILES: return "Компактные плитки";
+            case CHAT_LIST_CLASSIC: return "Сплошной (Классика)";
+            case CHAT_LIST_PIXEL_TILES:
+            default: return "Плитки Pixel OS";
+        }
+    }
+    public static void setChatListStyle(int style) {
+        ensureLoaded();
+        chatListStyle = Math.max(CHAT_LIST_PIXEL_TILES, Math.min(CHAT_LIST_CLASSIC, style));
+        SharedPreferences p = getPrefs();
+        if (p != null) p.edit().putInt(KEY_CHAT_LIST_STYLE, chatListStyle).apply();
+        notifyThemeChanged();
+    }
+
+    public static String getCustomChatHeaderTitleRaw() { ensureLoaded(); return customChatHeaderTitle; }
+    public static String resolveChatHeaderTitle(int account) {
+        ensureLoaded();
+        if (customChatHeaderTitle == null || customChatHeaderTitle.isEmpty()) {
+            return "Kiwigram";
+        }
+        if (HEADER_TITLE_ACCOUNT.equals(customChatHeaderTitle)) {
+            try {
+                org.telegram.tgnet.TLRPC.User u = org.telegram.messenger.UserConfig.getInstance(account).getCurrentUser();
+                if (u != null && u.first_name != null && !u.first_name.isEmpty()) {
+                    return u.first_name;
+                }
+            } catch (Throwable ignored) {}
+            return "Kiwigram";
+        }
+        return customChatHeaderTitle;
+    }
+    public static void setCustomChatHeaderTitle(String title) {
+        ensureLoaded();
+        customChatHeaderTitle = title != null ? title.trim() : "";
+        SharedPreferences p = getPrefs();
+        if (p != null) p.edit().putString(KEY_CUSTOM_HEADER_TITLE, customChatHeaderTitle).apply();
+        notifyThemeChanged();
+    }
+
+    public static boolean isHideChatsSearchBar() { ensureLoaded(); return hideChatsSearchBar; }
+    public static void setHideChatsSearchBar(boolean hide) {
+        ensureLoaded();
+        hideChatsSearchBar = hide;
+        SharedPreferences p = getPrefs();
+        if (p != null) p.edit().putBoolean(KEY_HIDE_CHATS_SEARCH, hide).apply();
+        notifyThemeChanged();
+    }
+
+    public static boolean isHideChatsStories() { ensureLoaded(); return hideChatsStories; }
+    public static void setHideChatsStories(boolean hide) {
+        ensureLoaded();
+        hideChatsStories = hide;
+        SharedPreferences p = getPrefs();
+        if (p != null) p.edit().putBoolean(KEY_HIDE_CHATS_STORIES, hide).apply();
+        notifyThemeChanged();
+    }
+
+    public static int getUnreadBadgeStyle() { ensureLoaded(); return unreadBadgeStyle; }
+    public static String getUnreadBadgeStyleName(int style) {
+        switch (style) {
+            case BADGE_OUTLINE: return "Контурная пилюля";
+            case BADGE_DOT: return "Компактная точка";
+            case BADGE_PILL:
+            default: return "Пилюля (Стандарт)";
+        }
+    }
+    public static void setUnreadBadgeStyle(int style) {
+        ensureLoaded();
+        unreadBadgeStyle = Math.max(BADGE_PILL, Math.min(BADGE_DOT, style));
+        SharedPreferences p = getPrefs();
+        if (p != null) p.edit().putInt(KEY_UNREAD_BADGE_STYLE, unreadBadgeStyle).apply();
+        notifyThemeChanged();
+    }
+
+    public static boolean hasCustomOutBubbleGradient() { ensureLoaded(); return hasOutBubbleGradient; }
+    public static int getOutBubbleGradientColor() { ensureLoaded(); return outBubbleGradientColor; }
+    public static void setOutBubbleGradientColor(Integer color) {
+        ensureLoaded();
+        SharedPreferences p = getPrefs();
+        if (color == null) {
+            hasOutBubbleGradient = false;
+            if (p != null) p.edit().remove(KEY_OUT_BUBBLE_GRADIENT).apply();
+        } else {
+            hasOutBubbleGradient = true;
+            outBubbleGradientColor = color | 0xFF000000;
+            if (p != null) p.edit().putInt(KEY_OUT_BUBBLE_GRADIENT, outBubbleGradientColor).apply();
+        }
+        notifyThemeChanged();
+    }
+
+    public static int getWeatherIntensity() { ensureLoaded(); return weatherIntensity; }
+    public static void setWeatherIntensity(int percent) {
+        ensureLoaded();
+        weatherIntensity = Math.max(30, Math.min(180, percent));
+        SharedPreferences p = getPrefs();
+        if (p != null) p.edit().putInt(KEY_WEATHER_INTENSITY, weatherIntensity).apply();
+        notifyThemeChanged();
     }
 
     public static int getOnAccentColor(int accent) {
@@ -1431,6 +1691,17 @@ public class KiwigramThemeConfig {
         profileBannerMode = PROFILE_BANNER_AUTO;
         profileBannerPreset = 0;
         clearProfileBannerFile();
+        monetTintStrength = 100;
+        monetPaletteStyle = PALETTE_TONAL;
+        monetContrastLevel = CONTRAST_STANDARD;
+        chatListStyle = CHAT_LIST_PIXEL_TILES;
+        customChatHeaderTitle = "";
+        hideChatsSearchBar = false;
+        hideChatsStories = false;
+        unreadBadgeStyle = BADGE_PILL;
+        hasOutBubbleGradient = false;
+        outBubbleGradientColor = 0xFF1976D2;
+        weatherIntensity = 100;
         hasAnyOverride = true;
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {
@@ -1440,13 +1711,12 @@ public class KiwigramThemeConfig {
     }
 
     /**
-     * Generates a shareable KiwiScript (.kiwi) config containing the current colors.
+     * Generates a shareable KiwiScript (.kiwi) v2 config containing the FULL Kiwigram visual setup.
      */
     public static String exportAsKiwiScript() {
         ensureLoaded();
         StringBuilder sb = new StringBuilder();
-        sb.append("<plugin name=\"Мой конфиг Kiwigram\" author=\"@derosf\" version=\"1.0\">\n");
-        sb.append("  <amoled enabled=\"").append(amoledDark).append("\" />\n");
+        sb.append("<plugin name=\"Стиль Kiwigram\" author=\"@derosf\" version=\"2.0\">\n");
         sb.append("  <wallpaper enabled=\"").append(useWallpaperColors).append("\" />\n");
         if (hasAccent) {
             sb.append("  <accent color=\"").append(toHex(accentColor)).append("\" />\n");
@@ -1455,14 +1725,31 @@ public class KiwigramThemeConfig {
         } else {
             sb.append("  <accent color=\"").append(toHex(DEFAULT_ACCENT)).append("\" />\n");
         }
+        sb.append("  <monet style=\"").append(monetPaletteStyle)
+                .append("\" tint=\"").append(monetTintStrength)
+                .append("\" contrast=\"").append(monetContrastLevel).append("\" />\n");
+        sb.append("  <ui radius=\"").append(org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp())
+                .append("\" chat-list=\"").append(chatListStyle)
+                .append("\" badge=\"").append(unreadBadgeStyle)
+                .append("\" blur=\"").append(blurMode)
+                .append("\" bar-m3=\"").append(bottomBarMaterialYou)
+                .append("\" bar-alpha=\"").append(bottomBarTransparency)
+                .append("\" bar-radius=\"").append(bottomBarRadiusDp).append("\" />\n");
+        if (customChatHeaderTitle != null && !customChatHeaderTitle.isEmpty()) {
+            sb.append("  <header title=\"").append(customChatHeaderTitle.replace("\"", "")).append("\" />\n");
+        }
+        sb.append("  <weather mode=\"").append(org.telegram.messenger.KiwigramFeaturesConfig.getWeatherEffect())
+                .append("\" intensity=\"").append(weatherIntensity).append("\" />\n");
         sb.append("  <bubble");
         if (hasOutBubble) sb.append(" out=\"").append(toHex(outBubbleColor)).append("\"");
+        if (hasOutBubbleGradient) sb.append(" out-grad=\"").append(toHex(outBubbleGradientColor)).append("\"");
         if (hasInBubble) sb.append(" in=\"").append(toHex(inBubbleColor)).append("\"");
         if (hasOutText) sb.append(" text-out=\"").append(toHex(outTextColor)).append("\"");
         if (hasInText) sb.append(" text-in=\"").append(toHex(inTextColor)).append("\"");
+        sb.append(" radius=\"").append(getMessageBubbleRadiusDp()).append("\"");
         sb.append(" />\n");
         sb.append("  <tail hidden=\"").append(hideMessageTail).append("\" />\n");
-        sb.append("  <toast text=\"Конфиг Kiwigram применён!\" />\n");
+        sb.append("  <toast text=\"Оформление Kiwigram применено!\" />\n");
         sb.append("</plugin>");
         return sb.toString();
     }
@@ -1538,6 +1825,11 @@ public class KiwigramThemeConfig {
                 effDark = isDark ? lightenColor(effAccent, 0.18f) : darkenColor(effAccent, 0.85f);
                 effLight = lightenColor(effAccent, 0.16f);
             }
+        }
+        effAccent = applyPaletteStyleToAccent(effAccent, isDark);
+        if (monetPaletteStyle != PALETTE_TONAL) {
+            effDark = isDark ? lightenColor(effAccent, 0.14f) : darkenColor(effAccent, 0.85f);
+            effLight = lightenColor(effAccent, 0.15f);
         }
         final int onAccent = getOnAccentColor(effAccent);
         final int primaryContainer = getPrimaryContainer(isDark, effAccent);
@@ -1893,18 +2185,27 @@ public class KiwigramThemeConfig {
                 return effDark;
             }
         }
-        if (hasOutBubble) {
-            if (key == Theme.key_chat_outBubble
-                    || key == Theme.key_chat_outBubbleGradient1
-                    || key == Theme.key_chat_outBubbleGradient2
-                    || key == Theme.key_chat_outBubbleGradient3) {
-                return outBubbleColor;
+        if (hasOutBubble || hasOutBubbleGradient) {
+            int baseOut = hasOutBubble ? outBubbleColor : primaryContainer;
+            if (key == Theme.key_chat_outBubble) {
+                return baseOut;
+            }
+            if (key == Theme.key_chat_outBubbleGradient1) {
+                return baseOut;
+            }
+            if (key == Theme.key_chat_outBubbleGradient2) {
+                return hasOutBubbleGradient
+                        ? androidx.core.graphics.ColorUtils.blendARGB(baseOut, outBubbleGradientColor, 0.5f)
+                        : baseOut;
+            }
+            if (key == Theme.key_chat_outBubbleGradient3) {
+                return hasOutBubbleGradient ? outBubbleGradientColor : baseOut;
             }
             if (key == Theme.key_chat_outBubbleGradientAnimated) {
                 return 0;
             }
             if (key == Theme.key_chat_outBubbleSelected) {
-                return darkenColor(outBubbleColor, 0.90f);
+                return darkenColor(baseOut, 0.90f);
             }
         }
         if (hasInBubble) {

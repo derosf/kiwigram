@@ -3442,7 +3442,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             } else {
                 statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
                 statusDrawable.center = true;
-                SpannableStringBuilder ssb = new SpannableStringBuilder("Kiwigram");
+                SpannableStringBuilder ssb = new SpannableStringBuilder(org.telegram.ui.ActionBar.KiwigramThemeConfig.resolveChatHeaderTitle(currentAccount));
                 actionBar.setTitle(ssb, statusDrawable);
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
             }
@@ -4042,9 +4042,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             Theme.getColor(Theme.key_featuredStickers_addButton, getResourceProvider()),
                             Theme.isCurrentThemeDark() ? 0.11f : 0.07f);
                     final int surfaceAlpha = org.telegram.ui.ActionBar.KiwigramThemeConfig.getSurfaceAlpha();
-                    final float marginX = dp(12);
-                    final float marginY = dp(3f);
-                    final float radius = dp(24);
+                    final int listStyle = org.telegram.ui.ActionBar.KiwigramThemeConfig.getChatListStyle();
+                    final int globalR = org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp();
+                    final float marginX = listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC ? 0f
+                            : (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? dp(8) : dp(12));
+                    final float marginY = listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC ? 0f
+                            : (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? dp(1.5f) : dp(3f));
+                    final float radius = listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC ? 0f
+                            : (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? dp(Math.min(16, globalR)) : dp(Math.min(28, globalR)));
                     for (int i = 0, count = parent.getChildCount(); i < count; i++) {
                         View child = parent.getChildAt(i);
                         if (!(child instanceof DialogCell)) {
@@ -5348,6 +5353,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         if (fragmentSearchField != null) {
             contentView.addView(fragmentSearchField, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.TOP, 7, -2, 7, 0));
+            if (org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideChatsSearchBar()) {
+                fragmentSearchField.setVisibility(View.GONE);
+            }
         }
 
 
@@ -7095,8 +7103,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (viewPages != null) {
             for (int a = 0; a < viewPages.length; a++) {
                 viewPages[a].dialogsAdapter.notifyDataSetChanged();
+                if (viewPages[a].listView != null) {
+                    viewPages[a].listView.invalidateItemDecorations();
+                    viewPages[a].listView.invalidate();
+                }
             }
         }
+        if (!onlySelect && folderId == 0 && communityId == 0 && actionBar != null) {
+            actionBar.setTitle(new SpannableStringBuilder(org.telegram.ui.ActionBar.KiwigramThemeConfig.resolveChatHeaderTitle(currentAccount)), statusDrawable);
+        }
+        if (fragmentSearchField != null && !searchIsShowed) {
+            fragmentSearchField.setVisibility(org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideChatsSearchBar() ? View.GONE : View.VISIBLE);
+        }
+        updateStoriesVisibility(false);
         if (resortAfterTopicsPending) {
             resortAfterTopicsPending = false;
             getMessagesController().sortDialogs(null);
@@ -12771,8 +12790,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         boolean onlySelfStories = !isArchive() && getStoriesController().hasOnlySelfStories();
         boolean newVisibility;
-        if (communityId != 0) {
+        if (org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideChatsStories() || communityId != 0) {
             newVisibility = false;
+            onlySelfStories = false;
         } else if (isArchive()) {
             newVisibility = !getStoriesController().getHiddenList().isEmpty();
         } else {

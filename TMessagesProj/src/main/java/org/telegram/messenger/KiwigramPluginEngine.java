@@ -143,9 +143,28 @@ public class KiwigramPluginEngine {
                         KiwigramThemeConfig.setHideMessageTail("true".equalsIgnoreCase(v));
                     } else if ("bubble".equals(tag)) {
                         if ("out".equals(k)) KiwigramThemeConfig.setOutBubbleColor(Color.parseColor(v));
+                        else if ("out-grad".equals(k)) KiwigramThemeConfig.setOutBubbleGradientColor(Color.parseColor(v));
                         else if ("in".equals(k)) KiwigramThemeConfig.setInBubbleColor(Color.parseColor(v));
                         else if ("text-out".equals(k) || "text".equals(k)) KiwigramThemeConfig.setOutTextColor(Color.parseColor(v));
                         else if ("text-in".equals(k)) KiwigramThemeConfig.setInTextColor(Color.parseColor(v));
+                        else if ("radius".equals(k)) KiwigramThemeConfig.setMessageBubbleRadiusDp(Integer.parseInt(v));
+                    } else if ("monet".equals(tag)) {
+                        if ("style".equals(k)) KiwigramThemeConfig.setMonetPaletteStyle(Integer.parseInt(v));
+                        else if ("tint".equals(k)) KiwigramThemeConfig.setMonetTintStrength(Integer.parseInt(v));
+                        else if ("contrast".equals(k)) KiwigramThemeConfig.setMonetContrastLevel(Integer.parseInt(v));
+                    } else if ("ui".equals(tag)) {
+                        if ("radius".equals(k)) KiwigramFeaturesConfig.setGlobalCornerRadiusDp(Integer.parseInt(v));
+                        else if ("chat-list".equals(k)) KiwigramThemeConfig.setChatListStyle(Integer.parseInt(v));
+                        else if ("badge".equals(k)) KiwigramThemeConfig.setUnreadBadgeStyle(Integer.parseInt(v));
+                        else if ("blur".equals(k)) KiwigramThemeConfig.setBlurMode(Integer.parseInt(v));
+                        else if ("bar-m3".equals(k)) KiwigramThemeConfig.setBottomBarMaterialYou("true".equalsIgnoreCase(v));
+                        else if ("bar-alpha".equals(k)) KiwigramThemeConfig.setBottomBarTransparency(Integer.parseInt(v));
+                        else if ("bar-radius".equals(k)) KiwigramThemeConfig.setBottomBarRadiusDp(Integer.parseInt(v));
+                    } else if ("header".equals(tag) && "title".equals(k)) {
+                        KiwigramThemeConfig.setCustomChatHeaderTitle(v);
+                    } else if ("weather".equals(tag)) {
+                        if ("mode".equals(k)) KiwigramFeaturesConfig.setWeatherEffect(Integer.parseInt(v));
+                        else if ("intensity".equals(k)) KiwigramThemeConfig.setWeatherIntensity(Integer.parseInt(v));
                     } else if ("toast".equals(tag) && "text".equals(k)) {
                         toastMsg = v;
                     }

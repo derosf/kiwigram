@@ -334,26 +334,12 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         addView(titleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         telegramLogoView = new ImageView(context);
-        telegramLogoView.setContentDescription("Kiwigram");
         telegramLogoView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        {
-            android.graphics.Paint lp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-            lp.setColor(0xFFFFFFFF);
-            lp.setTextSize(dp(20));
-            lp.setTypeface(AndroidUtilities.bold());
-            String kiwiText = "Kiwigram";
-            int tw = Math.max(1, (int) Math.ceil(lp.measureText(kiwiText)) + dp(2));
-            int th = dp(24);
-            android.graphics.Bitmap lbm = android.graphics.Bitmap.createBitmap(tw, th, android.graphics.Bitmap.Config.ARGB_8888);
-            android.graphics.Canvas lc = new android.graphics.Canvas(lbm);
-            android.graphics.Paint.FontMetrics fm = lp.getFontMetrics();
-            lc.drawText(kiwiText, 0, th / 2f - (fm.ascent + fm.descent) / 2f, lp);
-            telegramLogoView.setImageBitmap(lbm);
-        }
         telegramLogoView.setColorFilter(getTextLogoColor(), PorterDuff.Mode.MULTIPLY);
         telegramLogoView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         telegramLogoView.setFocusableInTouchMode(true);
-        addView(telegramLogoView, LayoutHelper.createFrame(96, 24));
+        addView(telegramLogoView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 24));
+        updateKiwigramTitle();
 
         statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
         statusDrawable.center = true;
@@ -459,6 +445,45 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         checkUi_titleVisibility();
 
         updateItems(false, false);
+    }
+
+    private String lastKiwigramLogoText;
+
+    public void updateKiwigramTitle() {
+        if (telegramLogoView == null) {
+            return;
+        }
+        String kiwiText = org.telegram.ui.ActionBar.KiwigramThemeConfig.resolveChatHeaderTitle(currentAccount);
+        if (kiwiText == null || kiwiText.isEmpty()) {
+            kiwiText = "Kiwigram";
+        }
+        if (kiwiText.equals(lastKiwigramLogoText)) {
+            return;
+        }
+        lastKiwigramLogoText = kiwiText;
+        telegramLogoView.setContentDescription(kiwiText);
+        android.text.TextPaint lp = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        lp.setColor(0xFFFFFFFF);
+        lp.setTextSize(dp(20));
+        lp.setTypeface(AndroidUtilities.bold());
+        int maxW = dp(210);
+        CharSequence ellipsized = TextUtils.ellipsize(kiwiText, lp, maxW, TextUtils.TruncateAt.END);
+        String drawText = ellipsized != null ? ellipsized.toString() : kiwiText;
+        int tw = Math.max(dp(24), Math.min(maxW, (int) Math.ceil(lp.measureText(drawText)) + dp(4)));
+        int th = dp(26);
+        android.graphics.Bitmap lbm = android.graphics.Bitmap.createBitmap(tw, th, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas lc = new android.graphics.Canvas(lbm);
+        android.graphics.Paint.FontMetrics fm = lp.getFontMetrics();
+        lc.drawText(drawText, 0, th / 2f - (fm.ascent + fm.descent) / 2f, lp);
+        telegramLogoView.setImageBitmap(lbm);
+        ViewGroup.LayoutParams params = telegramLogoView.getLayoutParams();
+        if (params != null && params.width != tw) {
+            params.width = tw;
+            params.height = th;
+            telegramLogoView.setLayoutParams(params);
+        }
+        telegramLogoView.requestLayout();
+        invalidate();
     }
 
     public void onMiniListClicked() {
@@ -1016,6 +1041,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        updateKiwigramTitle();
         updateItems(false, false);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.storiesUpdated);
         ellipsizeSpanAnimator.onAttachedToWindow();

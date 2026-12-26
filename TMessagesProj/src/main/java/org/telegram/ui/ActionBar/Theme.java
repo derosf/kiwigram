@@ -8775,6 +8775,11 @@ public class Theme {
         return currentColors.get(key);
     }
 
+    /** Raw theme color from the active Telegram theme table without Kiwigram overrides (avoids recursion). */
+    public static int getRawThemeColor(int key) {
+        return getColorFromTable(currentColors, key, null);
+    }
+
     public static int getColor(int key) {
         return getColor(key, null, false);
     }

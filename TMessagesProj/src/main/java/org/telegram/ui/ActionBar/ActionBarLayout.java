@@ -1957,7 +1957,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     dt = 18;
                 }
                 lastFrameTime = newTime;
-                float duration = preview && open ? 220.0f : 270.0f;
+                float duration = preview && open ? 220.0f : 235.0f;
                 animationProgress += dt / duration;
                 if (animationProgress > 1.0f) {
                     animationProgress = 1.0f;
@@ -2019,16 +2019,14 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         containerView.invalidate();
                         invalidate();
                     } else {
-                        // Google Pixel OS Android 15/16 Material 3 Expressive Shared-Axis X + Depth Scale
-                        containerView.setAlpha(MathUtils.clamp(animationProgress * 2.2f, 0f, 1f));
-                        containerView.setTranslationX(dp(64) * (1.0f - interpolated));
-                        float inScale = 0.965f + 0.035f * clampedInterpolated;
-                        containerView.setScaleX(inScale);
-                        containerView.setScaleY(inScale);
-                        containerViewBack.setTranslationX(-dp(28) * clampedInterpolated);
-                        float outScale = 1.0f - 0.03f * clampedInterpolated;
-                        containerViewBack.setScaleX(outScale);
-                        containerViewBack.setScaleY(outScale);
+                        // Google Pixel OS Android 15/16 Material 3 Expressive Shared-Axis X (GPU translation + fade, zero scale jank)
+                        containerView.setAlpha(MathUtils.clamp(animationProgress * 2.4f, 0f, 1f));
+                        containerView.setTranslationX(dp(56) * (1.0f - interpolated));
+                        containerView.setScaleX(1.0f);
+                        containerView.setScaleY(1.0f);
+                        containerViewBack.setTranslationX(-dp(20) * clampedInterpolated);
+                        containerViewBack.setScaleX(1.0f);
+                        containerViewBack.setScaleY(1.0f);
                     }
                 } else {
                     float clampedReverseInterpolated = MathUtils.clamp(1f - interpolated, 0, 1);
@@ -2043,16 +2041,14 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         containerView.invalidate();
                         invalidate();
                     } else {
-                        // Google Pixel OS Android 15/16 Material 3 Expressive Reverse Shared-Axis X
+                        // Google Pixel OS Android 15/16 Material 3 Expressive Reverse Shared-Axis X (GPU translation + fade)
                         containerViewBack.setAlpha(MathUtils.clamp(1f - interpolated * 1.15f, 0f, 1f));
-                        containerViewBack.setTranslationX(dp(64) * interpolated);
-                        float outScale = 1.0f - 0.035f * MathUtils.clamp(interpolated, 0, 1);
-                        containerViewBack.setScaleX(outScale);
-                        containerViewBack.setScaleY(outScale);
-                        containerView.setTranslationX(-dp(28) * clampedReverseInterpolated);
-                        float inScale = 0.97f + 0.03f * MathUtils.clamp(interpolated, 0, 1);
-                        containerView.setScaleX(inScale);
-                        containerView.setScaleY(inScale);
+                        containerViewBack.setTranslationX(dp(56) * interpolated);
+                        containerViewBack.setScaleX(1.0f);
+                        containerViewBack.setScaleY(1.0f);
+                        containerView.setTranslationX(-dp(20) * clampedReverseInterpolated);
+                        containerView.setScaleX(1.0f);
+                        containerView.setScaleY(1.0f);
                     }
                 }
                 if (animationProgress < 1) {

@@ -757,6 +757,7 @@ public class ThemesHorizontalListCell extends RecyclerListView implements Notifi
             if (themeInfo == Theme.getCurrentTheme()) {
                 return;
             }
+            org.telegram.ui.ActionBar.KiwigramThemeConfig.onTelegramThemeExplicitlySelected();
             Theme.switchThemeWithReveal(themeInfo, false, -1, from);
         }
         updateRows();

@@ -1831,8 +1831,8 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
      */
 
     /** The scale of the system's dialog animations, for config_activityDefaultDur; their alpha for config_activityShortDur. */
-    private static final float WINDOW_ANIMATION_SCALE = 0.9f;
-    private static final long WINDOW_ANIMATION_SCALE_DURATION = 220;
+    private static final float WINDOW_ANIMATION_SCALE = 0.94f;
+    private static final long WINDOW_ANIMATION_SCALE_DURATION = 190;
     private static final long WINDOW_ANIMATION_ALPHA_DURATION = 150;
     /** A missed end of an animation (the keyboard's, or the app is in the background) doesn't keep the window. */
     private static final long EXIT_TIMEOUT = 500;
@@ -1976,11 +1976,13 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
     }
 
     private AnimatorSet createWindowAnimator(float scale, float alpha) {
-        // Google Pixel OS Material 3 Expressive subtle spring pop on enter, crisp emphasized exit
+        // Silky Material 3 Emphasized Decelerate (zero bouncy jitter)
         final boolean entering = scale >= 1f;
-        final Interpolator scaleInterpolator = entering ? new OvershootInterpolator(0.85f) : new DecelerateInterpolator(2.5f);
+        final Interpolator scaleInterpolator = entering
+                ? new CubicBezierInterpolator(0.05f, 0.7f, 0.1f, 1.0f)
+                : new CubicBezierInterpolator(0.3f, 0.0f, 0.8f, 0.15f);
         final Interpolator alphaInterpolator = new DecelerateInterpolator(1.6f);
-        final long scaleDur = entering ? 240L : WINDOW_ANIMATION_SCALE_DURATION;
+        final long scaleDur = entering ? 220L : WINDOW_ANIMATION_SCALE_DURATION;
         final ArrayList<Animator> animators = new ArrayList<>();
         final ObjectAnimator scaleX = ObjectAnimator.ofFloat(containerView, View.SCALE_X, containerView.getScaleX(), scale);
         final ObjectAnimator scaleY = ObjectAnimator.ofFloat(containerView, View.SCALE_Y, containerView.getScaleY(), scale);

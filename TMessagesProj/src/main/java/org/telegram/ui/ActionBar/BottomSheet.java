@@ -213,8 +213,8 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
     private int touchSlop;
     private boolean useFastDismiss;
-    public int openDuration = 400;
-    public Interpolator openInterpolator = CubicBezierInterpolator.EASE_OUT_QUINT;
+    public int openDuration = 290;
+    public Interpolator openInterpolator = new CubicBezierInterpolator(0.05f, 0.7f, 0.1f, 1.0f);
 
     private TextView titleView;
 

@@ -703,12 +703,90 @@ public class KiwigramThemeConfig {
         return hasAccent;
     }
 
+    /**
+     * Resolves the accent color from the active Telegram theme without falling back to hardcoded kiwi green
+     * when ThemeAccent is null or accentColor == 0 (e.g., Blue, Day, Night, Classic, custom .attheme).
+     */
+    private static int resolveThemeAutoAccent(Theme.ThemeInfo currentTheme, boolean isDark) {
+        int candidate = 0;
+        if (currentTheme != null) {
+            Theme.ThemeAccent accent = currentTheme.getAccent(false);
+            if (accent != null && accent.accentColor != 0) {
+                candidate = accent.accentColor | 0xFF000000;
+            }
+        }
+        if (candidate == 0) {
+            int raw = Theme.getRawThemeColor(Theme.key_featuredStickers_addButton);
+            if (raw != 0 && (raw & 0x00FFFFFF) != 0) {
+                candidate = raw | 0xFF000000;
+            }
+        }
+        if (candidate == 0) {
+            int raw = Theme.getRawThemeColor(Theme.key_windowBackgroundWhiteBlueText4);
+            if (raw != 0 && (raw & 0x00FFFFFF) != 0) {
+                candidate = raw | 0xFF000000;
+            }
+        }
+        if (candidate == 0) {
+            int raw = Theme.getRawThemeColor(Theme.key_actionBarDefault);
+            if (raw != 0) {
+                float[] hsv = new float[3];
+                Color.colorToHSV(raw | 0xFF000000, hsv);
+                if (hsv[1] > 0.12f) {
+                    candidate = raw | 0xFF000000;
+                }
+            }
+        }
+        if (candidate == 0) {
+            return DEFAULT_ACCENT;
+        }
+        if (isDark) {
+            float[] hsv = new float[3];
+            Color.colorToHSV(candidate, hsv);
+            if (hsv[2] < 0.52f) {
+                // Brighten the SAME hue instead of replacing with hardcoded green!
+                hsv[2] = 0.74f;
+                if (hsv[1] > 0.72f) hsv[1] = 0.72f;
+                candidate = Color.HSVToColor(0xFF, hsv);
+            }
+        }
+        return candidate;
+    }
+
+    /**
+     * Called when the user explicitly selects a Telegram theme or theme accent in Chat Settings,
+     * so the chosen Telegram theme's accent and outgoing message bubbles actually take effect.
+     */
+    public static void onTelegramThemeExplicitlySelected() {
+        ensureLoaded();
+        if (!hasAccent && !useWallpaperColors && autoThemeAccent) {
+            return;
+        }
+        hasAccent = false;
+        useWallpaperColors = false;
+        autoThemeAccent = true;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit()
+                    .remove(KEY_ACCENT)
+                    .putBoolean(KEY_WALLPAPER_COLORS, false)
+                    .putBoolean(KEY_AUTO_ACCENT, true)
+                    .apply();
+        }
+        updateHasAny();
+    }
+
     public static int getAccentColor() {
         ensureLoaded();
+        if (hasAccent) {
+            return accentColor;
+        }
         if (useWallpaperColors && isWallpaperColorsSupported()) {
             return getSystemWallpaperAccent();
         }
-        return accentColor;
+        Theme.ThemeInfo currentTheme = Theme.getCurrentTheme();
+        boolean isDark = currentTheme != null && currentTheme.isDark();
+        return resolveThemeAutoAccent(currentTheme, isDark);
     }
 
     public static boolean hasCustomOutBubble() {
@@ -1812,19 +1890,10 @@ public class KiwigramThemeConfig {
             effAccent = getSystemWallpaperAccent(isDark);
             effDark = isDark ? lightenColor(effAccent, 0.10f) : darkenColor(effAccent, 0.85f);
             effLight = lightenColor(effAccent, 0.14f);
-        } else if (autoThemeAccent && currentTheme != null) {
-            Theme.ThemeAccent accent = currentTheme.getAccent(false);
-            if (accent != null && accent.accentColor != 0) {
-                int candidate = accent.accentColor | 0xFF000000;
-                float[] hsv = new float[3];
-                Color.colorToHSV(candidate, hsv);
-                if (isDark && hsv[2] < 0.35f) {
-                    candidate = DEFAULT_ACCENT;
-                }
-                effAccent = candidate;
-                effDark = isDark ? lightenColor(effAccent, 0.18f) : darkenColor(effAccent, 0.85f);
-                effLight = lightenColor(effAccent, 0.16f);
-            }
+        } else if (autoThemeAccent) {
+            effAccent = resolveThemeAutoAccent(currentTheme, isDark);
+            effDark = isDark ? lightenColor(effAccent, 0.16f) : darkenColor(effAccent, 0.85f);
+            effLight = lightenColor(effAccent, 0.16f);
         }
         effAccent = applyPaletteStyleToAccent(effAccent, isDark);
         if (monetPaletteStyle != PALETTE_TONAL) {
@@ -1980,20 +2049,6 @@ public class KiwigramThemeConfig {
             if (!hasInBubble && key == Theme.key_chat_inBubbleSelected) {
                 return androidx.core.graphics.ColorUtils.blendARGB(getMonetSurface(true, 3, effAccent), effAccent, 0.14f);
             }
-            if (!hasOutBubble) {
-                if (key == Theme.key_chat_outBubble
-                        || key == Theme.key_chat_outBubbleGradient1
-                        || key == Theme.key_chat_outBubbleGradient2
-                        || key == Theme.key_chat_outBubbleGradient3) {
-                    return primaryContainer;
-                }
-                if (key == Theme.key_chat_outBubbleGradientAnimated) {
-                    return 0;
-                }
-                if (key == Theme.key_chat_outBubbleSelected) {
-                    return androidx.core.graphics.ColorUtils.blendARGB(primaryContainer, effAccent, 0.22f);
-                }
-            }
             if (!hideDividers && key == Theme.key_divider) {
                 return androidx.core.graphics.ColorUtils.blendARGB(0xFF2E333D, effAccent, 0.12f);
             }
@@ -2033,20 +2088,6 @@ public class KiwigramThemeConfig {
             }
             if (!hasInBubble && key == Theme.key_chat_inBubbleSelected) {
                 return androidx.core.graphics.ColorUtils.blendARGB(getMonetSurface(false, 3, effAccent), effAccent, 0.12f);
-            }
-            if (!hasOutBubble) {
-                if (key == Theme.key_chat_outBubble
-                        || key == Theme.key_chat_outBubbleGradient1
-                        || key == Theme.key_chat_outBubbleGradient2
-                        || key == Theme.key_chat_outBubbleGradient3) {
-                    return primaryContainer;
-                }
-                if (key == Theme.key_chat_outBubbleGradientAnimated) {
-                    return 0;
-                }
-                if (key == Theme.key_chat_outBubbleSelected) {
-                    return androidx.core.graphics.ColorUtils.blendARGB(primaryContainer, effAccent, 0.18f);
-                }
             }
         }
 
@@ -2221,6 +2262,13 @@ public class KiwigramThemeConfig {
         }
         if (hasInText && key == Theme.key_chat_messageTextIn) {
             return inTextColor;
+        }
+        if (!hasOutText && (hasOutBubble || hasOutBubbleGradient) && key == Theme.key_chat_messageTextOut) {
+            int refBg = hasOutBubble ? outBubbleColor : primaryContainer;
+            return androidx.core.graphics.ColorUtils.calculateLuminance(refBg) > 0.45 ? 0xFF14181F : 0xFFFFFFFF;
+        }
+        if (!hasInText && hasInBubble && key == Theme.key_chat_messageTextIn) {
+            return androidx.core.graphics.ColorUtils.calculateLuminance(inBubbleColor) > 0.45 ? 0xFF14181F : 0xFFFFFFFF;
         }
         return null;
     }

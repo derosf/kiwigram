@@ -552,7 +552,16 @@ public class ThemeDescription {
                 }
             }
         } else if ((changeFlags & FLAG_CELLBACKGROUNDCOLOR) != 0) {
-            child.setBackgroundColor(color);
+            boolean insideSections = child.getParent() instanceof RecyclerListView
+                    && ((RecyclerListView) child.getParent()).hasSections()
+                    && !KiwigramThemeConfig.isClassicSettingsLayout();
+            if (child instanceof org.telegram.ui.Cells.HeaderCell && (insideSections || !KiwigramThemeConfig.isClassicSettingsLayout())) {
+                child.setBackground(null);
+            } else if (insideSections && child.getBackground() == null) {
+                // Sectioned RecyclerListView draws rounded card surfaces itself; avoid slapping a square background slab on rows
+            } else {
+                child.setBackgroundColor(color);
+            }
         } else if ((changeFlags & FLAG_TEXTCOLOR) != 0) {
             if (child instanceof TextView) {
                 ((TextView) child).setTextColor(color);

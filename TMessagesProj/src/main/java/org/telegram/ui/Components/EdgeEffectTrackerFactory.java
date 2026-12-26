@@ -94,7 +94,8 @@ public final class EdgeEffectTrackerFactory extends RecyclerView.EdgeEffectFacto
             this.view = view;
             this.direction = direction;
             this.listener = listener;
-            this.springEnabled = view instanceof RecyclerListView;
+            this.springEnabled = (view instanceof RecyclerListView)
+                    && !(direction == DIRECTION_TOP && view instanceof org.telegram.ui.DialogsActivity.DialogsRecyclerView);
             this.isVertical = (direction == DIRECTION_TOP || direction == DIRECTION_BOTTOM);
             this.sign = (direction == DIRECTION_TOP || direction == DIRECTION_LEFT) ? 1f : -1f;
         }

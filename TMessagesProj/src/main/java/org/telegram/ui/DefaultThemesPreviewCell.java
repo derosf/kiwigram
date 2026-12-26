@@ -107,6 +107,7 @@ public class DefaultThemesPreviewCell extends LinearLayout implements Theme.Colo
                 }
             }
 
+            org.telegram.ui.ActionBar.KiwigramThemeConfig.onTelegramThemeExplicitlySelected();
             Theme.switchThemeWithReveal(info, false, accentId, view);
 
             selectedPosition = position;

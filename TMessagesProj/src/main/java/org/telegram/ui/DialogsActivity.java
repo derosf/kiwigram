@@ -7112,6 +7112,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (!onlySelect && folderId == 0 && communityId == 0 && actionBar != null) {
             actionBar.setTitle(new SpannableStringBuilder(org.telegram.ui.ActionBar.KiwigramThemeConfig.resolveChatHeaderTitle(currentAccount)), statusDrawable);
         }
+        if (dialogStoriesCell != null) {
+            dialogStoriesCell.updateKiwigramTitle();
+        }
         if (fragmentSearchField != null && !searchIsShowed) {
             fragmentSearchField.setVisibility(org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideChatsSearchBar() ? View.GONE : View.VISIBLE);
         }

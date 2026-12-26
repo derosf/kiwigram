@@ -44,11 +44,11 @@ public class BlurredBackgroundProviderImpl {
                 } else if (blurMode == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_NONE) {
                     alpha = 1f;
                 } else if (blurMode == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS) {
-                    alpha = 0.85f;
+                    alpha = 0.72f;
                 } else {
-                    alpha = 0.82f;
+                    alpha = 0.76f;
                 }
-                final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
+                final int colorBg = Theme.getColor(Theme.key_windowBackgroundGray, r);
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTabs, r);
                 if (blurMode == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_NONE) {
                     return Theme.multAlpha(colorTarget, alpha);

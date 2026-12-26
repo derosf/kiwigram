@@ -2686,7 +2686,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     public DialogsActivity(Bundle args) {
         super(args);
 
-        iBlur3SourceColor = glassEngine.createThemedColorSource(() -> getThemedColor(Theme.key_windowBackgroundWhite));
+        iBlur3SourceColor = glassEngine.createThemedColorSource(() -> getThemedColor(Theme.key_windowBackgroundGray));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             scrollableViewNoiseSuppressor = new DownscaleScrollableNoiseSuppressor();
 
@@ -4037,7 +4037,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 @Override
                 public void onDraw(@NonNull Canvas c, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
                     int baseTileColor = Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider());
-                    tilePaint.setColor(ColorUtils.setAlphaComponent(baseTileColor, org.telegram.ui.ActionBar.KiwigramThemeConfig.getSurfaceAlpha()));
+                    int pinnedTileColor = ColorUtils.blendARGB(
+                            baseTileColor,
+                            Theme.getColor(Theme.key_featuredStickers_addButton, getResourceProvider()),
+                            Theme.isCurrentThemeDark() ? 0.11f : 0.07f);
+                    final int surfaceAlpha = org.telegram.ui.ActionBar.KiwigramThemeConfig.getSurfaceAlpha();
                     final float marginX = dp(12);
                     final float marginY = dp(3f);
                     final float radius = dp(24);
@@ -4054,6 +4058,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         if (bottom <= top) {
                             continue;
                         }
+                        boolean isPinnedCell = ((DialogCell) child).getIsPinned();
+                        tilePaint.setColor(ColorUtils.setAlphaComponent(isPinnedCell ? pinnedTileColor : baseTileColor, surfaceAlpha));
                         tileRect.set(marginX + child.getTranslationX(), top, parent.getWidth() - marginX + child.getTranslationX(), bottom);
                         int prevAlpha = tilePaint.getAlpha();
                         if (child.getAlpha() < 1f) {

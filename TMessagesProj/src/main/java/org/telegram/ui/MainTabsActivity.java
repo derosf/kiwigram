@@ -222,7 +222,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 final int width = fragmentView.getMeasuredWidth();
                 final int height = fragmentView.getMeasuredHeight();
 
-                canvas.drawColor(getThemedColor(Theme.key_windowBackgroundWhite));
+                canvas.drawColor(getThemedColor(Theme.key_windowBackgroundGray));
 
                 for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
                     final FragmentState state = fragmentsArr.valueAt(a);
@@ -282,10 +282,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     private int getEstBackgroundColor() {
-        return ColorUtils.blendARGB(
-                getThemedColor(Theme.key_windowBackgroundGray),
-                getThemedColor(Theme.key_windowBackgroundWhite),
-                viewPager != null ? viewPager.getPositionVisibility(positionChats()) : 1);
+        return getThemedColor(Theme.key_windowBackgroundGray);
     }
 
     /** The fade over the content behind the tabs; a menu's item lifted out of the content passes under it too. */

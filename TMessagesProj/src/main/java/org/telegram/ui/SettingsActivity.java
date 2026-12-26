@@ -172,6 +172,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     private ImageLocation uploadingImageLocation;
 
     private FrameLayout topView;
+    private KiwigramPixelTilesView pixelQuickTiles;
     private FrameLayout avatarContainer;
     private FrameLayout avatarTouchView;
     private ProfileGooeyView avatarGooey;
@@ -598,6 +599,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             navigationBar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { Theme.multAlpha(navigationBarColor, 0.0f), navigationBarColor }));
         }
 
+        if (pixelQuickTiles != null) {
+            pixelQuickTiles.updateColors();
+        }
         listView.invalidate();
     }
 
@@ -768,6 +772,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asSpace(dp(72)));
         }
         items.add(UItem.asCustomShadow(topView, 200 - 12));
+        if (pixelQuickTiles == null && getContext() != null) {
+            pixelQuickTiles = KiwigramPixelTilesView.createSettingsQuickTiles(getContext(), this);
+        }
+        if (pixelQuickTiles != null) {
+            items.add(UItem.asCustomShadow(pixelQuickTiles, 84));
+        }
 
         accountNumbers.clear();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {

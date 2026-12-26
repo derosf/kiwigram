@@ -1983,14 +1983,13 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             appendOpenAnimator(true, animators);
             currentSheetAnimation.playTogether(animators);
             if (transitionFromRight) {
-                currentSheetAnimation.setDuration(250);
-                currentSheetAnimation.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                currentSheetAnimation.setDuration(270);
+                currentSheetAnimation.setInterpolator(new CubicBezierInterpolator(0.05f, 0.7f, 0.1f, 1.0f));
             } else {
-                currentSheetAnimation.setDuration(openDuration);
-                currentSheetAnimation.setInterpolator(openInterpolator);
+                currentSheetAnimation.setDuration(Math.max(openDuration, 320));
+                currentSheetAnimation.setInterpolator(new CubicBezierInterpolator(0.05f, 0.7f, 0.1f, 1.0f));
             }
-            currentSheetAnimation.setStartDelay(waitingKeyboard ? 0 : 20);
-            currentSheetAnimation.setInterpolator(openInterpolator);
+            currentSheetAnimation.setStartDelay(waitingKeyboard ? 0 : 16);
             int finalAccount = currentAccount;
             notificationsLocker.lock();
             currentSheetAnimation.addListener(new AnimatorListenerAdapter() {

@@ -1788,6 +1788,17 @@ public class KiwigramThemeConfig {
             if (key == Theme.key_player_progressBackground) {
                 return androidx.core.graphics.ColorUtils.setAlphaComponent(effAccent, isDark ? 64 : 48);
             }
+            if (key == Theme.key_undo_background) {
+                return isDark
+                        ? androidx.core.graphics.ColorUtils.blendARGB(0xFF282E3A, effAccent, 0.22f)
+                        : androidx.core.graphics.ColorUtils.blendARGB(0xFF1F2430, effAccent, 0.20f);
+            }
+            if (key == Theme.key_undo_infoColor) {
+                return 0xFFF3F6FC;
+            }
+            if (key == Theme.key_undo_cancelColor) {
+                return isDark ? effAccent : lightenColor(effAccent, 0.28f);
+            }
             if (key == Theme.key_chats_actionBackground
                     || key == Theme.key_featuredStickers_addButton
                     || key == Theme.key_featuredStickers_addedIcon

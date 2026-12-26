@@ -210,7 +210,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     }
 
     public void setupBlurredBackground(BlurredBackgroundDrawable drawable) {
-        drawable.setRadius(dp(20));
+        drawable.setRadius(dp(24));
         drawable.setPadding(dp(4));
         blurredBackgroundDrawable = drawable;
     }
@@ -275,10 +275,15 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     @Override
     public void updateColors() {
         final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
-        bg = isSectionBackground ?
-            Theme.createRoundRectDrawableShadowed(dp(20), getThemedColor(Theme.key_windowBackgroundWhite)) :
-            Theme.createRoundRectDrawable(dp(20), isWhiteBackground ? getThemedColor(Theme.key_windowBackgroundWhite) : getThemedColor(Theme.key_windowBackgroundWhiteBlackText, isDark ? 0.07f : 0.05f));
-        searchIcon.setColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteBlackText, 0.6f), PorterDuff.Mode.MULTIPLY);
+        final int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+        final int tonalFill = org.telegram.ui.ActionBar.KiwigramThemeConfig.getMonetSurface(isDark, 3, accent);
+        android.graphics.drawable.GradientDrawable m3Pill = new android.graphics.drawable.GradientDrawable();
+        m3Pill.setCornerRadius(dp(24));
+        m3Pill.setColor(isSectionBackground ? getThemedColor(Theme.key_windowBackgroundWhite) : tonalFill);
+        m3Pill.setStroke(dp(1), androidx.core.graphics.ColorUtils.setAlphaComponent(accent, isDark ? 36 : 24));
+        bg = m3Pill;
+        searchIcon.setColorFilter(androidx.core.graphics.ColorUtils.blendARGB(
+                getThemedColor(Theme.key_windowBackgroundWhiteBlackText, 0.65f), accent, 0.35f), PorterDuff.Mode.SRC_IN);
         closeIcon.setColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteBlackText, 0.6f), PorterDuff.Mode.MULTIPLY);
         closeIcon.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), 1, dp(17)));
         editText.setHintTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText, 0.5f));

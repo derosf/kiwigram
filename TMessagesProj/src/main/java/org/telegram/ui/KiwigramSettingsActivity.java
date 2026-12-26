@@ -71,6 +71,22 @@ public class KiwigramSettingsActivity extends BaseFragment {
     }
 
     @Override
+    public void onThemeColorsChanged() {
+        super.onThemeColorsChanged();
+        if (headerCard != null) {
+            KiwigramAboutActivity.updateBrandHeaderCard(headerCard);
+        }
+        if (fragmentView != null) {
+            fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        }
+        if (listView != null && listView.adapter != null) {
+            listView.adapter.update(false);
+            listView.invalidateItemDecorations();
+            listView.invalidate();
+        }
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
         if (headerCard != null) {

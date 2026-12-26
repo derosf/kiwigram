@@ -90,7 +90,6 @@ public class KiwigramChatListStyleActivity extends BaseFragment {
                 : (KiwigramThemeConfig.HEADER_TITLE_ACCOUNT.equals(rawTitle) ? "Имя аккаунта" : rawTitle);
         items.add(UItem.asHeader("Шапка и элементы чатов"));
         items.add(UItem.asButton(ID_HEADER_TITLE, "Заголовок в шапке", titleVal));
-        items.add(UItem.asCheck(ID_CENTER_TITLE, "Заголовок по центру").setChecked(KiwigramThemeConfig.isCenterTitle()));
         items.add(UItem.asCheck(ID_HIDE_SEARCH, "Скрыть строку поиска в чатах").setChecked(KiwigramThemeConfig.isHideChatsSearchBar()));
         items.add(UItem.asCheck(ID_HIDE_STORIES, "Скрыть истории (Stories)").setChecked(KiwigramThemeConfig.isHideChatsStories()));
         items.add(UItem.asCheck(ID_HIDE_DIVIDERS, "Убрать разделители").setChecked(KiwigramThemeConfig.isHideDividers()));
@@ -178,9 +177,20 @@ public class KiwigramChatListStyleActivity extends BaseFragment {
         showDialog(b.create());
     }
 
+    @Override
+    public void onThemeColorsChanged() {
+        super.onThemeColorsChanged();
+        refresh();
+    }
+
     private void refresh() {
+        if (fragmentView != null) {
+            fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        }
         if (listView != null && listView.adapter != null) {
-            listView.adapter.update(true);
+            listView.adapter.update(false);
+            listView.invalidateItemDecorations();
+            listView.invalidate();
         }
     }
 }

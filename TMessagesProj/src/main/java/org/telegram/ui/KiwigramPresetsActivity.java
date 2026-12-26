@@ -101,9 +101,6 @@ public class KiwigramPresetsActivity extends BaseFragment {
             } else {
                 KiwigramThemeConfig.setAccentColor(0xFF1A73E8);
             }
-            KiwigramThemeConfig.setMonetPaletteStyle(KiwigramThemeConfig.PALETTE_TONAL);
-            KiwigramThemeConfig.setMonetTintStrength(100);
-            KiwigramThemeConfig.setMonetContrastLevel(KiwigramThemeConfig.CONTRAST_STANDARD);
             KiwigramFeaturesConfig.setGlobalCornerRadiusDp(24);
             KiwigramThemeConfig.setBlurMode(KiwigramThemeConfig.BLUR_MODE_NONE);
             KiwigramThemeConfig.setBottomBarMaterialYou(true);
@@ -117,8 +114,6 @@ public class KiwigramPresetsActivity extends BaseFragment {
         presets.add(new StylePreset("Liquid Glass Pro", "Стекло • 28dp • Синий",
                 0xFF0B57D0, 0xFF5FA8FF, 0xFF1E2A3A, () -> {
             KiwigramThemeConfig.setAccentColor(0xFF1A73E8);
-            KiwigramThemeConfig.setMonetPaletteStyle(KiwigramThemeConfig.PALETTE_VIBRANT);
-            KiwigramThemeConfig.setMonetTintStrength(115);
             KiwigramFeaturesConfig.setGlobalCornerRadiusDp(28);
             KiwigramThemeConfig.setBlurMode(KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS);
             KiwigramThemeConfig.setBottomBarMaterialYou(false);
@@ -129,11 +124,9 @@ public class KiwigramPresetsActivity extends BaseFragment {
             KiwigramThemeConfig.setOutBubbleGradientColor(null);
         }));
 
-        presets.add(new StylePreset("Kiwi Classic", "Киви • Vibrant • Блюр",
+        presets.add(new StylePreset("Kiwi Classic", "Киви • Мягкий блюр",
                 0xFF4F8A24, 0xFF9CCC65, 0xFFE6F4D7, () -> {
             KiwigramThemeConfig.setAccentColor(0xFF4F8A24);
-            KiwigramThemeConfig.setMonetPaletteStyle(KiwigramThemeConfig.PALETTE_VIBRANT);
-            KiwigramThemeConfig.setMonetTintStrength(120);
             KiwigramFeaturesConfig.setGlobalCornerRadiusDp(24);
             KiwigramThemeConfig.setBlurMode(KiwigramThemeConfig.BLUR_MODE_BLUR);
             KiwigramThemeConfig.setBottomBarMaterialYou(true);
@@ -142,11 +135,9 @@ public class KiwigramPresetsActivity extends BaseFragment {
             KiwigramThemeConfig.setOutBubbleGradientColor(null);
         }));
 
-        presets.add(new StylePreset("Minimal Monochrome", "Графит • 14dp • Чёткий",
-                0xFF22252A, 0xFF7B808A, 0xFFE6E8EE, () -> {
-            KiwigramThemeConfig.setMonetPaletteStyle(KiwigramThemeConfig.PALETTE_MONOCHROME);
-            KiwigramThemeConfig.setMonetTintStrength(0);
-            KiwigramThemeConfig.setMonetContrastLevel(KiwigramThemeConfig.CONTRAST_HIGH);
+        presets.add(new StylePreset("Minimal Graphite", "Графит • 14dp • Чёткий",
+                0xFF454B54, 0xFF7B808A, 0xFFE6E8EE, () -> {
+            KiwigramThemeConfig.setAccentColor(0xFF5F6368);
             KiwigramFeaturesConfig.setGlobalCornerRadiusDp(14);
             KiwigramThemeConfig.setBlurMode(KiwigramThemeConfig.BLUR_MODE_NONE);
             KiwigramThemeConfig.setBottomBarMaterialYou(true);
@@ -158,8 +149,6 @@ public class KiwigramPresetsActivity extends BaseFragment {
         presets.add(new StylePreset("Pastel Sakura", "Розовый • Сакура • 26dp",
                 0xFFD81B60, 0xFFF48FB1, 0xFFFCE4EC, () -> {
             KiwigramThemeConfig.setAccentColor(0xFFD81B60);
-            KiwigramThemeConfig.setMonetPaletteStyle(KiwigramThemeConfig.PALETTE_TONAL);
-            KiwigramThemeConfig.setMonetTintStrength(130);
             KiwigramFeaturesConfig.setGlobalCornerRadiusDp(26);
             KiwigramThemeConfig.setBlurMode(KiwigramThemeConfig.BLUR_MODE_BLUR);
             KiwigramThemeConfig.setBottomBarMaterialYou(true);
@@ -169,11 +158,9 @@ public class KiwigramPresetsActivity extends BaseFragment {
             KiwigramThemeConfig.setOutBubbleGradientColor(null);
         }));
 
-        presets.add(new StylePreset("Neon Violet", "Градиент • Expressive",
+        presets.add(new StylePreset("Neon Violet", "Градиент • Liquid Glass",
                 0xFF7C4DFF, 0xFFE040FB, 0xFF1F1633, () -> {
             KiwigramThemeConfig.setAccentColor(0xFF7C4DFF);
-            KiwigramThemeConfig.setMonetPaletteStyle(KiwigramThemeConfig.PALETTE_EXPRESSIVE);
-            KiwigramThemeConfig.setMonetTintStrength(140);
             KiwigramFeaturesConfig.setGlobalCornerRadiusDp(24);
             KiwigramThemeConfig.setBlurMode(KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS);
             KiwigramThemeConfig.setOutBubbleColor(0xFF5E35B1);
@@ -347,13 +334,21 @@ public class KiwigramPresetsActivity extends BaseFragment {
         showDialog(b.create());
     }
 
+    @Override
+    public void onThemeColorsChanged() {
+        super.onThemeColorsChanged();
+        refresh();
+    }
+
     private void refresh() {
         if (fragmentView != null) {
             fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
         }
         updatePresetsGrid(presetsGrid);
         if (listView != null && listView.adapter != null) {
-            listView.adapter.update(true);
+            listView.adapter.update(false);
+            listView.invalidateItemDecorations();
+            listView.invalidate();
         }
     }
 }

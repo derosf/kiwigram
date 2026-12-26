@@ -641,7 +641,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
 
     private AnimatorSet currentAnimation;
     private DecelerateInterpolator decelerateInterpolator = new DecelerateInterpolator(1.5f);
-    private final CubicBezierInterpolator pixelExpressiveInterpolator = new CubicBezierInterpolator(0.05f, 0.7f, 0.1f, 1.0f);
+    private final CubicBezierInterpolator pixelExpressiveInterpolator = new CubicBezierInterpolator(0.20f, 0.90f, 0.20f, 1.0f);
     private OvershootInterpolator overshootInterpolator = new OvershootInterpolator(1.02f);
     private AccelerateDecelerateInterpolator accelerateDecelerateInterpolator = new AccelerateDecelerateInterpolator();
 
@@ -1953,11 +1953,11 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                 long dt = newTime - lastFrameTime;
                 if (dt > 40 && first) {
                     dt = 0;
-                } else if (dt > 18) {
-                    dt = 18;
+                } else if (dt > 24) {
+                    dt = 24;
                 }
                 lastFrameTime = newTime;
-                float duration = preview && open ? 220.0f : 235.0f;
+                float duration = preview && open ? 240.0f : 300.0f;
                 animationProgress += dt / duration;
                 if (animationProgress > 1.0f) {
                     animationProgress = 1.0f;
@@ -2019,12 +2019,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         containerView.invalidate();
                         invalidate();
                     } else {
-                        // Google Pixel OS Android 15/16 Material 3 Expressive Shared-Axis X (GPU translation + fade, zero scale jank)
-                        containerView.setAlpha(MathUtils.clamp(animationProgress * 2.4f, 0f, 1f));
-                        containerView.setTranslationX(dp(56) * (1.0f - interpolated));
+                        // Ultra-smooth GPU Shared-Axis X transition (silky 300ms slide + subtle parallax + fade)
+                        containerView.setAlpha(MathUtils.clamp(animationProgress * 1.9f, 0f, 1f));
+                        containerView.setTranslationX(dp(72) * (1.0f - interpolated));
                         containerView.setScaleX(1.0f);
                         containerView.setScaleY(1.0f);
-                        containerViewBack.setTranslationX(-dp(20) * clampedInterpolated);
+                        containerViewBack.setTranslationX(-dp(24) * clampedInterpolated);
                         containerViewBack.setScaleX(1.0f);
                         containerViewBack.setScaleY(1.0f);
                     }
@@ -2041,12 +2041,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         containerView.invalidate();
                         invalidate();
                     } else {
-                        // Google Pixel OS Android 15/16 Material 3 Expressive Reverse Shared-Axis X (GPU translation + fade)
+                        // Ultra-smooth Reverse GPU Shared-Axis X transition
                         containerViewBack.setAlpha(MathUtils.clamp(1f - interpolated * 1.15f, 0f, 1f));
-                        containerViewBack.setTranslationX(dp(56) * interpolated);
+                        containerViewBack.setTranslationX(dp(72) * interpolated);
                         containerViewBack.setScaleX(1.0f);
                         containerViewBack.setScaleY(1.0f);
-                        containerView.setTranslationX(-dp(20) * clampedReverseInterpolated);
+                        containerView.setTranslationX(-dp(24) * clampedReverseInterpolated);
                         containerView.setScaleX(1.0f);
                         containerView.setScaleY(1.0f);
                     }
@@ -3055,17 +3055,88 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         notifyFragmentsThemeColorsChanged();
     }
 
-    public void notifyFragmentsThemeColorsChanged() {
-        for (int i = 0; i < fragmentsStack.size(); ++i) {
-            if (fragmentsStack.get(i).getFragmentView() == null) {
-                continue; // views not created (or cleared): nothing to recolor
+    public static void applyFragmentThemeColorsLive(BaseFragment fragment) {
+        if (fragment == null || fragment.getFragmentView() == null) {
+            return;
+        }
+        try {
+            ArrayList<ThemeDescription> descriptions = fragment.getThemeDescriptions();
+            if (descriptions != null) {
+                ArrayList<ThemeDescription.ThemeDescriptionDelegate> delegates = null;
+                for (int a = 0, N = descriptions.size(); a < N; a++) {
+                    ThemeDescription desc = descriptions.get(a);
+                    if (desc == null) continue;
+                    ThemeDescription.ThemeDescriptionDelegate d = desc.setDelegateDisabled();
+                    if (d != null) {
+                        if (delegates == null) delegates = new ArrayList<>();
+                        if (!delegates.contains(d)) delegates.add(d);
+                    }
+                    int key = desc.getCurrentKey();
+                    desc.setColor(Theme.getColor(key, desc.resourcesProvider), false, false);
+                }
+                if (delegates != null) {
+                    for (int a = 0; a < delegates.size(); a++) {
+                        delegates.get(a).didSetColor();
+                        delegates.get(a).onAnimationProgress(1f);
+                    }
+                }
             }
-            try {
-                fragmentsStack.get(i).onThemeColorsChanged();
-            } catch (Exception e) {
-                FileLog.e(e);
+            if (fragment.visibleDialog instanceof AlertDialog) {
+                ArrayList<ThemeDescription> dds = ((AlertDialog) fragment.visibleDialog).getThemeDescriptions();
+                if (dds != null) {
+                    for (int a = 0; a < dds.size(); a++) {
+                        ThemeDescription d = dds.get(a);
+                        if (d != null) d.setColor(Theme.getColor(d.getCurrentKey(), d.resourcesProvider), false, false);
+                    }
+                }
+            } else if (fragment.visibleDialog instanceof BottomSheet) {
+                ArrayList<ThemeDescription> dds = ((BottomSheet) fragment.visibleDialog).getThemeDescriptions();
+                if (dds != null) {
+                    for (int a = 0; a < dds.size(); a++) {
+                        ThemeDescription d = dds.get(a);
+                        if (d != null) d.setColor(Theme.getColor(d.getCurrentKey(), d.resourcesProvider), false, false);
+                    }
+                }
+            }
+            if (fragment.getActionBar() != null) {
+                fragment.getActionBar().updateColors();
+            }
+            fragment.onThemeColorsChanged();
+            invalidateThemedViewTree(fragment.getFragmentView());
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
+    private static void invalidateThemedViewTree(View v) {
+        if (v == null) return;
+        if (v instanceof Theme.Colorable) {
+            ((Theme.Colorable) v).updateColors();
+        }
+        if (v instanceof org.telegram.ui.Components.RecyclerListView) {
+            org.telegram.ui.Components.RecyclerListView rlv = (org.telegram.ui.Components.RecyclerListView) v;
+            rlv.getRecycledViewPool().clear();
+            rlv.invalidateItemDecorations();
+            rlv.invalidate();
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) v;
+            for (int i = 0, n = vg.getChildCount(); i < n; i++) {
+                invalidateThemedViewTree(vg.getChildAt(i));
             }
         }
+        v.invalidate();
+    }
+
+    public void notifyFragmentsThemeColorsChanged() {
+        for (int i = 0; i < fragmentsStack.size(); ++i) {
+            BaseFragment f = fragmentsStack.get(i);
+            if (f == null || f.getFragmentView() == null) {
+                continue; // views not created (or cleared): nothing to recolor
+            }
+            applyFragmentThemeColorsLive(f);
+        }
+        invalidate();
     }
 
     @Keep

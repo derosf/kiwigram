@@ -213,8 +213,8 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
     private int touchSlop;
     private boolean useFastDismiss;
-    public int openDuration = 290;
-    public Interpolator openInterpolator = new CubicBezierInterpolator(0.05f, 0.7f, 0.1f, 1.0f);
+    public int openDuration = 340;
+    public Interpolator openInterpolator = new CubicBezierInterpolator(0.20f, 0.90f, 0.20f, 1.0f);
 
     private TextView titleView;
 
@@ -2275,11 +2275,11 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                 currentSheetAnimation.playTogether(animators);
 
                 if (transitionFromRight) {
-                    currentSheetAnimation.setDuration(200);
-                    currentSheetAnimation.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                    currentSheetAnimation.setDuration(240);
+                    currentSheetAnimation.setInterpolator(new CubicBezierInterpolator(0.20f, 0.90f, 0.20f, 1.0f));
                 } else {
-                    currentSheetAnimation.setDuration(duration = 250);
-                    currentSheetAnimation.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+                    currentSheetAnimation.setDuration(duration = 270);
+                    currentSheetAnimation.setInterpolator(new CubicBezierInterpolator(0.20f, 0.90f, 0.20f, 1.0f));
                 }
                 currentSheetAnimation.addListener(new AnimatorListenerAdapter() {
                     @Override

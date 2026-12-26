@@ -1054,6 +1054,9 @@ public abstract class BaseFragment {
      * {@link Theme.Colorable}: map styles, popup menus, cached bitmaps, ...
      */
     public void onThemeColorsChanged() {
+        if (actionBar != null) {
+            actionBar.updateColors();
+        }
     }
 
     /** theme editor: color keys this page shows that no ThemeBind binding / Theme.Colorable view on screen reports */

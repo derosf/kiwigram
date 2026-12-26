@@ -275,7 +275,7 @@ public class CheckBoxBase {
         }
     }
 
-    public long animationDuration = 200;
+    public long animationDuration = 250;
     private void animateToCheckedState(boolean newCheckedState) {
         checkAnimator = ObjectAnimator.ofFloat(this, "progress", newCheckedState ? 1 : 0);
         checkAnimator.addListener(new AnimatorListenerAdapter() {
@@ -289,7 +289,7 @@ public class CheckBoxBase {
                 }
             }
         });
-        checkAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+        checkAnimator.setInterpolator(new CubicBezierInterpolator(0.20f, 0.90f, 0.20f, 1.0f));
         checkAnimator.setDuration(animationDuration);
         checkAnimator.start();
     }

@@ -1101,25 +1101,26 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
             if (!verticalButtons) {
                 int buttonsWidth = 0;
                 TextPaint paint = new TextPaint();
-                paint.setTextSize(dp(16));
+                paint.setTextSize(dp(15));
                 paint.setTypeface(AndroidUtilities.bold());
                 if (positiveButtonText != null) {
-                    if (buttonsWidth > 0) buttonsWidth += dp(8);
-                    buttonsWidth += paint.measureText(positiveButtonText, 0, positiveButtonText.length()) + dp(12 + 12);
+                    if (buttonsWidth > 0) buttonsWidth += dp(10);
+                    buttonsWidth += Math.max(dp(72), paint.measureText(positiveButtonText, 0, positiveButtonText.length()) + dp(36));
                 }
                 if (negativeButtonText != null) {
-                    if (buttonsWidth > 0) buttonsWidth += dp(8);
-                    buttonsWidth += paint.measureText(negativeButtonText, 0, negativeButtonText.length()) + dp(12 + 12);
+                    if (buttonsWidth > 0) buttonsWidth += dp(10);
+                    buttonsWidth += Math.max(dp(64), paint.measureText(negativeButtonText, 0, negativeButtonText.length()) + dp(30));
                 }
                 if (negative2ButtonText != null) {
-                    if (buttonsWidth > 0) buttonsWidth += dp(8);
-                    buttonsWidth += paint.measureText(negative2ButtonText, 0, negative2ButtonText.length()) + dp(12 + 12);
+                    if (buttonsWidth > 0) buttonsWidth += dp(10);
+                    buttonsWidth += Math.max(dp(64), paint.measureText(negative2ButtonText, 0, negative2ButtonText.length()) + dp(28));
                 }
                 if (neutralButtonText != null) {
-                    if (buttonsWidth > 0) buttonsWidth += dp(8);
-                    buttonsWidth += paint.measureText(neutralButtonText, 0, neutralButtonText.length()) + dp(12 + 12);
+                    if (buttonsWidth > 0) buttonsWidth += dp(10);
+                    buttonsWidth += Math.max(dp(64), paint.measureText(neutralButtonText, 0, neutralButtonText.length()) + dp(28));
                 }
-                if (buttonsWidth > AndroidUtilities.displaySize.x - dp(64)) {
+                int maxHorizontalRowWidth = Math.min(dp(320), AndroidUtilities.displaySize.x - dp(84));
+                if (buttonsWidth > maxHorizontalRowWidth) {
                     if (twoRowsButtonsWhenNeeded
                             && positiveButtonText != null && negativeButtonText != null
                             && negative2ButtonText != null && neutralButtonText != null) {
@@ -1147,11 +1148,11 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                             final View ok = findViewWithTag(BUTTON_POSITIVE);
                             final int start = getPaddingLeft();
                             final int end = width - getPaddingRight();
-                            final int columnWidth = Math.max(0, (end - start - dp(8)) / 2);
+                            final int columnWidth = Math.max(0, (end - start - dp(10)) / 2);
                             final int firstX = LocaleController.isRTL ? end - columnWidth : start;
                             final int secondX = LocaleController.isRTL ? start : end - columnWidth;
                             final int firstY = getPaddingTop();
-                            final int secondY = firstY + dp(44);
+                            final int secondY = firstY + dp(48);
                             if (change != null) change.layout(firstX, firstY, firstX + columnWidth, firstY + dp(40));
                             if (delete != null) delete.layout(secondX, firstY, secondX + columnWidth, firstY + dp(40));
                             if (cancel != null) cancel.layout(firstX, secondY, firstX + columnWidth, secondY + dp(40));
@@ -1173,13 +1174,13 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                                     if (LocaleController.isRTL) {
                                         int x = getPaddingLeft();
                                         if (positiveButton != null) {
-                                            x += positiveButton.getMeasuredWidth() + dp(8);
+                                            x += positiveButton.getMeasuredWidth() + dp(10);
                                         }
                                         child.layout(x, getPaddingTop(), x + child.getMeasuredWidth(), getPaddingTop() + child.getMeasuredHeight());
                                     } else {
                                         int x = width - getPaddingRight() - child.getMeasuredWidth();
                                         if (positiveButton != null) {
-                                            x -= positiveButton.getMeasuredWidth() + dp(8);
+                                            x -= positiveButton.getMeasuredWidth() + dp(10);
                                         }
                                         child.layout(x, getPaddingTop(), x + child.getMeasuredWidth(), getPaddingTop() + child.getMeasuredHeight());
                                     }
@@ -1188,12 +1189,12 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                                     if (LocaleController.isRTL) {
                                         final int x = neutral == null
                                             ? width - getPaddingRight() - child.getMeasuredWidth()
-                                            : neutral.getLeft() - dp(8) - child.getMeasuredWidth();
+                                            : neutral.getLeft() - dp(10) - child.getMeasuredWidth();
                                         child.layout(x, getPaddingTop(), x + child.getMeasuredWidth(), getPaddingTop() + child.getMeasuredHeight());
                                     } else {
                                         final int x = neutral == null
                                             ? getPaddingLeft()
-                                            : neutral.getRight() + dp(8);
+                                            : neutral.getRight() + dp(10);
                                         child.layout(x, getPaddingTop(), x + child.getMeasuredWidth(), getPaddingTop() + child.getMeasuredHeight());
                                     }
                                 } else if (tag == Dialog.BUTTON_NEUTRAL) {
@@ -1227,7 +1228,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                         int availableWidth = getMeasuredWidth() - getPaddingLeft() - getPaddingRight();
                         int count = getChildCount();
                         if (buttonsInTwoRows) {
-                            final int childWidth = Math.max(0, (availableWidth - dp(8)) / 2);
+                            final int childWidth = Math.max(0, (availableWidth - dp(10)) / 2);
                             for (int a = 0; a < count; a++) {
                                 final View child = getChildAt(a);
                                 if (child.getTag() != null) {
@@ -1238,28 +1239,36 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                             }
                             return;
                         }
+                        int btnCount = 0;
                         for (int a = 0; a < count; a++) {
                             View child = getChildAt(a);
                             if (child instanceof TextView && child.getTag() != null) {
                                 totalWidth += child.getMeasuredWidth();
+                                btnCount++;
                             }
                         }
+                        if (btnCount > 1) {
+                            totalWidth += dp(10) * (btnCount - 1);
+                        }
                         if (totalWidth > availableWidth) {
+                            int excess = totalWidth - availableWidth;
                             View negative = findViewWithTag(BUTTON_NEGATIVE);
                             View negative2 = findViewWithTag(BUTTON_NEGATIVE_2);
                             View neutral = findViewWithTag(BUTTON_NEUTRAL);
                             if (negative != null && neutral != null) {
                                 if (negative.getMeasuredWidth() < neutral.getMeasuredWidth()) {
-                                    neutral.measure(MeasureSpec.makeMeasureSpec(neutral.getMeasuredWidth() - (totalWidth - availableWidth), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(neutral.getMeasuredHeight(), MeasureSpec.EXACTLY));
+                                    neutral.measure(MeasureSpec.makeMeasureSpec(Math.max(dp(48), neutral.getMeasuredWidth() - excess), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(neutral.getMeasuredHeight(), MeasureSpec.EXACTLY));
                                 } else {
-                                    negative.measure(MeasureSpec.makeMeasureSpec(negative.getMeasuredWidth() - (totalWidth - availableWidth), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(negative.getMeasuredHeight(), MeasureSpec.EXACTLY));
+                                    negative.measure(MeasureSpec.makeMeasureSpec(Math.max(dp(48), negative.getMeasuredWidth() - excess), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(negative.getMeasuredHeight(), MeasureSpec.EXACTLY));
                                 }
                             } else if (negative2 != null && neutral != null) {
                                 if (negative2.getMeasuredWidth() < neutral.getMeasuredWidth()) {
-                                    neutral.measure(MeasureSpec.makeMeasureSpec(neutral.getMeasuredWidth() - (totalWidth - availableWidth), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(neutral.getMeasuredHeight(), MeasureSpec.EXACTLY));
+                                    neutral.measure(MeasureSpec.makeMeasureSpec(Math.max(dp(48), neutral.getMeasuredWidth() - excess), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(neutral.getMeasuredHeight(), MeasureSpec.EXACTLY));
                                 } else {
-                                    negative2.measure(MeasureSpec.makeMeasureSpec(negative2.getMeasuredWidth() - (totalWidth - availableWidth), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(negative2.getMeasuredHeight(), MeasureSpec.EXACTLY));
+                                    negative2.measure(MeasureSpec.makeMeasureSpec(Math.max(dp(48), negative2.getMeasuredWidth() - excess), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(negative2.getMeasuredHeight(), MeasureSpec.EXACTLY));
                                 }
+                            } else if (negative != null) {
+                                negative.measure(MeasureSpec.makeMeasureSpec(Math.max(dp(48), negative.getMeasuredWidth() - excess), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(negative.getMeasuredHeight(), MeasureSpec.EXACTLY));
                             }
                         }
                     }
@@ -1272,7 +1281,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 buttonsLayout.setPadding(dp(14), dp(8), dp(14), dp(14));
             }
             containerView.addView(buttonsLayout, LayoutHelper.createLinear(
-                LayoutHelper.MATCH_PARENT, buttonsInTwoRows ? 102 : 62));
+                LayoutHelper.MATCH_PARENT, verticalButtons ? LayoutHelper.WRAP_CONTENT : (buttonsInTwoRows ? 110 : 64)));
             if (topAnimationIsNew) {
                 buttonsLayout.setTranslationY(-dp(6));
             }
@@ -1462,7 +1471,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
 
             if (verticalButtons) {
                 for (int i = 1; i < buttonsLayout.getChildCount(); i++) {
-                    ((ViewGroup.MarginLayoutParams) buttonsLayout.getChildAt(i).getLayoutParams()).topMargin = dp(6);
+                    ((ViewGroup.MarginLayoutParams) buttonsLayout.getChildAt(i).getLayoutParams()).topMargin = dp(8);
                 }
             }
         }
@@ -1831,9 +1840,9 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
      */
 
     /** The scale of the system's dialog animations, for config_activityDefaultDur; their alpha for config_activityShortDur. */
-    private static final float WINDOW_ANIMATION_SCALE = 0.94f;
-    private static final long WINDOW_ANIMATION_SCALE_DURATION = 190;
-    private static final long WINDOW_ANIMATION_ALPHA_DURATION = 150;
+    private static final float WINDOW_ANIMATION_SCALE = 0.92f;
+    private static final long WINDOW_ANIMATION_SCALE_DURATION = 210;
+    private static final long WINDOW_ANIMATION_ALPHA_DURATION = 180;
     /** A missed end of an animation (the keyboard's, or the app is in the background) doesn't keep the window. */
     private static final long EXIT_TIMEOUT = 500;
 
@@ -1976,13 +1985,11 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
     }
 
     private AnimatorSet createWindowAnimator(float scale, float alpha) {
-        // Silky Material 3 Emphasized Decelerate (zero bouncy jitter)
+        // Ultra-smooth silky Material 3 animation
         final boolean entering = scale >= 1f;
-        final Interpolator scaleInterpolator = entering
-                ? new CubicBezierInterpolator(0.05f, 0.7f, 0.1f, 1.0f)
-                : new CubicBezierInterpolator(0.3f, 0.0f, 0.8f, 0.15f);
+        final Interpolator scaleInterpolator = new CubicBezierInterpolator(0.20f, 0.90f, 0.20f, 1.0f);
         final Interpolator alphaInterpolator = new DecelerateInterpolator(1.6f);
-        final long scaleDur = entering ? 220L : WINDOW_ANIMATION_SCALE_DURATION;
+        final long scaleDur = entering ? 280L : WINDOW_ANIMATION_SCALE_DURATION;
         final ArrayList<Animator> animators = new ArrayList<>();
         final ObjectAnimator scaleX = ObjectAnimator.ofFloat(containerView, View.SCALE_X, containerView.getScaleX(), scale);
         final ObjectAnimator scaleY = ObjectAnimator.ofFloat(containerView, View.SCALE_Y, containerView.getScaleY(), scale);
@@ -1991,7 +1998,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         animators.add(scaleX);
         animators.add(scaleY);
         final ObjectAnimator alphaAnimator = ObjectAnimator.ofFloat(windowContentView, View.ALPHA, windowContentView.getAlpha(), alpha);
-        alphaAnimator.setDuration(entering ? 190L : WINDOW_ANIMATION_ALPHA_DURATION).setInterpolator(alphaInterpolator);
+        alphaAnimator.setDuration(entering ? 220L : WINDOW_ANIMATION_ALPHA_DURATION).setInterpolator(alphaInterpolator);
         animators.add(alphaAnimator);
         final AnimatorSet set = new AnimatorSet();
         set.playTogether(animators);

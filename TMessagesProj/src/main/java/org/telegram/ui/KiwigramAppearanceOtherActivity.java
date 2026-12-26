@@ -56,7 +56,7 @@ public class KiwigramAppearanceOtherActivity extends BaseFragment {
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader("Интерфейс Material 3"));
-        items.add(UItem.asCheck(ID_CENTER_TITLE, "Центрировать заголовки").setChecked(KiwigramThemeConfig.isCenterTitle()));
+        items.add(UItem.asCheck(ID_CENTER_TITLE, "Заголовок чата по центру").setChecked(KiwigramThemeConfig.isCenterTitle()));
         items.add(UItem.asCheck(ID_HIDE_DIVIDERS, "Убрать разделители и промежутки").setChecked(KiwigramThemeConfig.isHideDividers()));
         items.add(UItem.asShadow(null));
 
@@ -88,6 +88,12 @@ public class KiwigramAppearanceOtherActivity extends BaseFragment {
                 }
                 break;
         }
+    }
+
+    @Override
+    public void onThemeColorsChanged() {
+        super.onThemeColorsChanged();
+        refresh();
     }
 
     private void refresh() {

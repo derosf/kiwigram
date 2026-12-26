@@ -298,9 +298,9 @@ public class KiwigramThemeConfig {
         profileBannerBlendWithBg = prefs.getBoolean(KEY_PROFILE_BANNER_BLEND, true);
         profileBannerShowOnOthers = prefs.getBoolean(KEY_PROFILE_BANNER_OTHERS, true);
 
-        monetTintStrength = Math.max(0, Math.min(200, prefs.getInt(KEY_MONET_TINT_STRENGTH, 100)));
-        monetPaletteStyle = Math.max(PALETTE_TONAL, Math.min(PALETTE_MONOCHROME, prefs.getInt(KEY_MONET_PALETTE_STYLE, PALETTE_TONAL)));
-        monetContrastLevel = Math.max(CONTRAST_STANDARD, Math.min(CONTRAST_HIGH, prefs.getInt(KEY_MONET_CONTRAST, CONTRAST_STANDARD)));
+        monetTintStrength = 100;
+        monetPaletteStyle = PALETTE_TONAL;
+        monetContrastLevel = CONTRAST_STANDARD;
         chatListStyle = Math.max(CHAT_LIST_PIXEL_TILES, Math.min(CHAT_LIST_CLASSIC, prefs.getInt(KEY_CHAT_LIST_STYLE, CHAT_LIST_PIXEL_TILES)));
         customChatHeaderTitle = prefs.getString(KEY_CUSTOM_HEADER_TITLE, "");
         if (customChatHeaderTitle == null) customChatHeaderTitle = "";

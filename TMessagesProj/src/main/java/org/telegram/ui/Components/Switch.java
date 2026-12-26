@@ -240,7 +240,8 @@ public class Switch extends View implements Theme.Colorable {
 
     private void animateToCheckedState(boolean newCheckedState) {
         checkAnimator = ObjectAnimator.ofFloat(this, "progress", newCheckedState ? 1 : 0);
-        checkAnimator.setDuration(200);
+        checkAnimator.setDuration(260);
+        checkAnimator.setInterpolator(new CubicBezierInterpolator(0.20f, 0.90f, 0.20f, 1.0f));
         checkAnimator.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
@@ -252,7 +253,8 @@ public class Switch extends View implements Theme.Colorable {
 
     private void animateIcon(boolean newCheckedState) {
         iconAnimator = ObjectAnimator.ofFloat(this, "iconProgress", newCheckedState ? 1 : 0);
-        iconAnimator.setDuration(200);
+        iconAnimator.setDuration(260);
+        iconAnimator.setInterpolator(new CubicBezierInterpolator(0.20f, 0.90f, 0.20f, 1.0f));
         iconAnimator.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {

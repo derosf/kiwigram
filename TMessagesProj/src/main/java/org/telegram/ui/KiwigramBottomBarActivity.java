@@ -238,6 +238,11 @@ public class KiwigramBottomBarActivity extends BaseFragment {
         SeekBar gBar = makeSeekRow(context, root, "G", Color.green(currentColor[0]));
         SeekBar bBar = makeSeekRow(context, root, "B", Color.blue(currentColor[0]));
 
+        final int origColor = initialColor | 0xFF000000;
+        final boolean[] committed = new boolean[]{false};
+        final boolean[] touched = new boolean[]{false};
+        final long[] lastLiveApplyMs = new long[]{0L};
+
         Runnable syncPreviewAndHex = () -> {
             currentColor[0] = Color.rgb(rBar.getProgress(), gBar.getProgress(), bBar.getProgress());
             previewBg.setColor(currentColor[0]);
@@ -247,6 +252,12 @@ public class KiwigramBottomBarActivity extends BaseFragment {
                 hexInput.setSelection(hexInput.getText().length());
                 updating[0] = false;
             }
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - lastLiveApplyMs[0] >= 45L) {
+                lastLiveApplyMs[0] = now;
+                touched[0] = true;
+                callback.onSelected(currentColor[0]);
+            }
         };
 
         SeekBar.OnSeekBarChangeListener listener = new SeekBar.OnSeekBarChangeListener() {
@@ -255,7 +266,10 @@ public class KiwigramBottomBarActivity extends BaseFragment {
                 if (fromUser) syncPreviewAndHex.run();
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                touched[0] = true;
+                callback.onSelected(currentColor[0]);
+            }
         };
         rBar.setOnSeekBarChangeListener(listener);
         gBar.setOnSeekBarChangeListener(listener);
@@ -278,6 +292,8 @@ public class KiwigramBottomBarActivity extends BaseFragment {
                         gBar.setProgress(Color.green(currentColor[0]));
                         bBar.setProgress(Color.blue(currentColor[0]));
                         updating[0] = false;
+                        touched[0] = true;
+                        callback.onSelected(currentColor[0]);
                     } catch (Exception ignored) {}
                 }
             }
@@ -305,6 +321,8 @@ public class KiwigramBottomBarActivity extends BaseFragment {
                     hexInput.setText(KiwigramThemeConfig.toHex(preset));
                     hexInput.setSelection(hexInput.getText().length());
                     updating[0] = false;
+                    touched[0] = true;
+                    callback.onSelected(preset);
                 });
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(34), dp(34));
                 lp.setMargins(dp(4), dp(6), dp(4), dp(2));
@@ -313,12 +331,25 @@ public class KiwigramBottomBarActivity extends BaseFragment {
             root.addView(row, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
         }
 
+        Runnable revertOriginal = () -> {
+            if (!committed[0] && touched[0]) {
+                callback.onSelected(origColor);
+            }
+        };
+
         AlertDialog.Builder builder = new AlertDialog.Builder(context);
         builder.setTitle(title);
         builder.setView(root);
-        builder.setPositiveButton("Применить", (dialog, which) -> callback.onSelected(currentColor[0]));
-        builder.setNeutralButton("Сбросить", (dialog, which) -> callback.onSelected(null));
-        builder.setNegativeButton("Отмена", null);
+        builder.setPositiveButton("Применить", (dialog, which) -> {
+            committed[0] = true;
+            callback.onSelected(currentColor[0]);
+        });
+        builder.setNeutralButton("Сбросить", (dialog, which) -> {
+            committed[0] = true;
+            callback.onSelected(null);
+        });
+        builder.setNegativeButton("Отмена", (dialog, which) -> revertOriginal.run());
+        builder.setOnDismissListener(dialog -> revertOriginal.run());
         showDialog(builder.create());
     }
 
@@ -468,12 +499,23 @@ public class KiwigramBottomBarActivity extends BaseFragment {
         showDialog(b.create());
     }
 
+    @Override
+    public void onThemeColorsChanged() {
+        super.onThemeColorsChanged();
+        refresh();
+    }
+
     private void refresh() {
         if (previewView != null) {
             previewView.refresh();
         }
+        if (fragmentView != null) {
+            fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        }
         if (listView != null && listView.adapter != null) {
-            listView.adapter.update(true);
+            listView.adapter.update(false);
+            listView.invalidateItemDecorations();
+            listView.invalidate();
         }
     }
 }

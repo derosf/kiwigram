@@ -305,8 +305,8 @@ public final class EdgeEffectTrackerFactory extends RecyclerView.EdgeEffectFacto
                 float startPx = currentOffsetPx;
                 rawPullDistance = 0f;
                 if (Math.abs(startPx) > 0.5f) {
-                    // Snappy, silky spring snap-back with subtle expressive settle
-                    startSpringToZero(startPx, 0f, 270f, 0.72f);
+                    // Silky smooth spring snap-back
+                    startSpringToZero(startPx, 0f, 220f, 0.78f);
                 } else {
                     applyOffset(0f);
                     checkEdgeVisibility();
@@ -324,8 +324,8 @@ public final class EdgeEffectTrackerFactory extends RecyclerView.EdgeEffectFacto
                 rawPullDistance = 0f;
                 float clampedVel = Math.min(Math.abs(velocity), 9500);
                 // Juicy physical bounce when flinging fast into the top or bottom edge
-                float impulseVel = sign * clampedVel * 0.28f;
-                startSpringToZero(currentOffsetPx, impulseVel, 220f, 0.64f);
+                float impulseVel = sign * clampedVel * 0.24f;
+                startSpringToZero(currentOffsetPx, impulseVel, 200f, 0.74f);
                 return;
             }
             super.onAbsorb(velocity);

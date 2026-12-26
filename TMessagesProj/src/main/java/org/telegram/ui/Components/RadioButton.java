@@ -125,7 +125,8 @@ public class RadioButton extends View {
 
     private void animateToCheckedState(boolean newCheckedState) {
         checkAnimator = ObjectAnimator.ofFloat(this, "progress", newCheckedState ? 1 : 0);
-        checkAnimator.setDuration(200);
+        checkAnimator.setDuration(250);
+        checkAnimator.setInterpolator(new CubicBezierInterpolator(0.20f, 0.90f, 0.20f, 1.0f));
         checkAnimator.start();
     }
 

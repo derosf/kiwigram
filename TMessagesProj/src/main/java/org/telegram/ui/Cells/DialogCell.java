@@ -6716,8 +6716,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             }
             float target = pressed ? 0.978f : 1.0f;
             kiwigramPressAnimator = ValueAnimator.ofFloat(getScaleX(), target);
-            kiwigramPressAnimator.setDuration(pressed ? 120 : 260);
-            kiwigramPressAnimator.setInterpolator(pressed ? CubicBezierInterpolator.EASE_OUT : CubicBezierInterpolator.EASE_OUT_QUINT);
+            kiwigramPressAnimator.setDuration(pressed ? 150 : 300);
+            kiwigramPressAnimator.setInterpolator(new CubicBezierInterpolator(0.20f, 0.90f, 0.20f, 1.0f));
             kiwigramPressAnimator.addUpdateListener(anim -> {
                 float s = (float) anim.getAnimatedValue();
                 setScaleX(s);

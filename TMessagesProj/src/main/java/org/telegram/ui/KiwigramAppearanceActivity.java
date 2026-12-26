@@ -178,8 +178,6 @@ public class KiwigramAppearanceActivity extends BaseFragment {
 
         items.add(UItem.asHeader("Стиль и цвета"));
         items.add(UItem.asButton(ID_TAB_PRESETS, "Галерея пресетов и обмен стилем", "6 тем • .kiwi"));
-        items.add(UItem.asButton(ID_TAB_PALETTE_STUDIO, "Конструктор палитры Material You",
-                KiwigramThemeConfig.getMonetPaletteStyleName(KiwigramThemeConfig.getMonetPaletteStyle())));
         items.add(UItem.asCheck(ID_WALLPAPER_COLORS, "Цвета под обои").setChecked(KiwigramThemeConfig.isUseWallpaperColors()));
         String accentSummary;
         if (KiwigramThemeConfig.hasCustomAccent()) accentSummary = KiwigramThemeConfig.toHex(KiwigramThemeConfig.getAccentColor());
@@ -241,7 +239,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         items.add(UItem.asButton(ID_GLOBAL_FONT, "Шрифт всего интерфейса", KiwigramFeaturesConfig.getGlobalUiFontName()));
         items.add(UItem.asCheck(ID_SMOOTH_MSG_ANIM, "Плавное появление сообщений").setChecked(KiwigramFeaturesConfig.isSmoothMessageAnimations()));
         items.add(UItem.asCheck(ID_ONE_HANDED, "Режим одной рукой в настройках").setChecked(KiwigramFeaturesConfig.isOneHandedMode()));
-        items.add(UItem.asCheck(ID_CENTER_TITLE, "Заголовок по центру").setChecked(KiwigramThemeConfig.isCenterTitle()));
+        items.add(UItem.asCheck(ID_CENTER_TITLE, "Заголовок чата по центру").setChecked(KiwigramThemeConfig.isCenterTitle()));
         items.add(UItem.asCheck(ID_HIDE_DIVIDERS, "Убрать разделители").setChecked(KiwigramThemeConfig.isHideDividers()));
         items.add(UItem.asCheck(ID_MOTION_BLUR, "Размытие при прокрутке").setChecked(KiwigramThemeConfig.isMotionBlurEnabled()));
         if (KiwigramThemeConfig.isMotionBlurEnabled()) {
@@ -285,9 +283,6 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 break;
             case ID_TAB_PRESETS:
                 presentFragment(new KiwigramPresetsActivity());
-                break;
-            case ID_TAB_PALETTE_STUDIO:
-                presentFragment(new KiwigramPaletteStudioActivity());
                 break;
             case ID_TAB_CHAT_LIST:
                 presentFragment(new KiwigramChatListStyleActivity());
@@ -1028,6 +1023,28 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         showDialog(b.create());
     }
 
+    @Override
+    public void onThemeColorsChanged() {
+        super.onThemeColorsChanged();
+        if (fragmentView != null) {
+            fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        }
+        if (livePreviewView != null) livePreviewView.refresh();
+        updateAppIconPickerCard();
+        updateAvatarShapePickerCard();
+        updateWeatherPickerCard();
+        if (avatarFrameCard != null) avatarFrameCard.refresh();
+        if (typingAnimCard != null) typingAnimCard.build();
+        if (listView != null) {
+            if (listView.adapter != null) listView.adapter.update(false);
+            listView.invalidateItemDecorations();
+            listView.invalidate();
+        }
+        if (actionBar != null) {
+            actionBar.updateColors();
+        }
+    }
+
     private void refreshUi() {
         if (fragmentView != null) {
             fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
@@ -1086,6 +1103,19 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         SeekBar gBar = makeSeekRow(context, root, "G", Color.green(currentColor[0]));
         SeekBar bBar = makeSeekRow(context, root, "B", Color.blue(currentColor[0]));
 
+        final boolean hadInitialCustom = KiwigramThemeConfig.hasCustomAccent();
+        final boolean hadInitialWallpaper = KiwigramThemeConfig.isUseWallpaperColors();
+        final int origColor = initialColor | 0xFF000000;
+        final boolean[] committed = new boolean[]{false};
+        final long[] lastLiveApplyMs = new long[]{0L};
+
+        Runnable applyLiveColor = () -> {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - lastLiveApplyMs[0] < 45L) return;
+            lastLiveApplyMs[0] = now;
+            callback.onSelected(currentColor[0]);
+        };
+
         Runnable syncPreviewAndHex = () -> {
             currentColor[0] = Color.rgb(rBar.getProgress(), gBar.getProgress(), bBar.getProgress());
             previewBg.setColor(currentColor[0]);
@@ -1095,6 +1125,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 hexInput.setSelection(hexInput.getText().length());
                 updating[0] = false;
             }
+            applyLiveColor.run();
         };
 
         SeekBar.OnSeekBarChangeListener listener = new SeekBar.OnSeekBarChangeListener() {
@@ -1102,7 +1133,9 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 if (fromUser) syncPreviewAndHex.run();
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                callback.onSelected(currentColor[0]);
+            }
         };
         rBar.setOnSeekBarChangeListener(listener);
         gBar.setOnSeekBarChangeListener(listener);
@@ -1124,6 +1157,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                         gBar.setProgress(Color.green(currentColor[0]));
                         bBar.setProgress(Color.blue(currentColor[0]));
                         updating[0] = false;
+                        callback.onSelected(currentColor[0]);
                     } catch (Exception ignored) {}
                 }
             }
@@ -1151,6 +1185,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                     hexInput.setText(KiwigramThemeConfig.toHex(preset));
                     hexInput.setSelection(hexInput.getText().length());
                     updating[0] = false;
+                    callback.onSelected(preset);
                 });
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(34), dp(34));
                 lp.setMargins(dp(4), dp(6), dp(4), dp(2));
@@ -1159,12 +1194,31 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             root.addView(row, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
         }
 
+        Runnable revertOriginal = () -> {
+            if (committed[0]) return;
+            if (hadInitialCustom) {
+                KiwigramThemeConfig.setAccentColor(origColor);
+            } else if (hadInitialWallpaper) {
+                KiwigramThemeConfig.setUseWallpaperColors(true);
+            } else {
+                KiwigramThemeConfig.setAccentColor(null);
+            }
+            refreshUi();
+        };
+
         AlertDialog.Builder builder = new AlertDialog.Builder(context);
         builder.setTitle(title);
         builder.setView(root);
-        builder.setPositiveButton("Применить", (dialog, which) -> callback.onSelected(currentColor[0]));
-        builder.setNeutralButton("Сбросить", (dialog, which) -> callback.onSelected(null));
-        builder.setNegativeButton("Отмена", null);
+        builder.setPositiveButton("Применить", (dialog, which) -> {
+            committed[0] = true;
+            callback.onSelected(currentColor[0]);
+        });
+        builder.setNeutralButton("Сбросить", (dialog, which) -> {
+            committed[0] = true;
+            callback.onSelected(null);
+        });
+        builder.setNegativeButton("Отмена", (dialog, which) -> revertOriginal.run());
+        builder.setOnDismissListener(dialog -> revertOriginal.run());
         showDialog(builder.create());
     }
 

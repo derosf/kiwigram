@@ -58,7 +58,7 @@ import me.vkryl.core.lambda.Destroyable;
 @SuppressLint("ViewConstructor")
 public class BotKeyboardView extends LinearLayout implements InAppKeyboardInsetView, ReplaceAnimator.Callback {
     private static final int BORDER_MARGIN = 8;
-    private static final int MIDDLE_MARGIN = 4;
+    private static final int MIDDLE_MARGIN = 6;
 
     private final Theme.ResourcesProvider resourcesProvider;
     private final FrameLayout frameLayout;

@@ -980,15 +980,6 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             lastViewRight += -cellWidth + getAvatarRight(cellWidth, collapsedProgress) + dp(12);
             float finalTitleX = lastViewRight;
             float finalLogoX = lastViewRight + dp(1);
-            if (org.telegram.ui.ActionBar.KiwigramThemeConfig.isCenterTitle() && getMeasuredWidth() > 0) {
-                float textW = titleView.getDrawable() != null ? titleView.getDrawable().getCurrentWidth() : 0f;
-                if (textW > 0f) {
-                    finalTitleX = Math.max(lastViewRight, (getMeasuredWidth() - textW) / 2f);
-                }
-                if (telegramLogoView.getMeasuredWidth() > 0) {
-                    finalLogoX = Math.max(lastViewRight, (getMeasuredWidth() - telegramLogoView.getMeasuredWidth()) / 2f);
-                }
-            }
             titleView.setTranslationX(finalTitleX);
             titleView.getDrawable().setRightPadding(finalTitleX - dp(12) + actionBar.menu.getVisibleItemsMeasuredWidthWithAlpha() * progress);
 

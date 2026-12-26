@@ -3829,10 +3829,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     private void drawSectionsBackgroundsInternal(Canvas canvas) {
         if (sectionRadius > 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()
                 && !isAnimating()) {
-            final boolean hideDivs = org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideDividers();
             final float outerR = dp(org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp());
-            final float innerR = hideDivs ? 0f : dp(Math.min(6, org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp() / 3));
-            final float halfGap = hideDivs ? 0f : dp(1.4f);
+            final float innerR = dp(Math.min(6, org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp() / 3));
+            final float halfGap = dp(1.5f);
             final float left = getPaddingLeft() + sectionsItemDecoration.padding;
             final float right = getWidth() - sectionsItemDecoration.padding - getPaddingRight();
             if (right > left) {
@@ -4054,10 +4053,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                 prev = prevChild != null ? isExpressiveSectionView(prevChild) : hasAbove(child, indexOfChild(child));
                 next = nextChild != null ? isExpressiveSectionView(nextChild) : hasBelow(child, indexOfChild(child));
             }
-            final boolean hideDivs = org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideDividers();
             final float outerR = dp(org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp());
-            final float innerR = hideDivs ? 0f : dp(Math.min(6, org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp() / 3));
-            final float halfGap = hideDivs ? 0f : dp(1.4f);
+            final float innerR = dp(Math.min(6, org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp() / 3));
+            final float halfGap = dp(1.5f);
 
             final float left = Math.max(child.getX(), getPaddingLeft() + sectionPadding);
             final float right = Math.min(child.getX() + child.getWidth(), getWidth() - getPaddingRight() - sectionPadding);

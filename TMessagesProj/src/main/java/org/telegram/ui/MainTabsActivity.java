@@ -1509,6 +1509,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         try {
             super.onThemeColorsChanged();
             blur3_updateColors();
+            for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
+                final FragmentState state = fragmentsArr.valueAt(a);
+                if (state != null && state.fragment != null && state.fragment.fragmentView != null) {
+                    org.telegram.ui.ActionBar.ActionBarLayout.applyFragmentThemeColorsLive(state.fragment);
+                }
+            }
+            if (contentView != null) {
+                contentView.invalidate();
+            }
         } catch (Exception e) {
             FileLog.e(e);
         }

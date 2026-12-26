@@ -963,7 +963,8 @@ public class ActionBarPopupWindow extends PopupWindow {
                 ObjectAnimator.ofInt(content, "backAlpha", 0, 255),
                 childtranslations
         );
-        windowAnimatorSet.setDuration(150 + 16 * visibleCount);
+        windowAnimatorSet.setDuration(200 + 18 * visibleCount);
+        windowAnimatorSet.setInterpolator(new org.telegram.ui.Components.CubicBezierInterpolator(0.20f, 0.90f, 0.20f, 1.0f));
         windowAnimatorSet.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
@@ -1032,7 +1033,8 @@ public class ActionBarPopupWindow extends PopupWindow {
             windowAnimatorSet.playTogether(
                     ObjectAnimator.ofFloat(content, "backScaleY", 0.0f, finalScaleY),
                     ObjectAnimator.ofInt(content, "backAlpha", 0, 255));
-            windowAnimatorSet.setDuration(150 + 16 * visibleCount);
+            windowAnimatorSet.setDuration(200 + 18 * visibleCount);
+        windowAnimatorSet.setInterpolator(new org.telegram.ui.Components.CubicBezierInterpolator(0.20f, 0.90f, 0.20f, 1.0f));
             windowAnimatorSet.addListener(new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator animation) {

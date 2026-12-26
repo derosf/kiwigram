@@ -35,6 +35,7 @@ public class KiwigramAboutActivity extends BaseFragment {
 
     private static final int ID_CREATOR = 1;
     private static final int ID_CHANNEL = 2;
+    private static final int ID_GITHUB = 4;
     private static final int ID_SUPPORT = 3;
 
     private UniversalRecyclerView listView;
@@ -87,6 +88,7 @@ public class KiwigramAboutActivity extends BaseFragment {
         items.add(UItem.asHeader("Сообщество и поддержка"));
         items.add(UItem.asButton(ID_CREATOR, "Создатель", "@derosf"));
         items.add(UItem.asButton(ID_CHANNEL, "Канал Kiwigram", "@kiwigramoffical"));
+        items.add(UItem.asButton(ID_GITHUB, "Исходный код на GitHub", "derosf/kiwigram"));
         items.add(UItem.asButton(ID_SUPPORT, "Поддержать проект"));
         items.add(UItem.asShadow("Спасибо, что пользуетесь Kiwigram 💚"));
     }
@@ -99,6 +101,11 @@ public class KiwigramAboutActivity extends BaseFragment {
                 break;
             case ID_CHANNEL:
                 MessagesController.getInstance(currentAccount).openByUserName("kiwigramoffical", this, 0);
+                break;
+            case ID_GITHUB:
+                if (getParentActivity() != null) {
+                    org.telegram.messenger.browser.Browser.openUrl(getParentActivity(), "https://github.com/derosf/kiwigram");
+                }
                 break;
             case ID_SUPPORT:
                 org.telegram.messenger.KiwigramBadges.showSupportProjectDialog(this);

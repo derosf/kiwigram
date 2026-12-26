@@ -7659,8 +7659,14 @@ public class Theme {
         android.graphics.Typeface kiwiBold = org.telegram.messenger.KiwigramFeaturesConfig.getGlobalUiTypeface(true);
         android.graphics.Typeface kiwiReg = org.telegram.messenger.KiwigramFeaturesConfig.getGlobalUiTypeface(false);
         for (int a = 0; a < 2; a++) {
-            dialogs_namePaint[a].setColor(getColor(key_chats_name));
+            int nameCol = getColor(key_chats_name);
+            dialogs_namePaint[a].setColor(nameCol);
             dialogs_namePaint[a].setTypeface(kiwiBold != null ? kiwiBold : AndroidUtilities.bold());
+            if (KiwigramNickStyle.isActive() && KiwigramNickStyle.isApplyToAllChats()) {
+                KiwigramNickStyle.applyToPaint(dialogs_namePaint[a], dp(150), nameCol);
+            } else {
+                KiwigramNickStyle.clearFromPaint(dialogs_namePaint[a], nameCol);
+            }
             dialogs_nameEncryptedPaint[a].setColor(getColor(key_chats_secretName));
             dialogs_nameEncryptedPaint[a].setTypeface(kiwiBold != null ? kiwiBold : AndroidUtilities.bold());
             dialogs_messagePaint[a].setColor(dialogs_messagePaint[a].linkColor = getColor(key_chats_message));

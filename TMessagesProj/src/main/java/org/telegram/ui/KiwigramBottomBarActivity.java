@@ -36,6 +36,7 @@ import java.util.ArrayList;
  */
 public class KiwigramBottomBarActivity extends BaseFragment {
 
+    private static final int ID_STYLE_MATERIAL_YOU = 11;
     private static final int ID_RADIUS = 1;
     private static final int ID_HIDE_LABELS = 2;
     private static final int ID_BLUR_STYLE = 3;
@@ -129,10 +130,13 @@ public class KiwigramBottomBarActivity extends BaseFragment {
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Форма и вид"));
-        items.add(UItem.asButton(ID_RADIUS, "Закругление углов", KiwigramThemeConfig.getBottomBarRadiusDp() + " dp"));
+        items.add(UItem.asCheck(ID_STYLE_MATERIAL_YOU, "Панель Material You (до низа, как YouTube)").setChecked(KiwigramThemeConfig.isBottomBarMaterialYou()));
+        if (!KiwigramThemeConfig.isBottomBarMaterialYou()) {
+            items.add(UItem.asButton(ID_RADIUS, "Закругление углов", KiwigramThemeConfig.getBottomBarRadiusDp() + " dp"));
+        }
         items.add(UItem.asCheck(ID_HIDE_LABELS, "Скрыть подписи вкладок").setChecked(KiwigramThemeConfig.isBottomBarHideLabels()));
         items.add(UItem.asButton(ID_BLUR_STYLE, "Эффект фона", KiwigramThemeConfig.getBlurModeName()));
-        items.add(UItem.asShadow(null));
+        items.add(UItem.asShadow("Material You закрепляет панель внизу до края экрана как в YouTube. Выключите, чтобы вернуть обычную плавающую панель."));
 
         items.add(UItem.asHeader("Какие вкладки показывать"));
         items.add(UItem.asCheck(ID_TAB_CONTACTS, "Контакты и новости").setChecked(KiwigramThemeConfig.isBottomBarShowContacts()));
@@ -161,6 +165,10 @@ public class KiwigramBottomBarActivity extends BaseFragment {
                     KiwigramThemeConfig.setBottomBarInactiveColor(color);
                     refresh();
                 });
+                break;
+            case ID_STYLE_MATERIAL_YOU:
+                KiwigramThemeConfig.setBottomBarMaterialYou(!KiwigramThemeConfig.isBottomBarMaterialYou());
+                refresh();
                 break;
             case ID_RADIUS:
                 showRadiusDialog();

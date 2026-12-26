@@ -144,23 +144,38 @@ public class KiwigramBottomBarPreviewView extends View {
         canvas.drawRoundRect(tmpRect.left + dp(36), tmpRect.top + dp(9), tmpRect.left + dp(130), tmpRect.top + dp(16), dp(4), dp(4), decorPaint);
         canvas.drawRoundRect(tmpRect.left + dp(36), tmpRect.top + dp(21), tmpRect.left + dp(190), tmpRect.top + dp(26), dp(3), dp(3), decorPaint);
 
-        // Floating Bottom Bar preview
+        // Bottom Bar preview: Material You (docked to bottom edge like YouTube) OR Floating pill
+        final boolean materialYou = KiwigramThemeConfig.isBottomBarMaterialYou();
         final float barH = dp(58);
-        final float barPadX = dp(14);
-        final float barBottom = cardRect.bottom - dp(12);
-        barRect.set(cardRect.left + barPadX, barBottom - barH, cardRect.right - barPadX, barBottom);
+        if (materialYou) {
+            barRect.set(cardRect.left, cardRect.bottom - barH, cardRect.right, cardRect.bottom);
+        } else {
+            final float barPadX = dp(14);
+            final float barBottom = cardRect.bottom - dp(12);
+            barRect.set(cardRect.left + barPadX, barBottom - barH, cardRect.right - barPadX, barBottom);
+        }
 
         int barColor = Theme.getColor(Theme.key_glass_targetMainTabs);
         int barAlpha = KiwigramThemeConfig.getSurfaceAlpha();
         if (KiwigramThemeConfig.getBlurMode() != KiwigramThemeConfig.BLUR_MODE_NONE && KiwigramThemeConfig.getSurfaceTransparency() == 0) {
-            barAlpha = 210;
+            barAlpha = 225;
         }
         barPaint.setColor(ColorUtils.setAlphaComponent(barColor, barAlpha));
-        float radius = dp(Math.min(29, KiwigramThemeConfig.getBottomBarRadiusDp()));
-        canvas.drawRoundRect(barRect, radius, radius, barPaint);
-
-        barStrokePaint.setColor(isDark ? 0x22FFFFFF : 0x18000000);
-        canvas.drawRoundRect(barRect, radius, radius, barStrokePaint);
+        if (materialYou) {
+            canvas.save();
+            android.graphics.Path clip = new android.graphics.Path();
+            clip.addRoundRect(cardRect, dp(24), dp(24), android.graphics.Path.Direction.CW);
+            canvas.clipPath(clip);
+            canvas.drawRect(barRect, barPaint);
+            barStrokePaint.setColor(isDark ? 0x22FFFFFF : 0x16000000);
+            canvas.drawLine(barRect.left, barRect.top, barRect.right, barRect.top, barStrokePaint);
+            canvas.restore();
+        } else {
+            float radius = dp(Math.min(29, KiwigramThemeConfig.getBottomBarRadiusDp()));
+            canvas.drawRoundRect(barRect, radius, radius, barPaint);
+            barStrokePaint.setColor(isDark ? 0x22FFFFFF : 0x18000000);
+            canvas.drawRoundRect(barRect, radius, radius, barStrokePaint);
+        }
 
         // Draw tabs inside preview bar
         final int count = Math.max(1, visibleTabs.size());

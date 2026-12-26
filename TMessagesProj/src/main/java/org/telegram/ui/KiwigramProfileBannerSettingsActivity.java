@@ -22,10 +22,14 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.core.graphics.ColorUtils;
+import androidx.dynamicanimation.animation.DynamicAnimation;
+import androidx.dynamicanimation.animation.SpringAnimation;
+import androidx.dynamicanimation.animation.SpringForce;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.KiwigramBannerSync;
 import org.telegram.ui.ActionBar.KiwigramThemeConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextCheckCell;
@@ -33,10 +37,10 @@ import org.telegram.ui.Components.LayoutHelper;
 
 /**
  * Clean "Баннер профиля" screen:
- * - Pick photo directly from Photo Gallery (Android Photo Picker / MediaStore Gallery, not Files)
+ * - Pick photo directly from Photo Gallery (Android Photo Picker / MediaStore Gallery)
  * - Curated gradient presets
  * - Toggle "Слияние баннера с фоном" (smooth bottom fade into profile background)
- * - Toggle "Показывать в других профилях" (show banner on other users' profiles too)
+ * - Cross-user banner visibility via invisible zero-width bio tag ({@link KiwigramBannerSync})
  */
 public class KiwigramProfileBannerSettingsActivity extends BaseFragment {
 
@@ -48,7 +52,8 @@ public class KiwigramProfileBannerSettingsActivity extends BaseFragment {
     private TextView previewCaption;
     private LinearLayout presetsContainer;
     private TextCheckCell blendCell;
-    private TextCheckCell showOnOthersCell;
+    private TextCheckCell publishCell;
+    private TextCheckCell showOthersCell;
 
     @Override
     public View createView(Context context) {
@@ -114,10 +119,16 @@ public class KiwigramProfileBannerSettingsActivity extends BaseFragment {
         actions.setOrientation(LinearLayout.HORIZONTAL);
 
         TextView pickBtn = createPillButton(context, "Выбрать из галереи", true);
-        pickBtn.setOnClickListener(v -> openGallery());
+        pickBtn.setOnClickListener(v -> {
+            playSpringPop(v);
+            openGallery();
+        });
         TextView resetBtn = createPillButton(context, "Сбросить", false);
         resetBtn.setOnClickListener(v -> {
+            playSpringPop(v);
             KiwigramThemeConfig.clearProfileBanner();
+            KiwigramBannerSync.clearUploadedId();
+            syncBannerIfPublished();
             buildPresets(context);
             refreshPreview();
             Toast.makeText(context, "Баннер сброшен", Toast.LENGTH_SHORT).show();
@@ -127,7 +138,7 @@ public class KiwigramProfileBannerSettingsActivity extends BaseFragment {
         actions.addView(resetBtn, LayoutHelper.createLinear(0, 48, 1f, 6, 0, 0, 0));
         content.addView(actions, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 16));
 
-        // Options card (Blend with background + Show on other profiles)
+        // Options card (Blend + Publish to other Kiwigram users + Show others' banners)
         LinearLayout optionsCard = new LinearLayout(context);
         optionsCard.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable optBg = new GradientDrawable();
@@ -152,16 +163,39 @@ public class KiwigramProfileBannerSettingsActivity extends BaseFragment {
         });
         optionsCard.addView(blendCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-        showOnOthersCell = new TextCheckCell(context);
-        showOnOthersCell.setTextAndCheck("Показывать в других профилях", KiwigramThemeConfig.isProfileBannerShowOnOthers(), false);
-        showOnOthersCell.setOnClickListener(v -> {
-            boolean next = !KiwigramThemeConfig.isProfileBannerShowOnOthers();
-            KiwigramThemeConfig.setProfileBannerShowOnOthers(next);
-            showOnOthersCell.setChecked(next);
+        publishCell = new TextCheckCell(context);
+        publishCell.setTextAndCheck("Другие видят мой баннер", KiwigramBannerSync.isPublish(), true);
+        publishCell.setOnClickListener(v -> {
+            boolean next = !KiwigramBannerSync.isPublish();
+            KiwigramBannerSync.setPublish(next);
+            publishCell.setChecked(next);
+            if (next) {
+                if (!KiwigramThemeConfig.hasCustomProfileBanner()) {
+                    Toast.makeText(context, "Выберите градиент или фото — баннер автоматически станет виден другим", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                Toast.makeText(context, "Синхронизация баннера...", Toast.LENGTH_SHORT).show();
+            }
+            syncBanner();
         });
-        optionsCard.addView(showOnOthersCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        optionsCard.addView(publishCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-        content.addView(optionsCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 20));
+        showOthersCell = new TextCheckCell(context);
+        showOthersCell.setTextAndCheck("Видеть баннеры других", KiwigramBannerSync.isShowOthers(), false);
+        showOthersCell.setOnClickListener(v -> {
+            boolean next = !KiwigramBannerSync.isShowOthers();
+            KiwigramBannerSync.setShowOthers(next);
+            showOthersCell.setChecked(next);
+        });
+        optionsCard.addView(showOthersCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        content.addView(optionsCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        TextView syncHint = new TextView(context);
+        syncHint.setText("Другие пользователи Kiwigram увидят ваш баннер в вашем профиле (для этого в «О себе» добавляется невидимая метка).");
+        syncHint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+        syncHint.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+        content.addView(syncHint, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 8, 0, 8, 18));
 
         TextView header = new TextView(context);
         header.setText("Готовые градиенты");
@@ -179,6 +213,36 @@ public class KiwigramProfileBannerSettingsActivity extends BaseFragment {
 
         fragmentView = root;
         return root;
+    }
+
+    private void syncBannerIfPublished() {
+        if (KiwigramBannerSync.isPublish()) {
+            syncBanner();
+        }
+    }
+
+    private void syncBanner() {
+        KiwigramBannerSync.sync(currentAccount, error -> {
+            Context ctx = getParentActivity();
+            if (ctx == null) return;
+            if (error != null) {
+                Toast.makeText(ctx, error, Toast.LENGTH_LONG).show();
+            } else if (KiwigramBannerSync.isPublish() && KiwigramThemeConfig.hasCustomProfileBanner()) {
+                Toast.makeText(ctx, "Баннер синхронизирован — другие в Kiwigram его увидят!", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private static void playSpringPop(View v) {
+        if (v == null) return;
+        v.setScaleX(0.92f);
+        v.setScaleY(0.92f);
+        SpringAnimation sx = new SpringAnimation(v, DynamicAnimation.SCALE_X, 1.0f);
+        SpringAnimation sy = new SpringAnimation(v, DynamicAnimation.SCALE_Y, 1.0f);
+        sx.setSpring(new SpringForce(1.0f).setStiffness(420f).setDampingRatio(0.58f));
+        sy.setSpring(new SpringForce(1.0f).setStiffness(420f).setDampingRatio(0.58f));
+        sx.start();
+        sy.start();
     }
 
     private TextView createPillButton(Context context, String label, boolean primary) {
@@ -228,9 +292,11 @@ public class KiwigramProfileBannerSettingsActivity extends BaseFragment {
             tile.addView(name, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START, 12, 0, 12, 10));
 
             tile.setOnClickListener(v -> {
+                playSpringPop(v);
                 KiwigramThemeConfig.setProfileBannerPreset(presetIdx);
                 buildPresets(context);
                 refreshPreview();
+                syncBannerIfPublished();
             });
 
             if (row != null) {
@@ -312,9 +378,11 @@ public class KiwigramProfileBannerSettingsActivity extends BaseFragment {
             if (ctx == null) return;
             boolean ok = KiwigramThemeConfig.importProfileBanner(ctx, data.getData());
             if (ok) {
+                KiwigramBannerSync.clearUploadedId();
                 buildPresets(ctx);
                 refreshPreview();
                 Toast.makeText(ctx, "Баннер профиля обновлён", Toast.LENGTH_SHORT).show();
+                syncBannerIfPublished();
             } else {
                 Toast.makeText(ctx, "Не удалось загрузить изображение", Toast.LENGTH_SHORT).show();
             }

@@ -97,6 +97,8 @@ public class KiwigramThemeConfig {
     private static boolean hideDividers = true;
     private static int bottomBarRadiusDp = 28; // 0..32 dp
     private static boolean bottomBarHideLabels = false;
+    private static boolean bottomBarMaterialYou = true;
+    private static final String KEY_BOTTOM_BAR_MATERIAL_YOU = "bottom_bar_material_you";
     private static boolean bottomBarShowContacts = true;
     private static boolean bottomBarShowCallsSettings = true;
     private static boolean bottomBarShowProfile = true;
@@ -199,6 +201,7 @@ public class KiwigramThemeConfig {
         hideDividers = prefs.getBoolean(KEY_HIDE_DIVIDERS, true);
         bottomBarRadiusDp = prefs.getInt(KEY_BOTTOM_BAR_RADIUS, 28);
         bottomBarHideLabels = prefs.getBoolean(KEY_BOTTOM_BAR_HIDE_LABELS, false);
+        bottomBarMaterialYou = prefs.getBoolean(KEY_BOTTOM_BAR_MATERIAL_YOU, true);
         bottomBarShowContacts = prefs.getBoolean(KEY_BOTTOM_BAR_SHOW_CONTACTS, true);
         bottomBarShowCallsSettings = prefs.getBoolean(KEY_BOTTOM_BAR_SHOW_CALLS_SETTINGS, true);
         bottomBarShowProfile = prefs.getBoolean(KEY_BOTTOM_BAR_SHOW_PROFILE, true);
@@ -1055,6 +1058,21 @@ public class KiwigramThemeConfig {
     public static boolean isBottomBarHideLabels() {
         ensureLoaded();
         return bottomBarHideLabels;
+    }
+
+    public static boolean isBottomBarMaterialYou() {
+        ensureLoaded();
+        return bottomBarMaterialYou;
+    }
+
+    public static void setBottomBarMaterialYou(boolean materialYou) {
+        ensureLoaded();
+        bottomBarMaterialYou = materialYou;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putBoolean(KEY_BOTTOM_BAR_MATERIAL_YOU, materialYou).apply();
+        }
+        notifyThemeChanged();
     }
 
     public static void setBottomBarHideLabels(boolean hide) {

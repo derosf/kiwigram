@@ -104,8 +104,8 @@ public final class PixelSettingsStyle {
         if (resId == R.drawable.ms_settings_devices) return IDX_TEAL;
         if (resId == R.drawable.ms_settings_power) return IDX_LIME;
         if (resId == R.drawable.ms_settings_language) return IDX_PURPLE;
-        if (resId == R.drawable.ms_settings_premium) return IDX_PURPLE;
-        if (resId == R.drawable.ms_settings_stars) return IDX_AMBER;
+        if (resId == R.drawable.ms_settings_premium || resId == R.drawable.settings_premium) return IDX_PURPLE;
+        if (resId == R.drawable.ms_settings_stars || resId == R.drawable.settings_stars) return IDX_AMBER;
         if (resId == R.drawable.ms_settings_business) return IDX_PINK;
         if (resId == R.drawable.ms_settings_gift) return IDX_ORANGE;
         if (resId == R.drawable.ms_settings_help) return IDX_AMBER;

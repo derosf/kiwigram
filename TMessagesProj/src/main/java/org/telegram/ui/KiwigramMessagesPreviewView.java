@@ -173,7 +173,7 @@ public class KiwigramMessagesPreviewView extends View {
         }
 
         // 3. Incoming bubble (real MessageDrawable)
-        String inMsg = "Привет! Как тебе новые настройки?";
+        String inMsg = "Я ем киви\uD83E\uDD5D";
         String inTime = "12:40";
         StaticLayout inLayout = buildLayout(inMsg, inTextPaint, maxTextWidth);
         float inTextW = maxLineWidth(inLayout);
@@ -207,7 +207,7 @@ public class KiwigramMessagesPreviewView extends View {
         canvas.drawText(inTime, inTimeX, inTimeY, timePaint);
 
         // 4. Outgoing bubble (real MessageDrawable + real double checkmarks)
-        String outMsg = "Огонь, выглядит идеально!";
+        String outMsg = "Круто, это мой любимый фрукт!";
         String outTime = "12:41";
         StaticLayout outLayout = buildLayout(outMsg, outTextPaint, maxTextWidth);
         float outTextW = maxLineWidth(outLayout);

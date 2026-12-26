@@ -50,6 +50,7 @@ public class ThemePreviewMessagesCell extends LinearLayout {
     public final static int TYPE_REACTIONS_DOUBLE_TAP = 2;
     public final static int TYPE_PEER_COLOR = 3;
     public final static int TYPE_GROUP_PEER_COLOR = 4;
+    public final static int TYPE_KIWIGRAM = 5;
 
     private final Runnable invalidateRunnable = this::invalidate;
 
@@ -186,6 +187,37 @@ public class ThemePreviewMessagesCell extends LinearLayout {
             message1.customAvatarDrawable = ContextCompat.getDrawable(context, R.drawable.dino_pic);
             message1.overrideLinkColor = 5;
             message1.overrideLinkEmoji = 0;
+        } else if (type == TYPE_KIWIGRAM) {
+            TLRPC.Message inMsg = new TLRPC.TL_message();
+            inMsg.message = "Я ем киви\uD83E\uDD5D";
+            inMsg.date = date + 60;
+            inMsg.dialog_id = 1;
+            inMsg.flags = 257;
+            inMsg.from_id = new TLRPC.TL_peerUser();
+            inMsg.id = 1;
+            inMsg.media = new TLRPC.TL_messageMediaEmpty();
+            inMsg.out = false;
+            inMsg.peer_id = new TLRPC.TL_peerUser();
+            inMsg.peer_id.user_id = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
+            message2 = new MessageObject(UserConfig.selectedAccount, inMsg, true, false);
+            message2.eventId = 1;
+            message2.resetLayout();
+
+            TLRPC.Message outMsg = new TLRPC.TL_message();
+            outMsg.message = "Круто, это мой любимый фрукт!";
+            outMsg.date = date + 120;
+            outMsg.dialog_id = 1;
+            outMsg.flags = 259;
+            outMsg.from_id = new TLRPC.TL_peerUser();
+            outMsg.from_id.user_id = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
+            outMsg.id = 2;
+            outMsg.media = new TLRPC.TL_messageMediaEmpty();
+            outMsg.out = true;
+            outMsg.peer_id = new TLRPC.TL_peerUser();
+            outMsg.peer_id.user_id = 0;
+            message1 = new MessageObject(UserConfig.selectedAccount, outMsg, true, false);
+            message1.resetLayout();
+            message1.eventId = 1;
         } else {
             TLRPC.Message message = new TLRPC.TL_message();
             if (type == 0) {
@@ -216,7 +248,7 @@ public class ThemePreviewMessagesCell extends LinearLayout {
 
             message = new TLRPC.TL_message();
             if (type == 0) {
-                message.message = LocaleController.getString(R.string.FontSizePreviewLine2);
+                message.message = "Круто, это мой любимый фрукт!";
             } else {
                 String text = LocaleController.getString(R.string.NewThemePreviewLine3);
                 StringBuilder builder = new StringBuilder(text);
@@ -260,7 +292,7 @@ public class ThemePreviewMessagesCell extends LinearLayout {
 
             message = new TLRPC.TL_message();
             if (type == 0) {
-                message.message = LocaleController.getString(R.string.FontSizePreviewLine1);
+                message.message = "Я ем киви\uD83E\uDD5D";
             } else {
                 message.message = LocaleController.getString(R.string.NewThemePreviewLine1);
             }

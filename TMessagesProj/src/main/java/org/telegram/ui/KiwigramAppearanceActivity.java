@@ -80,6 +80,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
     private static final int ID_MOTION_BLUR = 19;
     private static final int ID_MOTION_BLUR_STRENGTH = 20;
     private static final int ID_RESET_ALL = 21;
+    private static final int ID_NICK_STYLE = 22;
 
     private static final int REQ_IMPORT_GLOBAL_FONT = 7501;
     private static final int REQ_PICK_SETTINGS_BG = 7502;
@@ -129,7 +130,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         FrameLayout frameLayout = new FrameLayout(context);
         frameLayout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
 
-        livePreviewView = new KiwigramLiveUiPreviewView(context);
+        livePreviewView = new KiwigramLiveUiPreviewView(context, getParentLayout());
         appIconPickerCard = buildAppIconPickerCard(context);
         avatarShapePickerCard = buildAvatarShapePickerCard(context);
         weatherPickerCard = buildWeatherPickerCard(context);
@@ -164,7 +165,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             items.add(UItem.asSpace(dp(72)));
         }
         if (livePreviewView != null) {
-            items.add(UItem.asCustomShadow(livePreviewView, 258));
+            items.add(UItem.asCustomShadow(livePreviewView, LayoutHelper.WRAP_CONTENT));
         }
 
         items.add(UItem.asHeader("Стиль и цвета"));
@@ -203,6 +204,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         items.add(UItem.asButton(ID_TAB_BOTTOM_BAR, "Нижняя панель"));
         items.add(UItem.asButton(ID_TAB_TRANSPARENCY, "Размытие и прозрачность"));
         items.add(UItem.asButton(ID_TAB_PROFILE_BANNER, "Баннер профиля", KiwigramThemeConfig.getProfileBannerSummary()));
+        items.add(UItem.asButton(ID_NICK_STYLE, "Стиль имени", org.telegram.ui.ActionBar.KiwigramNickStyle.getSummary()));
         String slogan = KiwigramFeaturesConfig.getCustomSettingsSlogan();
         items.add(UItem.asButton(ID_CUSTOM_SLOGAN, "Статус-слоган в настройках", slogan.isEmpty() ? "Нет" : slogan));
         items.add(UItem.asShadow(null));
@@ -266,6 +268,9 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             case ID_TAB_PROFILE_BANNER:
                 presentFragment(new KiwigramProfileBannerSettingsActivity());
                 break;
+            case ID_NICK_STYLE:
+                presentFragment(new KiwigramNickStyleActivity());
+                break;
             case ID_SETTINGS_BG:
                 showSettingsBgDialog();
                 break;
@@ -311,12 +316,18 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 break;
             case ID_RESET_ALL:
                 KiwigramThemeConfig.resetAll();
+                org.telegram.ui.ActionBar.KiwigramNickStyle.reset();
                 org.telegram.ui.Components.KiwigramTypingAnim.reset();
                 if (typingAnimCard != null) typingAnimCard.build();
                 boolean framePublished = org.telegram.ui.ActionBar.KiwigramAvatarFrames.isPublish();
                 org.telegram.ui.ActionBar.KiwigramAvatarFrames.reset();
                 if (framePublished) {
                     org.telegram.ui.ActionBar.KiwigramAvatarFrames.sync(currentAccount, error -> {});
+                }
+                if (org.telegram.ui.ActionBar.KiwigramBannerSync.isPublish()) {
+                    org.telegram.ui.ActionBar.KiwigramBannerSync.setPublish(false);
+                    org.telegram.ui.ActionBar.KiwigramBannerSync.clearUploadedId();
+                    org.telegram.ui.ActionBar.KiwigramBannerSync.sync(currentAccount, error -> {});
                 }
                 KiwigramFeaturesConfig.resetAppearanceExtras();
                 refreshUi();

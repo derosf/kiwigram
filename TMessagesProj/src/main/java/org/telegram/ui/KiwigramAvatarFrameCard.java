@@ -2,6 +2,9 @@ package org.telegram.ui;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -11,6 +14,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -25,19 +29,22 @@ import org.telegram.ui.ActionBar.KiwigramAvatarFrames;
 import org.telegram.ui.ActionBar.KiwigramAvatarShape;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextCheckCell;
+import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.Switch;
 
-/** Карточка «Рамка аватарки» на экране «Внешний вид». */
+/** Карточка «Рамка аватарки» на экране «Внешний вид» с плавной анимацией раскрытия. */
 class KiwigramAvatarFrameCard extends FrameLayout {
 
     private final LinearLayout card;
     private final Switch toggle;
+    private final LinearLayout detailsBox;
     private final LinearLayout tiles;
     private final TextCheckCell onProfilesCell;
     private final TextCheckCell publishCell;
     private final TextCheckCell othersCell;
     private final Runnable onChanged;
+    private ValueAnimator expandAnimator;
 
     KiwigramAvatarFrameCard(Context context, Runnable onChanged) {
         super(context);
@@ -65,13 +72,17 @@ class KiwigramAvatarFrameCard extends FrameLayout {
         toggle.setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
         header.addView(toggle, LayoutHelper.createLinear(37, 20));
         header.setOnClickListener(v -> {
-            KiwigramAvatarFrames.setEnabled(!KiwigramAvatarFrames.isEnabled());
-            toggle.setChecked(KiwigramAvatarFrames.isEnabled(), true);
+            boolean next = !KiwigramAvatarFrames.isEnabled();
+            KiwigramAvatarFrames.setEnabled(next);
+            toggle.setChecked(next, true);
             syncIfPublished();
-            refresh();
-            onChanged.run();
+            refreshColors();
+            animateExpand(next);
         });
         card.addView(header, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 52));
+
+        detailsBox = new LinearLayout(context);
+        detailsBox.setOrientation(LinearLayout.VERTICAL);
 
         tiles = new LinearLayout(context);
         tiles.setOrientation(LinearLayout.HORIZONTAL);
@@ -88,11 +99,11 @@ class KiwigramAvatarFrameCard extends FrameLayout {
             item.setOnClickListener(v -> {
                 KiwigramAvatarFrames.setSelected(id);
                 syncIfPublished();
-                refresh();
+                refreshColors();
             });
             tiles.addView(item, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 4, 0, 4, 0));
         }
-        card.addView(tiles, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 6, 0, 6, 4));
+        detailsBox.addView(tiles, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 6, 0, 6, 4));
 
         onProfilesCell = new TextCheckCell(context);
         onProfilesCell.setTextAndCheck("Показывать в других профилях", KiwigramAvatarFrames.isShowOnOthers(), true);
@@ -100,7 +111,7 @@ class KiwigramAvatarFrameCard extends FrameLayout {
             KiwigramAvatarFrames.setShowOnOthers(!KiwigramAvatarFrames.isShowOnOthers());
             onProfilesCell.setChecked(KiwigramAvatarFrames.isShowOnOthers());
         });
-        card.addView(onProfilesCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        detailsBox.addView(onProfilesCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         publishCell = new TextCheckCell(context);
         publishCell.setTextAndCheck("Другие видят мою рамку", KiwigramAvatarFrames.isPublish(), true);
@@ -112,7 +123,12 @@ class KiwigramAvatarFrameCard extends FrameLayout {
             }
             sync();
         });
-        card.addView(publishCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        detailsBox.addView(publishCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        boolean initEnabled = KiwigramAvatarFrames.isEnabled();
+        card.addView(detailsBox, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, initEnabled ? LayoutHelper.WRAP_CONTENT : 0));
+        detailsBox.setVisibility(initEnabled ? VISIBLE : GONE);
+        detailsBox.setAlpha(initEnabled ? 1f : 0f);
 
         othersCell = new TextCheckCell(context);
         othersCell.setTextAndCheck("Видеть чужие рамки", KiwigramAvatarFrames.isShowOthers(), false);
@@ -123,6 +139,57 @@ class KiwigramAvatarFrameCard extends FrameLayout {
         card.addView(othersCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         refresh();
+    }
+
+    private void animateExpand(boolean show) {
+        if (expandAnimator != null) {
+            expandAnimator.cancel();
+        }
+        int widthSpec = MeasureSpec.makeMeasureSpec(card.getWidth() > 0 ? card.getWidth() : dp(340), MeasureSpec.EXACTLY);
+        int heightSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+        detailsBox.measure(widthSpec, heightSpec);
+        final int targetH = detailsBox.getMeasuredHeight();
+        final int startH = detailsBox.getVisibility() == VISIBLE ? detailsBox.getHeight() : 0;
+        final int endH = show ? targetH : 0;
+
+        if (show) {
+            detailsBox.setVisibility(VISIBLE);
+            detailsBox.setAlpha(0f);
+            detailsBox.setTranslationY(-dp(12));
+        }
+
+        expandAnimator = ValueAnimator.ofFloat(0f, 1f);
+        expandAnimator.setDuration(show ? 340 : 260);
+        expandAnimator.setInterpolator(show ? CubicBezierInterpolator.EASE_OUT_BACK : CubicBezierInterpolator.EASE_OUT_QUINT);
+        expandAnimator.addUpdateListener(anim -> {
+            float f = (float) anim.getAnimatedValue();
+            float clamped = Math.max(0f, Math.min(1f, f));
+            ViewGroup.LayoutParams lp = detailsBox.getLayoutParams();
+            lp.height = Math.max(0, Math.round(startH + (endH - startH) * clamped));
+            detailsBox.setLayoutParams(lp);
+            detailsBox.setAlpha(show ? clamped : (1f - clamped));
+            detailsBox.setTranslationY(show ? (-dp(10) * (1f - f)) : (-dp(8) * clamped));
+        });
+        expandAnimator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                expandAnimator = null;
+                ViewGroup.LayoutParams lp = detailsBox.getLayoutParams();
+                if (show) {
+                    lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                    detailsBox.setLayoutParams(lp);
+                    detailsBox.setAlpha(1f);
+                    detailsBox.setTranslationY(0f);
+                } else {
+                    lp.height = 0;
+                    detailsBox.setLayoutParams(lp);
+                    detailsBox.setVisibility(GONE);
+                    detailsBox.setAlpha(0f);
+                    detailsBox.setTranslationY(0f);
+                }
+            }
+        });
+        expandAnimator.start();
     }
 
     private TextView text(Context context, String value, float size) {
@@ -149,6 +216,18 @@ class KiwigramAvatarFrameCard extends FrameLayout {
     void refresh() {
         boolean enabled = KiwigramAvatarFrames.isEnabled();
         toggle.setChecked(enabled, false);
+        if (expandAnimator == null) {
+            ViewGroup.LayoutParams lp = detailsBox.getLayoutParams();
+            lp.height = enabled ? ViewGroup.LayoutParams.WRAP_CONTENT : 0;
+            detailsBox.setLayoutParams(lp);
+            detailsBox.setVisibility(enabled ? VISIBLE : GONE);
+            detailsBox.setAlpha(enabled ? 1f : 0f);
+            detailsBox.setTranslationY(0f);
+        }
+        refreshColors();
+    }
+
+    private void refreshColors() {
         int textColor = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
         int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
 
@@ -159,15 +238,14 @@ class KiwigramAvatarFrameCard extends FrameLayout {
 
         tint(card, textColor);
         TextView beta = card.findViewWithTag("beta");
-        GradientDrawable badge = new GradientDrawable();
-        badge.setCornerRadius(dp(10));
-        badge.setColor(ColorUtils.setAlphaComponent(accent, 48));
-        beta.setBackground(badge);
-        beta.setTextColor(accent);
+        if (beta != null) {
+            GradientDrawable badge = new GradientDrawable();
+            badge.setCornerRadius(dp(10));
+            badge.setColor(ColorUtils.setAlphaComponent(accent, 48));
+            beta.setBackground(badge);
+            beta.setTextColor(accent);
+        }
 
-        tiles.setVisibility(enabled ? VISIBLE : GONE);
-        onProfilesCell.setVisibility(enabled ? VISIBLE : GONE);
-        publishCell.setVisibility(enabled ? VISIBLE : GONE);
         for (int i = 0; i < tiles.getChildCount(); i++) {
             View item = tiles.getChildAt(i);
             GradientDrawable itemBg = new GradientDrawable();

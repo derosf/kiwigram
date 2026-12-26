@@ -89,12 +89,14 @@ public final class KiwigramAvatarFrames {
         for (String code : CODES) {
             about = about.replace(PREFIX + code, "");
         }
-        return about;
+        return KiwigramBannerSync.strip(about);
     }
 
     public static String withMarker(String about, int frame) {
+        String bannerMarker = KiwigramBannerSync.extractRawMarker(about);
         String clean = strip(about == null ? "" : about);
-        return frame == NONE ? clean : clean + PREFIX + CODES[frame - 1];
+        String res = frame == NONE ? clean : clean + PREFIX + CODES[frame - 1];
+        return bannerMarker.isEmpty() ? res : res + bannerMarker;
     }
 
     /** Рисует рамку вокруг аватарки, занимающей квадрат с центром (cx, cy) и радиусом r. */

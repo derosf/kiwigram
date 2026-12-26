@@ -1750,26 +1750,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         private final Matrix kiwigramBannerMatrix = new Matrix();
         private int lastBannerScrimH = -1;
 
-        private void drawKiwigramProfileBanner(Canvas canvas, int width, int height) {
+        private void drawKiwigramProfileBanner(Canvas canvas, int width, int height, android.graphics.Bitmap bmp, int[] presetColors) {
             if (width <= 0 || height <= 0) return;
             canvas.save();
             canvas.clipRect(0, 0, width, height);
-            int mode = org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerMode();
-            if (mode == org.telegram.ui.ActionBar.KiwigramThemeConfig.PROFILE_BANNER_CUSTOM) {
-                android.graphics.Bitmap bmp = org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerBitmap();
-                if (bmp != null && !bmp.isRecycled()) {
-                    float scale = Math.max(width / (float) bmp.getWidth(), height / (float) bmp.getHeight());
-                    float dx = (width - bmp.getWidth() * scale) * 0.5f;
-                    float dy = (height - bmp.getHeight() * scale) * 0.5f;
-                    kiwigramBannerMatrix.reset();
-                    kiwigramBannerMatrix.postScale(scale, scale);
-                    kiwigramBannerMatrix.postTranslate(dx, dy);
-                    canvas.drawBitmap(bmp, kiwigramBannerMatrix, kiwigramBannerPaint);
-                }
-            } else if (mode == org.telegram.ui.ActionBar.KiwigramThemeConfig.PROFILE_BANNER_PRESET) {
-                int[] cols = org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerPresetColors(
-                        org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerPreset());
-                kiwigramBannerPaint.setShader(new android.graphics.LinearGradient(0, 0, width, height, cols[0], cols[1], Shader.TileMode.CLAMP));
+            if (bmp != null && !bmp.isRecycled()) {
+                float scale = Math.max(width / (float) bmp.getWidth(), height / (float) bmp.getHeight());
+                float dx = (width - bmp.getWidth() * scale) * 0.5f;
+                float dy = (height - bmp.getHeight() * scale) * 0.5f;
+                kiwigramBannerMatrix.reset();
+                kiwigramBannerMatrix.postScale(scale, scale);
+                kiwigramBannerMatrix.postTranslate(dx, dy);
+                canvas.drawBitmap(bmp, kiwigramBannerMatrix, kiwigramBannerPaint);
+            } else if (presetColors != null && presetColors.length >= 2) {
+                kiwigramBannerPaint.setShader(new android.graphics.LinearGradient(0, 0, width, height, presetColors[0], presetColors[1], Shader.TileMode.CLAMP));
                 canvas.drawRect(0, 0, width, height, kiwigramBannerPaint);
                 kiwigramBannerPaint.setShader(null);
             }
@@ -1879,11 +1873,36 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         canvas.drawRect(0, 0, getMeasuredWidth(), y1, backgroundPaint);
                     }
                 }
-                // Kiwigram custom profile banner (own profile + other profiles when enabled)
-                if (org.telegram.ui.ActionBar.KiwigramThemeConfig.hasCustomProfileBanner()
-                        && ((userId != 0 && userId == getUserConfig().getClientUserId())
-                        || org.telegram.ui.ActionBar.KiwigramThemeConfig.isProfileBannerShowOnOthers())) {
-                    drawKiwigramProfileBanner(canvas, getMeasuredWidth(), y1);
+                // Kiwigram custom profile banner: own profile OR other Kiwigram users' synced banner from bio tag
+                if (userId != 0 && userId == getUserConfig().getClientUserId()
+                        && org.telegram.ui.ActionBar.KiwigramThemeConfig.hasCustomProfileBanner()) {
+                    int bMode = org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerMode();
+                    if (bMode == org.telegram.ui.ActionBar.KiwigramThemeConfig.PROFILE_BANNER_CUSTOM) {
+                        android.graphics.Bitmap bmp = org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerBitmap();
+                        if (bmp != null && !bmp.isRecycled()) {
+                            drawKiwigramProfileBanner(canvas, getMeasuredWidth(), y1, bmp, null);
+                        }
+                    } else if (bMode == org.telegram.ui.ActionBar.KiwigramThemeConfig.PROFILE_BANNER_PRESET) {
+                        int[] cols = org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerPresetColors(
+                                org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerPreset());
+                        drawKiwigramProfileBanner(canvas, getMeasuredWidth(), y1, null, cols);
+                    }
+                } else if (userId != 0 && userId != getUserConfig().getClientUserId()
+                        && userInfo != null && org.telegram.ui.ActionBar.KiwigramBannerSync.isShowOthers()) {
+                    org.telegram.ui.ActionBar.KiwigramBannerSync.DecodedBanner remote =
+                            org.telegram.ui.ActionBar.KiwigramBannerSync.decode(userInfo.about);
+                    if (remote != null) {
+                        if (remote.isCustomPhoto) {
+                            android.graphics.Bitmap rBmp = org.telegram.ui.ActionBar.KiwigramBannerSync.getRemoteBannerBitmap(
+                                    remote.catboxId, this::invalidate);
+                            if (rBmp != null && !rBmp.isRecycled()) {
+                                drawKiwigramProfileBanner(canvas, getMeasuredWidth(), y1, rBmp, null);
+                            }
+                        } else {
+                            int[] cols = org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerPresetColors(remote.presetIndex);
+                            drawKiwigramProfileBanner(canvas, getMeasuredWidth(), y1, null, cols);
+                        }
+                    }
                 }
                 if (hasEmoji && !capturing) {
                     final float loadedScale = emojiLoadedT.set(isEmojiLoaded());
@@ -6023,11 +6042,31 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         frameLayout.addView(actionBar);
 
         nameTextView = new SimpleTextView(context) {
+            private void applyKiwiNick(int fallbackColor) {
+                boolean allow = (userId != 0 && userId == getUserConfig().getClientUserId())
+                        || org.telegram.ui.ActionBar.KiwigramNickStyle.isApplyToAllChats();
+                if (allow && org.telegram.ui.ActionBar.KiwigramNickStyle.isActive()) {
+                    org.telegram.ui.ActionBar.KiwigramNickStyle.applyToSimpleTextView(this, fallbackColor);
+                } else {
+                    org.telegram.ui.ActionBar.KiwigramNickStyle.clearFromPaint(getPaint(), fallbackColor);
+                }
+            }
+
             @Override
             public void setTextColor(int color) {
                 // the color of the header's state; over the glass of the hidden avatar the simple screens' title
                 nameTextColor = color;
-                super.setTextColor(ColorUtils.blendARGB(color, getContentColor(Theme.key_windowBackgroundWhiteBlackText), headerBlurFactor));
+                int blended = ColorUtils.blendARGB(color, getContentColor(Theme.key_windowBackgroundWhiteBlackText), headerBlurFactor);
+                super.setTextColor(blended);
+                applyKiwiNick(blended);
+            }
+
+            @Override
+            public boolean setText(CharSequence value, boolean force) {
+                boolean changed = super.setText(value, force);
+                int blended = ColorUtils.blendARGB(nameTextColor != 0 ? nameTextColor : getThemedColor(Theme.key_profile_title), getContentColor(Theme.key_windowBackgroundWhiteBlackText), headerBlurFactor);
+                applyKiwiNick(blended);
+                return changed;
             }
 
             @Override

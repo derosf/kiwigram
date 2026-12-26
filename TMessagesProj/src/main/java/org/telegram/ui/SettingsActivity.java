@@ -540,6 +540,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         avatarDrawable.setInfo(user);
         avatarView.setForUserOrChat(user, avatarDrawable);
         titleView.setText(UserObject.getUserName(user));
+        titleView.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        org.telegram.ui.ActionBar.KiwigramNickStyle.applyToTextView(titleView, getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
         if (titleBadgeView != null) {
             if (user != null && org.telegram.messenger.KiwigramBadges.hasBadge(user)) {
                 titleBadgeView.setVisibility(View.VISIBLE);
@@ -583,7 +585,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     private int lastNavigationBarColor;
 
     public void updateColors() {
-        titleView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+        org.telegram.ui.ActionBar.KiwigramNickStyle.applyToTextView(titleView, getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
         if (titleBadgeView != null) {
             titleBadgeView.invalidate();
         }
@@ -1411,12 +1413,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             arrowView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider), PorterDuff.Mode.SRC_IN));
             final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
             final int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
-            boolean isOrigStarBrand = currentIconRes == R.drawable.settings_premium || currentIconRes == R.drawable.settings_stars;
-            if (hasBackground && isOrigStarBrand) {
-                iconBackground.setColor(currentColorTop, currentColorBottom != 0 ? currentColorBottom : currentColorTop);
-                iconBackground.setDrawBorder(false);
-                iconView.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
-            } else if (hasBackground) {
+            if (hasBackground) {
                 int[] pair = org.telegram.ui.ActionBar.PixelSettingsStyle.getIconColors(currentIconRes, currentColorTop, isDark, accent);
                 iconBackground.setColor(pair[0], pair[0]);
                 iconBackground.setDrawBorder(false);

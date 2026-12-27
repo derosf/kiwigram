@@ -967,17 +967,15 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             canvas.clipRect(0, 0, clipWidth, getHeight());
         }
 
-        if (progress != 0) {
-            // Kiwigram: never draw duplicate Stories title or logo above the stories strip (clean 3-pill header owns the top bar)
-            titleView.setAlpha(0f);
-            titleView.setVisibility(View.GONE);
-            telegramLogoView.setAlpha(0f);
-            telegramLogoView.setVisibility(View.GONE);
-            emojiStatusView.setAlpha(0f);
-            emojiStatusView.setVisibility(View.GONE);
-            subtitleOverlayContainer.setAlpha(0f);
-            subtitleOverlayContainer.setVisibility(View.GONE);
-        }
+        // Kiwigram: never draw duplicate Stories title or logo above the stories strip (clean 3-pill header owns the top bar)
+        titleView.setAlpha(0f);
+        titleView.setVisibility(View.GONE);
+        telegramLogoView.setAlpha(0f);
+        telegramLogoView.setVisibility(View.GONE);
+        emojiStatusView.setAlpha(0f);
+        emojiStatusView.setVisibility(View.GONE);
+        subtitleOverlayContainer.setAlpha(0f);
+        subtitleOverlayContainer.setVisibility(View.GONE);
 
         super.dispatchDraw(canvas);
         if (currentState >= 0 && currentState != COLLAPSED_STATE) {

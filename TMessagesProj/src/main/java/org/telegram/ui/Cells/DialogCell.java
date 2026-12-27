@@ -762,24 +762,6 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         drawMonoforumAvatar = false;
         drawCommunityAvatar = false;
         avatarImage.setRoundRadius(dp(26));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            setOutlineProvider(new android.view.ViewOutlineProvider() {
-                @Override
-                public void getOutline(View view, android.graphics.Outline outline) {
-                    int style = org.telegram.ui.ActionBar.KiwigramThemeConfig.getChatListStyle();
-                    if (style == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC) {
-                        outline.setRect(0, 0, view.getWidth(), view.getHeight());
-                    } else {
-                        int mx = style == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? dp(8) : dp(10);
-                        int r = dp(Math.min(
-                                style == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? 15 : 18,
-                                org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp()));
-                        outline.setRoundRect(mx, 0, Math.max(mx, view.getWidth() - mx), view.getHeight(), r);
-                    }
-                }
-            });
-            setClipToOutline(true);
-        }
         for (int i = 0; i < thumbImage.length; ++i) {
             thumbImage[i] = new ImageReceiver(this);
             thumbImage[i].ignoreNotifications = true;
@@ -1091,7 +1073,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         int height;
         if (isForumCell() && !isTransitionSupport && !collapsed) {
             height = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 86 : 91);
-            if (useSeparator && parentFragment == null && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideDividers()) {
+            if (useSeparator && parentFragment == null && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideDividers()
+                && org.telegram.ui.ActionBar.KiwigramThemeConfig.getChatListStyle() == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC) {
                 height += 1;
             }
             if (hasTags()) {
@@ -4964,7 +4947,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             canvas.restore();
         }
 
-        if (useSeparator && parentFragment == null && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideDividers()) {
+        if (useSeparator && parentFragment == null && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideDividers()
+                && org.telegram.ui.ActionBar.KiwigramThemeConfig.getChatListStyle() == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC) {
             int left;
             if (fullSeparator || currentDialogFolderId != 0 && archiveHidden && !fullSeparator2 || fullSeparator2 && !archiveHidden) {
                 left = 0;

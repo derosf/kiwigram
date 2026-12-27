@@ -878,7 +878,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 h += storiesHeight * (1f - searchAnimationProgress) * (1f - rightSlidingProgress) * (1f - progressToActionMode);
             }
             h += storiesOverscroll;
-            h += dp(SEARCH_FIELD_HEIGHT) * (1f - progressToActionMode) * (1f - searchAnimationProgress) * (1f - rightSlidingProgress);
+            h += dp(getEffectiveSearchFieldHeightDp()) * (1f - progressToActionMode) * (1f - searchAnimationProgress) * (1f - rightSlidingProgress);
 
             return (int) h;
         }
@@ -1046,12 +1046,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 } else {
                     blurBounds.set(0, Math.max(0, top), getMeasuredWidth(), top + actionBarHeight - dp(2 * searchAnimationProgress));
                     int hbMode = org.telegram.ui.ActionBar.KiwigramThemeConfig.getHeaderBlurMode();
+                    int baseC = kiwigramPillHeader != null
+                            ? getThemedColor(Theme.key_windowBackgroundGray)
+                            : getThemedColor(Theme.key_actionBarDefault);
                     if (hbMode != org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_NONE) {
-                        int baseC = getThemedColor(Theme.key_actionBarDefault);
                         int alphaC = hbMode == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS
                                 ? (Theme.isCurrentThemeDark() ? 168 : 185)
                                 : (Theme.isCurrentThemeDark() ? 205 : 218);
                         actionBarDefaultPaint.setColor(ColorUtils.setAlphaComponent(baseC, alphaC));
+                    } else {
+                        actionBarDefaultPaint.setColor(baseC);
                     }
                     drawBlurRect(canvas, 0, blurBounds, actionBarDefaultPaint);
                     if (hbMode == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS) {
@@ -1064,9 +1068,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             tabsYOffset = 0;
             storiesYOffset = 0;
+            final int effectiveSearchH = getEffectiveSearchFieldHeightDp();
             tabsYOffset -= Math.min(
-                dp(hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + dp(SEARCH_FIELD_HEIGHT) + scrollYOffset,
-                progressToActionMode * (dp(hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + dp(SEARCH_FIELD_HEIGHT))
+                dp(hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + dp(effectiveSearchH) + scrollYOffset,
+                progressToActionMode * (dp(hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + dp(effectiveSearchH))
             );
             storiesYOffset = tabsYOffset;
             if ((rightSlidingDialogContainer != null && rightSlidingDialogContainer.hasFragment())) {
@@ -1092,7 +1097,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 if (hasStories) {
                     addH += dp(DialogStoriesCell.HEIGHT_IN_DP);
                 }
-                addH += dp(SEARCH_FIELD_HEIGHT);
+                addH += dp(effectiveSearchH);
                 addH *= rightSlidingDialogContainer.openedProgress;
 
                 viewPages[0].setTranslationY(rightFragmentOffset - addH);
@@ -1160,6 +1165,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 layoutParams.topMargin = actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0;
                 layoutParams.height = ActionBar.getCurrentActionBarHeight();
             }
+            if (kiwigramPillHeader != null) {
+                LayoutParams layoutParams = (LayoutParams) kiwigramPillHeader.getLayoutParams();
+                layoutParams.topMargin = actionBar.getOccupyStatusBar() ? Math.max(statusBarHeight, AndroidUtilities.statusBarHeight) : 0;
+                layoutParams.height = ActionBar.getCurrentActionBarHeight();
+            }
 
             measureChildWithMargins(actionBar, widthMeasureSpec, 0, heightMeasureSpec, 0);
 
@@ -1186,7 +1196,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         if (hasStories) {
                             h += dp(DialogStoriesCell.HEIGHT_IN_DP);
                         }
-                        h += dp(SEARCH_FIELD_HEIGHT);
+                        h += dp(getEffectiveSearchFieldHeightDp());
                     }
                     h += actionModeAdditionalHeight;
                     if (actionBarColorAnimator == null) {
@@ -1325,7 +1335,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     childTop = 0;
                 } else if (child == topPanelLayout || child == topBubblesFadeView || child == filterTabsView) {
                     childTop += actionBar.getMeasuredHeight();
-                    childTop += dp(SEARCH_FIELD_HEIGHT);
+                    childTop += dp(getEffectiveSearchFieldHeightDp());
                 } else if (dialogStoriesCell != null && dialogStoriesCell.getPremiumHint() == child) {
                     continue;
                 }
@@ -1693,6 +1703,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             actionBar.getAdditionalSubTitleOverlayContainer().setVisibility(View.INVISIBLE);
             if (optionsItem != null) {
                 optionsItem.setVisibility(View.GONE);
+            }
+            if (searchItem != null) {
+                searchItem.setVisibility(View.GONE);
             }
             return;
         }
@@ -2088,7 +2101,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     holder = parentPage.listView.findViewHolderForLayoutPosition(pos);
                 }
                 if (holder != null) {
-                    int top = holder.itemView.getTop();
+                    int top = holder.itemView.getTop() - parentPage.layoutManager.getTopDecorationHeight(holder.itemView);
                     if (parentPage.dialogsType == DIALOGS_TYPE_DEFAULT && hasHiddenArchive() && parentPage.archivePullViewState == ARCHIVE_ITEM_STATE_HIDDEN) {
                         pos = Math.max(1, pos);
                     }
@@ -2106,7 +2119,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 t += dp(DialogStoriesCell.HEIGHT_IN_DP);
             }
             if (!actionModeFullyShowed) {
-                t += dp(SEARCH_FIELD_HEIGHT);
+                t += dp(getEffectiveSearchFieldHeightDp());
             }
             additionalPadding = 0;
 
@@ -4083,21 +4096,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             ThemeBind.backgroundColor(viewPage.listView, Theme.key_windowBackgroundGray, getResourceProvider());
             viewPage.listView.addItemDecoration(new RecyclerView.ItemDecoration() {
                 private final Paint tilePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                private final Paint tileStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                private final Paint tileShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                 private final RectF tileRect = new RectF();
-                private final RectF shadowRect = new RectF();
 
                 @Override
                 public void getItemOffsets(@NonNull Rect outRect, @NonNull View view, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
                     if (view instanceof DialogCell) {
                         int listStyle = org.telegram.ui.ActionBar.KiwigramThemeConfig.getChatListStyle();
                         if (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_PIXEL_TILES) {
-                            outRect.top = dp(2.5f);
-                            outRect.bottom = dp(2.5f);
+                            outRect.top = dp(3);
+                            outRect.bottom = dp(3);
                         } else if (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES) {
-                            outRect.top = dp(1.5f);
-                            outRect.bottom = dp(1.5f);
+                            outRect.top = dp(2);
+                            outRect.bottom = dp(2);
                         }
                     }
                 }
@@ -4106,32 +4116,22 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 public void onDraw(@NonNull Canvas c, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
                     final boolean dark = Theme.isCurrentThemeDark();
                     final int bgGray = Theme.getColor(Theme.key_windowBackgroundGray, getResourceProvider());
+                    final int bgWhite = Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider());
                     final int accent = Theme.getColor(Theme.key_featuredStickers_addButton, getResourceProvider());
-                    final int baseTileColor = dark
-                            ? ColorUtils.blendARGB(ColorUtils.blendARGB(bgGray, 0xFF28313D, 0.62f), accent, 0.05f)
-                            : ColorUtils.blendARGB(0xFFFFFFFF, accent, 0.02f);
+                    int baseTileColor = bgWhite;
+                    if (dark && Math.abs(ColorUtils.calculateLuminance(bgWhite) - ColorUtils.calculateLuminance(bgGray)) < 0.015) {
+                        baseTileColor = ColorUtils.blendARGB(bgGray, 0xFFFFFFFF, 0.065f);
+                    }
                     final int pinnedTileColor = dark
-                            ? ColorUtils.blendARGB(baseTileColor, accent, 0.08f)
-                            : ColorUtils.blendARGB(0xFFFFFFFF, accent, 0.06f);
+                            ? ColorUtils.blendARGB(baseTileColor, accent, 0.06f)
+                            : ColorUtils.blendARGB(baseTileColor, accent, 0.05f);
                     final int surfaceAlpha = org.telegram.ui.ActionBar.KiwigramThemeConfig.getSurfaceAlpha();
                     final int listStyle = org.telegram.ui.ActionBar.KiwigramThemeConfig.getChatListStyle();
                     final int globalR = org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp();
                     final float marginX = listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC ? 0f
                             : (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? dp(8) : dp(10));
                     final float radius = listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC ? 0f
-                            : (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? dp(Math.min(15, globalR)) : dp(Math.min(18, globalR)));
-
-                    final boolean drawCards = listStyle != org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC;
-                    if (drawCards) {
-                        tileStrokePaint.setStyle(Paint.Style.STROKE);
-                        tileStrokePaint.setStrokeWidth(dp(0.65f));
-                        tileStrokePaint.setColor(dark
-                                ? ColorUtils.setAlphaComponent(0xFFFFFFFF, 16)
-                                : ColorUtils.setAlphaComponent(accent, 22));
-                        tileShadowPaint.setColor(dark
-                                ? ColorUtils.setAlphaComponent(0xFF000000, 32)
-                                : ColorUtils.setAlphaComponent(0xFF000000, 12));
-                    }
+                            : (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? dp(Math.min(16, globalR)) : dp(Math.min(18, globalR)));
 
                     for (int i = 0, count = parent.getChildCount(); i < count; i++) {
                         View child = parent.getChildAt(i);
@@ -4158,14 +4158,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             c.save();
                             c.scale(child.getScaleX(), child.getScaleY(), tileRect.centerX(), tileRect.centerY());
                         }
-                        if (drawCards) {
-                            shadowRect.set(tileRect.left, tileRect.top + dp(1.2f), tileRect.right, tileRect.bottom + dp(1.2f));
-                            c.drawRoundRect(shadowRect, radius, radius, tileShadowPaint);
-                        }
                         c.drawRoundRect(tileRect, radius, radius, tilePaint);
-                        if (drawCards) {
-                            c.drawRoundRect(tileRect, radius, radius, tileStrokePaint);
-                        }
                         if (scaled) {
                             c.restore();
                         }
@@ -4676,7 +4669,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         if (applyScrollY) {
                             int maxScrollYOffset = getMaxScrollYOffset();
                             if (!(filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE && animatorFilterTabsVisible.getValue())) {
-                                maxScrollYOffset = dp(SEARCH_FIELD_HEIGHT);
+                                maxScrollYOffset = dp(getEffectiveSearchFieldHeightDp());
                             }
                             if (newTranslation < -maxScrollYOffset) {
                                 newTranslation = -maxScrollYOffset;
@@ -4803,7 +4796,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         topBubblesFadeView = new DialogsActivityTopBubblesFadeView(context);
-        topBubblesFadeView.setColor(getThemedColor(Theme.key_actionBarDefault));
+        topBubblesFadeView.setColor(getThemedColor(kiwigramPillHeader != null ? Theme.key_windowBackgroundGray : Theme.key_actionBarDefault));
         contentView.addView(topBubblesFadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 100, Gravity.TOP));
 
         searchViewPagerIndex = contentView.getChildCount();
@@ -5418,7 +5411,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
             @Override
             public boolean dispatchTouchEvent(MotionEvent ev) {
-                return !actionBar.isActionModeShowed() && super.dispatchTouchEvent(ev);
+                return getAlpha() > 0.05f && !actionBar.isActionModeShowed() && super.dispatchTouchEvent(ev);
             }
         };
         dialogStoriesCell.setActionBar(actionBar);
@@ -5831,7 +5824,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
 
                 if (actionBarHeightNoSearch < scrollY && scrollY < actionBarHeight) {
-                    int h = dp(SEARCH_FIELD_HEIGHT);
+                    int h = dp(getEffectiveSearchFieldHeightDp());
                     int s = scrollY - actionBarHeightNoSearch;
                     if (s < h / 2) {
                         viewPage.scroller.smoothScrollBy(-s);
@@ -5869,9 +5862,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private int getMaxScrollYOffset() {
         if (hasStories) {
-            return dp(DialogStoriesCell.HEIGHT_IN_DP) + dp(SEARCH_FIELD_HEIGHT);
+            return dp(DialogStoriesCell.HEIGHT_IN_DP) + dp(getEffectiveSearchFieldHeightDp());
         } else {
-            return dp(SEARCH_FIELD_HEIGHT);
+            return dp(getEffectiveSearchFieldHeightDp());
         }
     }
 
@@ -7371,7 +7364,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     (filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE ? filterTabsView.getMeasuredHeight() : 0) +
                     (topPanelLayout != null ? topPanelLayout.getHeight() : 0) +
                     (dialogStoriesCell != null && dialogStoriesCellVisible ? (int) ((1f - dialogStoriesCell.getCollapsedProgress()) * dp(DialogStoriesCell.HEIGHT_IN_DP)) : 0) +
-                    (dp(SEARCH_FIELD_HEIGHT))
+                    (dp(getEffectiveSearchFieldHeightDp()))
                 );
             }
 
@@ -7757,7 +7750,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (searchViewPager != null) {
                 animators.add(ObjectAnimator.ofFloat(searchViewPager, View.ALPHA, show ? 1.0f : 0.0f));
                 if (hasStories) {
-                    float translationY = dp(DialogStoriesCell.HEIGHT_IN_DP) + scrollYOffset + dp(SEARCH_FIELD_HEIGHT);
+                    float translationY = dp(DialogStoriesCell.HEIGHT_IN_DP) + scrollYOffset + dp(getEffectiveSearchFieldHeightDp());
                     animators.add(ObjectAnimator.ofFloat(searchViewPager, SEARCH_TRANSLATION_Y, show ? translationY : 0, show ? 0 : translationY));
                 }
                 if (!budget) {
@@ -9177,11 +9170,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         kiwigramPillHeader.addView(kiwigramMenuPill, LayoutHelper.createLinear(44, 44));
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(LayoutHelper.MATCH_PARENT, ActionBar.getCurrentActionBarHeight(), Gravity.TOP | Gravity.LEFT);
-        lp.topMargin = actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0;
+        lp.topMargin = actionBar.getOccupyStatusBar() ? Math.max(statusBarHeight, AndroidUtilities.statusBarHeight) : 0;
         actionBar.addView(kiwigramPillHeader, lp);
+        kiwigramPillHeader.bringToFront();
 
         if (optionsItem != null) {
             optionsItem.setVisibility(View.GONE);
+        }
+        if (searchItem != null) {
+            searchItem.setVisibility(View.GONE);
         }
         if (actionBar.getTitlesContainer() != null) {
             actionBar.getTitlesContainer().setVisibility(View.INVISIBLE);
@@ -9189,23 +9186,26 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         updateKiwigramPillHeaderColors();
     }
 
+    private int getEffectiveSearchFieldHeightDp() {
+        return kiwigramPillHeader != null ? 0 : SEARCH_FIELD_HEIGHT;
+    }
+
     private void updateKiwigramPillHeaderColors() {
         if (kiwigramPillHeader == null) return;
         final boolean dark = Theme.isCurrentThemeDark();
         final int bgGray = Theme.getColor(Theme.key_windowBackgroundGray, getResourceProvider());
+        final int bgWhite = Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider());
         final int accent = Theme.getColor(Theme.key_featuredStickers_addButton, getResourceProvider());
         final int headerBlur = org.telegram.ui.ActionBar.KiwigramThemeConfig.getHeaderBlurMode();
-        final int pillBase = dark
-                ? ColorUtils.blendARGB(ColorUtils.blendARGB(bgGray, 0xFF2B3543, 0.68f), accent, 0.07f)
-                : ColorUtils.blendARGB(0xFFFFFFFF, accent, 0.03f);
+        int pillBase = bgWhite;
+        if (dark && Math.abs(ColorUtils.calculateLuminance(bgWhite) - ColorUtils.calculateLuminance(bgGray)) < 0.015) {
+            pillBase = ColorUtils.blendARGB(bgGray, 0xFFFFFFFF, 0.08f);
+        }
         final int pillFill = headerBlur == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS
-                ? ColorUtils.setAlphaComponent(pillBase, dark ? 186 : 204)
+                ? ColorUtils.setAlphaComponent(pillBase, dark ? 196 : 210)
                 : (headerBlur == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_BLUR
-                    ? ColorUtils.setAlphaComponent(pillBase, dark ? 215 : 226)
+                    ? ColorUtils.setAlphaComponent(pillBase, dark ? 224 : 234)
                     : pillBase);
-        final int strokeCol = headerBlur == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS
-                ? ColorUtils.setAlphaComponent(dark ? 0xFFFFFFFF : accent, dark ? 44 : 46)
-                : ColorUtils.setAlphaComponent(dark ? 0xFFFFFFFF : accent, dark ? 18 : 24);
         final int iconCol = Theme.getColor(Theme.key_actionBarDefaultIcon, getResourceProvider());
         final int titleCol = Theme.getColor(Theme.key_actionBarDefaultTitle, getResourceProvider());
 
@@ -9215,9 +9215,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
             gd.setCornerRadius(dp(22));
             gd.setColor(pillFill);
-            gd.setStroke(dp(0.75f), strokeCol);
+            if (headerBlur == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS) {
+                gd.setStroke(dp(0.75f), ColorUtils.setAlphaComponent(dark ? 0xFFFFFFFF : accent, dark ? 34 : 38));
+            }
             pill.setBackground(gd);
-            pill.setElevation(dark ? 0f : dp(1.5f));
+            pill.setElevation(dark ? 0f : dp(1f));
         }
         if (kiwigramSearchPillIcon != null) {
             kiwigramSearchPillIcon.setColorFilter(iconCol, PorterDuff.Mode.SRC_IN);
@@ -9374,7 +9376,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 viewPages[i].listView.cancelClickRunnables(true);
             }
         }
-        translateListHeight = Math.max(0, dp((hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + SEARCH_FIELD_HEIGHT) + scrollYOffset);
+        translateListHeight = Math.max(0, dp((hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + getEffectiveSearchFieldHeightDp()) + scrollYOffset);
         float finalTranslateListHeight = translateListHeight;
         actionBarColorAnimator = ValueAnimator.ofFloat(progressToActionMode, 0);
         actionBarColorAnimator.addUpdateListener(valueAnimator -> {
@@ -9400,7 +9402,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 invalidateScrollY = true;
                 fixScrollYAfterArchiveOpened = true;
                 fragmentView.invalidate();
-                scrollAdditionalOffset = -(dp((hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + SEARCH_FIELD_HEIGHT) - finalTranslateListHeight);
+                scrollAdditionalOffset = -(dp((hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + getEffectiveSearchFieldHeightDp()) - finalTranslateListHeight);
                 viewPages[0].setTranslationY(0);
                 for (int i = 0; i < viewPages.length; i++) {
                     if (viewPages[i] != null) {
@@ -10551,7 +10553,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     viewPages[i].listView.cancelClickRunnables(true);
                 }
             }
-            translateListHeight = Math.max(0, dp((hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + SEARCH_FIELD_HEIGHT) + scrollYOffset);
+            translateListHeight = Math.max(0, dp((hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + getEffectiveSearchFieldHeightDp()) + scrollYOffset);
             if (translateListHeight != 0) {
                 actionModeAdditionalHeight = (int) translateListHeight;
                 fragmentView.requestLayout();
@@ -10578,7 +10580,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     actionBarColorAnimator = null;
                     actionModeAdditionalHeight = 0;
                     actionModeFullyShowed = true;
-                    scrollAdditionalOffset = dp((hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + SEARCH_FIELD_HEIGHT) - finalTranslateListHeight;
+                    scrollAdditionalOffset = dp((hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + getEffectiveSearchFieldHeightDp()) - finalTranslateListHeight;
                     viewPages[0].setTranslationY(0);
                     for (int i = 0; i < viewPages.length; i++) {
                         if (viewPages[i] != null) {
@@ -13874,7 +13876,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void showItemOptions() {
-        ItemOptions io = ItemOptions.makeOptions(this, optionsItem);
+        ItemOptions io = ItemOptions.makeOptions(this, kiwigramMenuPill != null ? kiwigramMenuPill : optionsItem);
         io.setColors(getThemedColor(Theme.key_actionBarDefaultTitle), getThemedColor(Theme.key_actionBarDefaultTitle));
         io.setDimAlpha(0x08);
 
@@ -14077,6 +14079,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         dialogsActivityStatusLayout.setPadding(0, statusBarHeight, 0, 0);
+        if (kiwigramPillHeader != null) {
+            ViewGroup.MarginLayoutParams pillLp = (ViewGroup.MarginLayoutParams) kiwigramPillHeader.getLayoutParams();
+            int topM = actionBar != null && actionBar.getOccupyStatusBar() ? Math.max(statusBarHeight, AndroidUtilities.statusBarHeight) : 0;
+            if (pillLp != null && pillLp.topMargin != topM) {
+                pillLp.topMargin = topM;
+                kiwigramPillHeader.setLayoutParams(pillLp);
+            }
+        }
 
         updateFloatingButtonOffset();
 
@@ -14355,6 +14365,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void checkUi_itemOptionsVisibility() {
+        if (kiwigramPillHeader != null) {
+            FragmentFloatingButton.setAnimatedVisibility(optionsItem, 0f);
+            return;
+        }
         final float factor1 = 1f - animatorSearchVisible.getFloatValue();
         final float factor2 = 1f - getRightSlidingProgress();
         final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
@@ -14390,6 +14404,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void checkUi_itemSearchVisibility() {
+        if (kiwigramPillHeader != null) {
+            FragmentFloatingButton.setAnimatedVisibility(searchItem, 0f);
+            return;
+        }
         final float factor0 = isSupportSearch() ? 1 : 0;
         final float factor1 = animatorSearchButtonVisible.getFloatValue();
         final float factor2 = 1f - getRightSlidingProgress();
@@ -14447,7 +14465,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 : (mainTabBottom - dp(DialogsActivity.MAIN_TABS_HEIGHT));
 
             final int actionBarHeight = actionBar.getMeasuredHeight()
-                + dp(DialogsActivity.SEARCH_FIELD_HEIGHT)
+                + dp(getEffectiveSearchFieldHeightDp())
                 + dp(hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0)
                 + (filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE ? filterTabsView.getMeasuredHeight() : 0)
                 + (topPanelLayout != null && topPanelLayout.getVisibility() == View.VISIBLE ? topPanelLayout.getSumHeightOfAllVisibleChild() : 0)
@@ -14723,9 +14741,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     public void onThemeColorsChanged() {
         try {
             super.onThemeColorsChanged();
-            actionBarDefaultPaint.setColor(getThemedColor(Theme.key_actionBarDefault));
+            actionBarDefaultPaint.setColor(getThemedColor(kiwigramPillHeader != null ? Theme.key_windowBackgroundGray : Theme.key_actionBarDefault));
             if (topBubblesFadeView != null) {
-                topBubblesFadeView.setColor(getThemedColor(Theme.key_actionBarDefault));
+                topBubblesFadeView.setColor(getThemedColor(kiwigramPillHeader != null ? Theme.key_windowBackgroundGray : Theme.key_actionBarDefault));
                 topBubblesFadeView.invalidate();
             }
             if (blurredView != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -14904,8 +14922,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         topPanelLayout.updateColors();
                     }
                     if (topBubblesFadeView != null) {
-                        topBubblesFadeView.setColor(getThemedColor(Theme.key_actionBarDefault));
+                        topBubblesFadeView.setColor(getThemedColor(kiwigramPillHeader != null ? Theme.key_windowBackgroundGray : Theme.key_actionBarDefault));
                     }
+                    updateKiwigramPillHeaderColors();
                     if (fragmentContextView != null) {
                         fragmentContextView.updateColors();
                     }

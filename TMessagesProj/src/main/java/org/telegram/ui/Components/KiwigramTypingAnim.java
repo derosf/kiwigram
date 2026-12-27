@@ -2,7 +2,6 @@ package org.telegram.ui.Components;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.os.SystemClock;
@@ -54,10 +53,12 @@ public class KiwigramTypingAnim implements TextWatcher {
 
     private static class HideSpan extends CharacterStyle implements UpdateAppearance {
         final long start = SystemClock.uptimeMillis();
+        boolean removalPosted = false;
 
         @Override
         public void updateDrawState(TextPaint paint) {
-            paint.setColor(0);
+            // Preserve the real text RGB and zero ONLY alpha so hardware Skia never blends with black (#000000)
+            paint.setColor(paint.getColor() & 0x00FFFFFF);
         }
     }
 
@@ -70,7 +71,7 @@ public class KiwigramTypingAnim implements TextWatcher {
     private final EditText view;
     private final ArrayList<HideSpan> letters = new ArrayList<>();
     private final ArrayList<Ghost> ghosts = new ArrayList<>();
-    private final Paint paint = new Paint();
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int insertStart, insertEnd;
 
     public KiwigramTypingAnim(EditText view) {
@@ -139,41 +140,80 @@ public class KiwigramTypingAnim implements TextWatcher {
     public void draw(Canvas canvas) {
         Editable text = view.getText();
         Layout layout = view.getLayout();
-        if (letters.isEmpty() && ghosts.isEmpty() || layout == null || text == null) return;
+        if ((letters.isEmpty() && ghosts.isEmpty()) || layout == null || text == null) return;
         long now = SystemClock.uptimeMillis();
         long duration = DURATIONS[speed()];
         boolean blur = is(BLUR), slide = is(SLIDE), scale = is(SCALE), rotate = is(ROTATE);
         float size = view.getTextSize();
 
+        paint.reset();
         paint.set(view.getPaint());
-        paint.setColor(view.getCurrentTextColor());
-        int alpha = paint.getAlpha();
+        paint.setShader(null);
+        paint.setMaskFilter(null);
+        paint.clearShadowLayer();
+        final int baseColor = view.getCurrentTextColor();
+        final int baseRgb = baseColor & 0x00FFFFFF;
+        final int baseAlpha = (baseColor >>> 24) & 0xFF;
+        paint.setColor(baseColor);
+
+        boolean needsNextFrame = false;
 
         canvas.save();
         canvas.translate(view.getCompoundPaddingLeft(), view.getTotalPaddingTop());
         for (int i = letters.size() - 1; i >= 0; i--) {
-            HideSpan span = letters.get(i);
+            final HideSpan span = letters.get(i);
             int at = text.getSpanStart(span);
-            float t = (now - span.start) / (float) duration;
-            if (t >= 1f || at < 0 || text.getSpanEnd(span) <= at || at >= layout.getText().length() || layout.isRtlCharAt(at)) {
-                text.removeSpan(span);
+            if (at < 0 || text.getSpanEnd(span) <= at || at >= layout.getText().length() || layout.isRtlCharAt(at)) {
                 letters.remove(i);
+                if (!span.removalPosted) {
+                    span.removalPosted = true;
+                    view.post(() -> {
+                        Editable cur = view.getText();
+                        if (cur != null) cur.removeSpan(span);
+                    });
+                }
                 continue;
             }
+            float rawT = (now - span.start) / (float) duration;
+            float t = Math.max(0f, Math.min(1f, rawT));
+            if (rawT >= 1f) {
+                // Draw this final frame cleanly at t=1f so the letter NEVER blinks or flashes,
+                // and defer span removal until after onDraw() finishes so DynamicLayout stays intact!
+                if (!span.removalPosted) {
+                    span.removalPosted = true;
+                    view.post(() -> {
+                        letters.remove(span);
+                        Editable cur = view.getText();
+                        if (cur != null) cur.removeSpan(span);
+                        view.invalidate();
+                    });
+                }
+            } else {
+                needsNextFrame = true;
+            }
+
             float e = ease(t);
             String letter = String.valueOf(text.charAt(at));
             float width = paint.measureText(letter);
-            paint.setAlpha((int) (alpha * Math.min(1f, t * 3f)));
-            float radius = size * 0.12f * (1f - Math.min(1f, t * 2f));
-            paint.setMaskFilter(blur && radius >= 1f ? new BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL) : null);
+            int curAlpha = (int) (baseAlpha * Math.min(1f, t * 3f));
+            paint.setColor(baseRgb | (curAlpha << 24));
+            if (blur && t < 0.55f) {
+                float blurFrac = 1f - (t / 0.55f);
+                float haloRadius = Math.max(0.5f, size * 0.14f * blurFrac);
+                int haloAlpha = (int) (curAlpha * 0.45f * blurFrac);
+                paint.setShadowLayer(haloRadius, 0f, 0f, baseRgb | (haloAlpha << 24));
+            } else {
+                paint.clearShadowLayer();
+            }
+
             canvas.save();
             canvas.translate(layout.getPrimaryHorizontal(at) + width / 2f, layout.getLineBaseline(layout.getLineForOffset(at)));
-            if (slide) canvas.translate(0, size * 0.7f * (1f - e));
+            if (slide) canvas.translate(0, size * 0.65f * (1f - e));
             if (scale) {
-                float s = Math.max(0.05f, 0.2f + 0.8f * e);
+                float s = Math.max(0.15f, 0.25f + 0.75f * e);
                 canvas.scale(s, s);
             }
-            if (rotate) canvas.rotate((at % 2 == 0 ? 18f : -18f) * (1f - e));
+            if (rotate) canvas.rotate((at % 2 == 0 ? 16f : -16f) * (1f - e));
             canvas.drawText(letter, -width / 2f, 0, paint);
             canvas.restore();
         }
@@ -184,11 +224,20 @@ public class KiwigramTypingAnim implements TextWatcher {
                 ghosts.remove(i);
                 continue;
             }
-            paint.setAlpha((int) (alpha * (1f - t) * (1f - t)));
-            paint.setMaskFilter(blur ? new BlurMaskFilter(Math.max(1f, size * 0.2f * t), BlurMaskFilter.Blur.NORMAL) : null);
+            needsNextFrame = true;
+            int gAlpha = (int) (baseAlpha * (1f - t) * (1f - t));
+            paint.setColor(baseRgb | (gAlpha << 24));
+            if (blur) {
+                float haloRadius = Math.max(0.5f, size * 0.18f * t);
+                int haloAlpha = (int) (gAlpha * 0.45f);
+                paint.setShadowLayer(haloRadius, 0f, 0f, baseRgb | (haloAlpha << 24));
+            } else {
+                paint.clearShadowLayer();
+            }
             canvas.drawText(ghost.text, ghost.x, ghost.y - size * 0.6f * t, paint);
         }
+        paint.clearShadowLayer();
         canvas.restore();
-        if (!letters.isEmpty() || !ghosts.isEmpty()) view.postInvalidateOnAnimation();
+        if (needsNextFrame) view.postInvalidateOnAnimation();
     }
 }

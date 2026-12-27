@@ -9647,6 +9647,10 @@ public class Theme {
     }
 
     public static Drawable getCachedWallpaperNonBlocking() {
+        if (org.telegram.ui.Components.ThemeEditorView.getInstance() == null
+                && KiwigramThemeConfig.shouldUseMaterialYouChatWallpaper()) {
+            return KiwigramThemeConfig.getMaterialYouWallpaperDrawable();
+        }
         if (themedWallpaper != null) {
             return themedWallpaper;
         } else {

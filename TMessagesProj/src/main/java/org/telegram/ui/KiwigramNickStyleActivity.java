@@ -78,12 +78,14 @@ public class KiwigramNickStyleActivity extends BaseFragment {
         TLRPC.User self = UserConfig.getInstance(currentAccount).getCurrentUser();
         String displayName = self != null ? UserObject.getUserName(self) : "Kiwigram User";
 
+        previewCard.setClipChildren(false);
+        previewCard.setClipToPadding(false);
         previewName = new TextView(context);
         previewName.setText(displayName);
         previewName.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 25);
         previewName.setTypeface(AndroidUtilities.bold());
         previewName.setGravity(Gravity.CENTER);
-        previewName.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        previewName.setPadding(dp(18), dp(14), dp(18), dp(14));
         previewCard.addView(previewName, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
 
         content.addView(previewCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 14));

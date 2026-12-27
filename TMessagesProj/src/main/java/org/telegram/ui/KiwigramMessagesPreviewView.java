@@ -121,10 +121,12 @@ public class KiwigramMessagesPreviewView extends View {
             int ch = (int) cardRect.height();
             wallpaper.setBounds((int) cardRect.left, (int) cardRect.top, (int) cardRect.left + cw, (int) cardRect.top + ch);
             wallpaper.draw(canvas);
-            // Subtle dim/tint overlay so bubbles remain legible and harmonious
-            cardPaint.setShader(null);
-            cardPaint.setColor(isDark ? 0x33000000 : 0x1AFFFFFF);
-            canvas.drawRect(cardRect, cardPaint);
+            if (!(wallpaper instanceof org.telegram.ui.ActionBar.KiwigramMaterialWallpaperDrawable)) {
+                // Subtle dim/tint overlay only for non-Material-You photo wallpapers
+                cardPaint.setShader(null);
+                cardPaint.setColor(isDark ? 0x33000000 : 0x1AFFFFFF);
+                canvas.drawRect(cardRect, cardPaint);
+            }
         } else {
             int topCol = ColorUtils.blendARGB(windowBg, accent, isDark ? 0.14f : 0.11f);
             int botCol = ColorUtils.blendARGB(windowBg, accent, isDark ? 0.06f : 0.05f);

@@ -50,6 +50,7 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
     private static final int ID_SHADOW_STRENGTH = 11;
     private static final int ID_BUBBLE_RADIUS = 12;
     private static final int ID_OUT_BUBBLE_GRADIENT = 13;
+    private static final int ID_MATERIAL_YOU_MESSAGES = 14;
 
     private static final int REQ_IMPORT_IN_FONT = 7401;
     private static final int REQ_IMPORT_OUT_FONT = 7402;
@@ -71,6 +72,7 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
 
     private UniversalRecyclerView listView;
     private KiwigramMessagesPreviewView previewView;
+    private FrameLayout googleMessagesPickerCard;
 
     @Override
     public View createView(Context context) {
@@ -90,6 +92,7 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
         org.telegram.ui.ActionBar.ThemeBind.backgroundColor(root, Theme.key_windowBackgroundGray);
 
         previewView = new KiwigramMessagesPreviewView(context);
+        googleMessagesPickerCard = buildGoogleMessagesPickerCard(context);
 
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, null);
         listView.setSections();
@@ -110,6 +113,13 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
         if (previewView != null) {
             items.add(UItem.asCustomShadow(previewView, 212));
         }
+
+        items.add(UItem.asHeader("Обои и тема чата (Google Сообщения)"));
+        items.add(UItem.asCheck(ID_MATERIAL_YOU_MESSAGES, "Material You на сообщения и фон").setChecked(KiwigramThemeConfig.isMaterialYouMessages()));
+        if (googleMessagesPickerCard != null) {
+            items.add(UItem.asCustomShadow(googleMessagesPickerCard, LayoutHelper.WRAP_CONTENT));
+        }
+        items.add(UItem.asShadow("Автоматически окрашивает исходящие, входящие сообщения и фон чата в выбранную палитру или ваш цвет акцента."));
 
         items.add(UItem.asHeader("Шрифт и форма"));
         items.add(UItem.asButton(ID_IN_FONT, "Шрифт входящих сообщений", KiwigramThemeConfig.getMessageFontDisplayName(KiwigramThemeConfig.getInMessageFont(), false)));
@@ -169,6 +179,10 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
     private void onClick(UItem item, View view, int position, float x, float y) {
         if (item == null) return;
         switch (item.id) {
+            case ID_MATERIAL_YOU_MESSAGES:
+                KiwigramThemeConfig.setMaterialYouMessages(!KiwigramThemeConfig.isMaterialYouMessages());
+                refresh();
+                break;
             case ID_IN_FONT:
                 showFontPickerDialog("Шрифт входящих сообщений", false, KiwigramThemeConfig.getInMessageFont(), font -> {
                     KiwigramThemeConfig.setInMessageFont(font);
@@ -433,6 +447,7 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
         if (previewView != null) {
             previewView.refresh();
         }
+        updateGoogleMessagesPickerCard();
         if (fragmentView != null) {
             fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
         }
@@ -442,6 +457,194 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
         }
         if (actionBar != null) {
             actionBar.updateColors();
+        }
+    }
+
+    /**
+     * Builds the Google Messages-style chat theme & wallpaper picker card:
+     * Row 1: Style pills (Градиент / Монотон / Сферы / Волны / Оригинал ТГ)
+     * Row 2: Horizontal scrollable mini-chat theme tiles (По акценту + 10 curated palettes)
+     */
+    private FrameLayout buildGoogleMessagesPickerCard(Context context) {
+        FrameLayout wrapper = new FrameLayout(context);
+        wrapper.setPadding(dp(16), dp(6), dp(16), dp(6));
+
+        LinearLayout card = new LinearLayout(context);
+        card.setTag("gm_card");
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(14), dp(14));
+        wrapper.addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        // Style pills row
+        android.widget.HorizontalScrollView styleScroll = new android.widget.HorizontalScrollView(context);
+        styleScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout styleRow = new LinearLayout(context);
+        styleRow.setTag("gm_style_row");
+        styleRow.setOrientation(LinearLayout.HORIZONTAL);
+        styleScroll.addView(styleRow, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+        card.addView(styleScroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+
+        // Google Messages theme preview tiles row
+        android.widget.HorizontalScrollView tilesScroll = new android.widget.HorizontalScrollView(context);
+        tilesScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout tilesRow = new LinearLayout(context);
+        tilesRow.setTag("gm_tiles_row");
+        tilesRow.setOrientation(LinearLayout.HORIZONTAL);
+        tilesScroll.addView(tilesRow, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+        card.addView(tilesScroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        updateGoogleMessagesPickerCard(wrapper);
+        return wrapper;
+    }
+
+    private void updateGoogleMessagesPickerCard() {
+        if (googleMessagesPickerCard != null) {
+            updateGoogleMessagesPickerCard(googleMessagesPickerCard);
+        }
+    }
+
+    private void updateGoogleMessagesPickerCard(FrameLayout wrapper) {
+        Context context = wrapper.getContext();
+        final boolean isDark = Theme.isCurrentThemeDark();
+        final int surface = Theme.getColor(Theme.key_windowBackgroundWhite);
+        final int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
+        final int textPrimary = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
+        final int textSecondary = Theme.getColor(Theme.key_windowBackgroundWhiteGrayText);
+
+        LinearLayout card = wrapper.findViewWithTag("gm_card");
+        if (card != null) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(dp(22));
+            bg.setColor(surface);
+            card.setBackground(bg);
+        }
+
+        LinearLayout styleRow = wrapper.findViewWithTag("gm_style_row");
+        if (styleRow != null) {
+            styleRow.removeAllViews();
+            int curStyle = KiwigramThemeConfig.getChatWallpaperStyle();
+            int[] styles = new int[]{
+                    KiwigramThemeConfig.CHAT_WP_STYLE_GRADIENT,
+                    KiwigramThemeConfig.CHAT_WP_STYLE_SOLID,
+                    KiwigramThemeConfig.CHAT_WP_STYLE_ORBS,
+                    KiwigramThemeConfig.CHAT_WP_STYLE_WAVES,
+                    KiwigramThemeConfig.CHAT_WP_STYLE_ORIGINAL
+            };
+            for (int st : styles) {
+                boolean sel = (st == curStyle);
+                TextView chip = new TextView(context);
+                chip.setText(KiwigramThemeConfig.getChatWallpaperStyleName(st));
+                chip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+                chip.setTypeface(AndroidUtilities.bold());
+                chip.setPadding(dp(13), dp(7), dp(13), dp(7));
+                GradientDrawable cbg = new GradientDrawable();
+                cbg.setCornerRadius(dp(16));
+                cbg.setColor(sel ? accent : androidx.core.graphics.ColorUtils.setAlphaComponent(textPrimary, isDark ? 24 : 14));
+                chip.setBackground(cbg);
+                chip.setTextColor(sel ? KiwigramThemeConfig.getOnAccentColor(accent) : textPrimary);
+                chip.setOnClickListener(v -> {
+                    KiwigramThemeConfig.setChatWallpaperStyle(st);
+                    refresh();
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT);
+                lp.rightMargin = dp(8);
+                styleRow.addView(chip, lp);
+            }
+        }
+
+        LinearLayout tilesRow = wrapper.findViewWithTag("gm_tiles_row");
+        if (tilesRow != null) {
+            tilesRow.removeAllViews();
+            int curPreset = KiwigramThemeConfig.getChatWallpaperPreset();
+            int total = 1 + KiwigramThemeConfig.GOOGLE_CHAT_PRESET_COLORS.length;
+            for (int i = 0; i < total; i++) {
+                final int presetIdx = i - 1; // -1 = Auto Accent, 0..9 = Google presets
+                final boolean sel = (presetIdx == curPreset) && KiwigramThemeConfig.getChatWallpaperStyle() != KiwigramThemeConfig.CHAT_WP_STYLE_ORIGINAL;
+                final int seed = presetIdx < 0 ? accent : KiwigramThemeConfig.GOOGLE_CHAT_PRESET_COLORS[presetIdx];
+                final String labelText = presetIdx < 0 ? "Акцент" : KiwigramThemeConfig.GOOGLE_CHAT_PRESET_NAMES[presetIdx];
+
+                LinearLayout col = new LinearLayout(context);
+                col.setOrientation(LinearLayout.VERTICAL);
+                col.setGravity(Gravity.CENTER_HORIZONTAL);
+                col.setClickable(true);
+                col.setOnClickListener(v -> {
+                    KiwigramThemeConfig.setMaterialYouMessages(true);
+                    KiwigramThemeConfig.setChatWallpaperPreset(presetIdx);
+                    refresh();
+                });
+
+                // Mini Google Messages preview card
+                View miniTile = new View(context) {
+                    private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                    private final android.graphics.RectF r = new android.graphics.RectF();
+
+                    @Override
+                    protected void onDraw(android.graphics.Canvas canvas) {
+                        float w = getWidth();
+                        float h = getHeight();
+                        if (w <= 0 || h <= 0) return;
+
+                        int bgBase = isDark ? 0xFF0E1218 : 0xFFF3F6FC;
+                        int cTop = androidx.core.graphics.ColorUtils.blendARGB(bgBase, seed, isDark ? 0.28f : 0.25f);
+                        int cBot = androidx.core.graphics.ColorUtils.blendARGB(bgBase, seed, isDark ? 0.14f : 0.14f);
+                        p.setStyle(android.graphics.Paint.Style.FILL);
+                        p.setShader(new android.graphics.LinearGradient(0, 0, w, h, cTop, cBot, android.graphics.Shader.TileMode.CLAMP));
+                        r.set(dp(2), dp(2), w - dp(2), h - dp(2));
+                        canvas.drawRoundRect(r, dp(16), dp(16), p);
+                        p.setShader(null);
+
+                        // Mini incoming bubble
+                        p.setColor(isDark
+                                ? androidx.core.graphics.ColorUtils.blendARGB(0xFF1A202B, seed, 0.26f)
+                                : androidx.core.graphics.ColorUtils.blendARGB(0xFFFFFFFF, seed, 0.14f));
+                        r.set(dp(10), dp(16), w * 0.66f, dp(32));
+                        canvas.drawRoundRect(r, dp(8), dp(8), p);
+
+                        // Mini outgoing accent bubble
+                        int outC = isDark
+                                ? androidx.core.graphics.ColorUtils.blendARGB(0xFF1A2230, seed, 0.78f)
+                                : seed;
+                        p.setColor(outC);
+                        r.set(w * 0.30f, dp(38), w - dp(10), dp(54));
+                        canvas.drawRoundRect(r, dp(8), dp(8), p);
+
+                        // Mini 2nd incoming bubble
+                        p.setColor(isDark
+                                ? androidx.core.graphics.ColorUtils.blendARGB(0xFF1A202B, seed, 0.26f)
+                                : androidx.core.graphics.ColorUtils.blendARGB(0xFFFFFFFF, seed, 0.14f));
+                        r.set(dp(10), dp(60), w * 0.54f, dp(72));
+                        canvas.drawRoundRect(r, dp(6), dp(6), p);
+
+                        // Selection ring
+                        p.setStyle(android.graphics.Paint.Style.STROKE);
+                        if (sel) {
+                            p.setColor(seed);
+                            p.setStrokeWidth(dp(2.6f));
+                            r.set(dp(1.5f), dp(1.5f), w - dp(1.5f), h - dp(1.5f));
+                            canvas.drawRoundRect(r, dp(17), dp(17), p);
+                        } else {
+                            p.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(textPrimary, isDark ? 36 : 24));
+                            p.setStrokeWidth(dp(1));
+                            r.set(dp(2), dp(2), w - dp(2), h - dp(2));
+                            canvas.drawRoundRect(r, dp(16), dp(16), p);
+                        }
+                    }
+                };
+                col.addView(miniTile, LayoutHelper.createLinear(68, 84, 0, 0, 0, 5));
+
+                TextView lbl = new TextView(context);
+                lbl.setText(labelText);
+                lbl.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
+                lbl.setTypeface(sel ? AndroidUtilities.bold() : android.graphics.Typeface.DEFAULT);
+                lbl.setTextColor(sel ? accent : textSecondary);
+                lbl.setSingleLine(true);
+                lbl.setGravity(Gravity.CENTER);
+                col.addView(lbl, LayoutHelper.createLinear(72, LayoutHelper.WRAP_CONTENT));
+
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT);
+                lp.rightMargin = dp(8);
+                tilesRow.addView(col, lp);
+            }
         }
     }
 

@@ -48954,6 +48954,14 @@ public class ChatActivity extends BaseFragment implements
         try {
             super.onThemeColorsChanged();
             invalidateGlassSources();
+            if (contentView != null && parentThemeDelegate == null && (themeDelegate == null || themeDelegate.backgroundDrawable == null) && !isCompactMode()) {
+                final Drawable wp = Theme.getCachedWallpaper();
+                contentView.setBackgroundImage(wp, Theme.isWallpaperMotion());
+                if (themeDelegate != null) {
+                    themeDelegate.initServiceMessageColors(wp);
+                    themeDelegate.updateServiceMessageColor(1f);
+                }
+            }
             if (actionBarBackgroundPaint != null) {
                 actionBarBackgroundPaint.setColor(getThemedColor(Theme.key_actionBarDefault));
             }

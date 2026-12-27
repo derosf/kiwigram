@@ -7,15 +7,20 @@ import android.content.SharedPreferences;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Shader;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.TextView;
+
+import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.UserConfig;
 
 /**
  * Per-account custom nickname styling engine for Kiwigram:
- * solid custom colors, 2/3-stop gradients, soft drop shadow and neon glow effects.
- * Applies STRICTLY to your own nickname on the active account (never to other users or chats).
+ * solid custom colors, 2/3-stop gradients, realistic soft drop shadow and unclipped neon bloom.
+ * Applies consistently to your own nickname across Profile, Settings, Account Switcher, and Preview.
  */
 public final class KiwigramNickStyle {
 
@@ -64,14 +69,31 @@ public final class KiwigramNickStyle {
         return ctx != null ? ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE) : null;
     }
 
+    private static String getAccountTag(int account) {
+        try {
+            long uid = UserConfig.getInstance(account).getClientUserId();
+            return uid != 0 ? ("u" + uid) : ("a" + account);
+        } catch (Throwable ignored) {
+            return "a" + account;
+        }
+    }
+
     private static String accKey(String base) {
         return base + "_" + KiwigramThemeConfig.getCurrentAccountTag();
     }
 
+    private static String accKeyFor(String base, int account) {
+        return base + "_" + getAccountTag(account);
+    }
+
     public static int getMode() {
+        return getModeForAccount(UserConfig.selectedAccount);
+    }
+
+    public static int getModeForAccount(int account) {
         SharedPreferences p = getPrefs();
         if (p == null) return MODE_DEFAULT;
-        int m = p.getInt(accKey(KEY_MODE), MODE_DEFAULT);
+        int m = p.getInt(accKeyFor(KEY_MODE, account), MODE_DEFAULT);
         return Math.max(MODE_DEFAULT, Math.min(MODE_GRADIENT, m));
     }
 
@@ -82,8 +104,12 @@ public final class KiwigramNickStyle {
     }
 
     public static int getSolidColor() {
+        return getSolidColorForAccount(UserConfig.selectedAccount);
+    }
+
+    public static int getSolidColorForAccount(int account) {
         SharedPreferences p = getPrefs();
-        return p != null ? p.getInt(accKey(KEY_SOLID_COLOR), 0xFF64DD17) : 0xFF64DD17;
+        return p != null ? p.getInt(accKeyFor(KEY_SOLID_COLOR, account), 0xFF64DD17) : 0xFF64DD17;
     }
 
     public static void setSolidColor(int color) {
@@ -98,8 +124,12 @@ public final class KiwigramNickStyle {
     }
 
     public static int getGradientIndex() {
+        return getGradientIndexForAccount(UserConfig.selectedAccount);
+    }
+
+    public static int getGradientIndexForAccount(int account) {
         SharedPreferences p = getPrefs();
-        int idx = p != null ? p.getInt(accKey(KEY_GRADIENT_IDX), 0) : 0;
+        int idx = p != null ? p.getInt(accKeyFor(KEY_GRADIENT_IDX, account), 0) : 0;
         return Math.max(0, Math.min(GRADIENT_COLORS.length - 1, idx));
     }
 
@@ -115,9 +145,13 @@ public final class KiwigramNickStyle {
     }
 
     public static int getGlowMode() {
+        return getGlowModeForAccount(UserConfig.selectedAccount);
+    }
+
+    public static int getGlowModeForAccount(int account) {
         SharedPreferences p = getPrefs();
         if (p == null) return GLOW_NONE;
-        return Math.max(GLOW_NONE, Math.min(GLOW_STRONG_NEON, p.getInt(accKey(KEY_GLOW_MODE), GLOW_NONE)));
+        return Math.max(GLOW_NONE, Math.min(GLOW_STRONG_NEON, p.getInt(accKeyFor(KEY_GLOW_MODE, account), GLOW_NONE)));
     }
 
     public static void setGlowMode(int glow) {
@@ -127,7 +161,11 @@ public final class KiwigramNickStyle {
     }
 
     public static boolean isActive() {
-        return getMode() != MODE_DEFAULT || getGlowMode() != GLOW_NONE;
+        return isActiveForAccount(UserConfig.selectedAccount);
+    }
+
+    public static boolean isActiveForAccount(int account) {
+        return getModeForAccount(account) != MODE_DEFAULT || getGlowModeForAccount(account) != GLOW_NONE;
     }
 
     public static String getSummary() {
@@ -143,27 +181,51 @@ public final class KiwigramNickStyle {
         return base;
     }
 
-    public static int getGlowColor(int fallbackColor) {
-        int m = getMode();
+    public static int getGlowColorForAccount(int account, int fallbackColor) {
+        int m = getModeForAccount(account);
         if (m == MODE_GRADIENT) {
-            return GRADIENT_COLORS[getGradientIndex()][0];
+            int[] cols = GRADIENT_COLORS[getGradientIndexForAccount(account)];
+            return ColorUtils.blendARGB(cols[0], cols[cols.length > 1 ? 1 : 0], 0.45f);
         } else if (m == MODE_SOLID) {
-            return getSolidColor();
+            return getSolidColorForAccount(account);
         }
         return fallbackColor != 0 ? fallbackColor : Theme.getColor(Theme.key_featuredStickers_addButton);
     }
 
+    public static int getGlowColor(int fallbackColor) {
+        return getGlowColorForAccount(UserConfig.selectedAccount, fallbackColor);
+    }
+
+    private static void disableParentClippingForGlow(View v) {
+        if (v == null) return;
+        // Hardware-accelerated rendering avoids LAYER_TYPE_SOFTWARE's hard rectangular bitmap cutoff!
+        if (v.getLayerType() == View.LAYER_TYPE_SOFTWARE) {
+            v.setLayerType(View.LAYER_TYPE_NONE, null);
+        }
+        ViewParent parent = v.getParent();
+        for (int depth = 0; depth < 2 && parent instanceof ViewGroup; depth++) {
+            ViewGroup vg = (ViewGroup) parent;
+            vg.setClipChildren(false);
+            vg.setClipToPadding(false);
+            parent = vg.getParent();
+        }
+    }
+
     public static void applyToPaint(Paint paint, float textWidthPx, int fallbackColor) {
+        applyToPaintForAccount(paint, UserConfig.selectedAccount, textWidthPx, fallbackColor);
+    }
+
+    public static void applyToPaintForAccount(Paint paint, int account, float textWidthPx, int fallbackColor) {
         if (paint == null) return;
-        int m = getMode();
+        int m = getModeForAccount(account);
         if (m == MODE_GRADIENT) {
-            int[] cols = GRADIENT_COLORS[getGradientIndex()];
+            int[] cols = GRADIENT_COLORS[getGradientIndexForAccount(account)];
             float w = Math.max(dp(48), textWidthPx);
             paint.setShader(new LinearGradient(0f, 0f, w, 0f, cols, null, Shader.TileMode.CLAMP));
             paint.setColor(0xFFFFFFFF);
         } else if (m == MODE_SOLID) {
             paint.setShader(null);
-            paint.setColor(getSolidColor());
+            paint.setColor(getSolidColorForAccount(account));
         } else {
             paint.setShader(null);
             if (fallbackColor != 0) {
@@ -171,15 +233,15 @@ public final class KiwigramNickStyle {
             }
         }
 
-        int glow = getGlowMode();
+        int glow = getGlowModeForAccount(account);
         if (glow == GLOW_SHADOW) {
-            paint.setShadowLayer(dp(3.5f), 0f, dp(1.5f), 0x88000000);
+            paint.setShadowLayer(dp(3.2f), 0f, dp(1.5f), 0x66000000);
         } else if (glow == GLOW_NEON) {
-            int gc = (getGlowColor(fallbackColor) & 0x00FFFFFF) | 0xBB000000;
-            paint.setShadowLayer(dp(6f), 0f, 0f, gc);
+            int gc = ColorUtils.setAlphaComponent(getGlowColorForAccount(account, fallbackColor), 145);
+            paint.setShadowLayer(dp(8.5f), 0f, 0f, gc);
         } else if (glow == GLOW_STRONG_NEON) {
-            int gc = (getGlowColor(fallbackColor) & 0x00FFFFFF) | 0xEE000000;
-            paint.setShadowLayer(dp(11f), 0f, 0f, gc);
+            int gc = ColorUtils.setAlphaComponent(getGlowColorForAccount(account, fallbackColor), 195);
+            paint.setShadowLayer(dp(14f), 0f, 0f, gc);
         } else {
             paint.clearShadowLayer();
         }
@@ -195,37 +257,55 @@ public final class KiwigramNickStyle {
     }
 
     public static void applyToTextView(TextView tv, int fallbackColor) {
+        applyToTextViewForAccount(tv, UserConfig.selectedAccount, fallbackColor);
+    }
+
+    public static void applyToTextViewForAccount(TextView tv, int account, int fallbackColor) {
         if (tv == null) return;
-        if (!isActive()) {
+        if (!isActiveForAccount(account)) {
             clearFromPaint(tv.getPaint(), fallbackColor);
             tv.setTextColor(fallbackColor);
             tv.invalidate();
             return;
         }
-        CharSequence t = tv.getText();
-        float w = (t != null && t.length() > 0) ? tv.getPaint().measureText(t, 0, t.length()) : dp(120);
-        applyToPaint(tv.getPaint(), w, fallbackColor);
-        if (getMode() == MODE_SOLID) {
-            tv.setTextColor(getSolidColor());
-        } else if (getMode() == MODE_DEFAULT) {
+        int m = getModeForAccount(account);
+        // Set TextView's mCurTextColor FIRST so it never overwrites the gradient shader or solid color on draw!
+        if (m == MODE_GRADIENT) {
+            tv.setTextColor(0xFFFFFFFF);
+        } else if (m == MODE_SOLID) {
+            tv.setTextColor(getSolidColorForAccount(account));
+        } else {
             tv.setTextColor(fallbackColor);
         }
+        if (getGlowModeForAccount(account) != GLOW_NONE) {
+            disableParentClippingForGlow(tv);
+        }
+        CharSequence t = tv.getText();
+        float w = (t != null && t.length() > 0) ? tv.getPaint().measureText(t, 0, t.length()) : dp(120);
+        applyToPaintForAccount(tv.getPaint(), account, w, fallbackColor);
         tv.invalidate();
     }
 
     public static void applyToSimpleTextView(SimpleTextView tv, int fallbackColor) {
+        applyToSimpleTextViewForAccount(tv, UserConfig.selectedAccount, fallbackColor);
+    }
+
+    public static void applyToSimpleTextViewForAccount(SimpleTextView tv, int account, int fallbackColor) {
         if (tv == null) return;
-        if (!isActive()) {
+        if (!isActiveForAccount(account)) {
             clearFromPaint(tv.getPaint(), fallbackColor);
             tv.invalidate();
             return;
+        }
+        if (getGlowModeForAccount(account) != GLOW_NONE) {
+            disableParentClippingForGlow(tv);
         }
         float w = tv.getTextWidth();
         if (w <= 0) {
             CharSequence t = tv.getText();
             w = (t != null && t.length() > 0) ? tv.getPaint().measureText(t, 0, t.length()) : dp(140);
         }
-        applyToPaint(tv.getPaint(), w, fallbackColor);
+        applyToPaintForAccount(tv.getPaint(), account, w, fallbackColor);
         tv.invalidate();
     }
 

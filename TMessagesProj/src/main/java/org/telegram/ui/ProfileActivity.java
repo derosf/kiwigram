@@ -6043,9 +6043,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         nameTextView = new SimpleTextView(context) {
             private void applyKiwiNick(int fallbackColor) {
-                boolean isOwn = (userId != 0 && userId == getUserConfig().getClientUserId());
-                if (isOwn && org.telegram.ui.ActionBar.KiwigramNickStyle.isActive()) {
-                    org.telegram.ui.ActionBar.KiwigramNickStyle.applyToSimpleTextView(this, fallbackColor);
+                boolean isOwn = myProfile || (userId != 0 && userId == getUserConfig().getClientUserId());
+                if (isOwn && org.telegram.ui.ActionBar.KiwigramNickStyle.isActiveForAccount(currentAccount)) {
+                    org.telegram.ui.ActionBar.KiwigramNickStyle.applyToSimpleTextViewForAccount(this, currentAccount, fallbackColor);
                 } else {
                     org.telegram.ui.ActionBar.KiwigramNickStyle.clearFromPaint(getPaint(), fallbackColor);
                 }
@@ -18058,6 +18058,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             themeDelegateThemeColors();
             updateThemeColorsExtra();
             applyProfileHeaderColors();
+            if (nameTextView != null) {
+                nameTextView.setTextColor(nameTextColor != 0 ? nameTextColor : getThemedColor(Theme.key_profile_title));
+            }
     
         } catch (Exception e) {
             FileLog.e(e);

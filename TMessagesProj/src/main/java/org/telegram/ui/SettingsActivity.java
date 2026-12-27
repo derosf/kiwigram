@@ -540,8 +540,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         avatarDrawable.setInfo(user);
         avatarView.setForUserOrChat(user, avatarDrawable);
         titleView.setText(UserObject.getUserName(user));
-        titleView.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
-        org.telegram.ui.ActionBar.KiwigramNickStyle.applyToTextView(titleView, getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+        org.telegram.ui.ActionBar.KiwigramNickStyle.applyToTextViewForAccount(titleView, currentAccount, getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
         if (titleBadgeView != null) {
             if (user != null && org.telegram.messenger.KiwigramBadges.hasBadge(user)) {
                 titleBadgeView.setVisibility(View.VISIBLE);
@@ -597,7 +596,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
 
     public void updateColors() {
-        org.telegram.ui.ActionBar.KiwigramNickStyle.applyToTextView(titleView, getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+        org.telegram.ui.ActionBar.KiwigramNickStyle.applyToTextViewForAccount(titleView, currentAccount, getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
         if (titleBadgeView != null) {
             titleBadgeView.invalidate();
         }
@@ -1214,10 +1213,15 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
 
         private int lastArrowColor;
+        private int boundAccount = -1;
 
         @Override
         public void updateColors() {
-            textView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
+            int fallback = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
+            textView.setTextColor(fallback);
+            if (boundAccount >= 0) {
+                org.telegram.ui.ActionBar.KiwigramNickStyle.applyToSimpleTextViewForAccount(textView, boundAccount, fallback);
+            }
             Theme.setDrawableColor(counterView.getBackground(), Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider));
             counterView.invalidate();
             final int arrowColor = Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider);
@@ -1248,12 +1252,14 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
 
         public void set(int account) {
+            this.boundAccount = account;
             final TLRPC.User user = UserConfig.getInstance(account).getCurrentUser();
 
             avatarDrawable.setInfo(account, user);
             avatarView.getImageReceiver().setCurrentAccount(account);
             avatarView.setForUserOrChat(user, avatarDrawable);
             textView.setText(UserObject.getUserName(user));
+            org.telegram.ui.ActionBar.KiwigramNickStyle.applyToSimpleTextViewForAccount(textView, account, Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
 
             botDrawable.setCurrentAccount(account);
             emojiStatusDrawable.setCurrentAccount(account);

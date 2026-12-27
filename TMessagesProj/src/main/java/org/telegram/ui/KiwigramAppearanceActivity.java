@@ -232,7 +232,7 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         items.add(UItem.asHeader("Экраны и элементы"));
         items.add(UItem.asButton(ID_TAB_CHAT_LIST, "Список чатов и шапка",
                 KiwigramThemeConfig.getChatListStyleName(KiwigramThemeConfig.getChatListStyle())));
-        items.add(UItem.asButton(ID_TAB_MESSAGES, "Сообщения"));
+        items.add(UItem.asButton(ID_TAB_MESSAGES, "Сообщения и обои чата", KiwigramThemeConfig.getChatWallpaperSummary()));
         items.add(UItem.asButton(ID_TAB_BOTTOM_BAR, "Нижняя панель"));
         items.add(UItem.asButton(ID_TAB_TRANSPARENCY, "Размытие и прозрачность"));
         items.add(UItem.asButton(ID_TAB_PROFILE_BANNER, "Баннер профиля", KiwigramThemeConfig.getProfileBannerSummary()));

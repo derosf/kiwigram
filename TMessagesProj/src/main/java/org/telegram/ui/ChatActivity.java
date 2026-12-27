@@ -1303,6 +1303,10 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_STOP_LIVE_LOCATION = 118;
     public final static int OPTION_GIFT_ONCHAIN_OFFER_DECLINE = 119;
     public final static int OPTION_KIWIGRAM_TRANSLATE = 121;
+    public final static int OPTION_KIWIGRAM_TRANSCRIBE = 122;
+    public final static int OPTION_KIWIGRAM_BOOKMARK = 123;
+    public final static int OPTION_KIWIGRAM_FORWARD_NO_AUTHOR = 124;
+    public final static int OPTION_KIWIGRAM_REPEAT = 125;
 
     private final static int[] allowedNotificationsDuringChatListAnimations = new int[]{
             NotificationCenter.messagesRead,
@@ -1736,7 +1740,12 @@ public class ChatActivity extends BaseFragment implements
     private final static int kiwigram_first_message = 176;
     private final static int kiwigram_quick_replies = 177;
     private final static int kiwigram_chat_stats = 178;
+    private final static int kiwigram_my_messages = 179;
+    private final static int kiwigram_bookmarks = 180;
     private int lastKiwiAnimatedMsgId;
+    private boolean kiwigramForwardNoAuthor;
+    private TextView kiwigramSmartPill;
+    private org.telegram.messenger.KiwigramSmartTools.SmartResult kiwigramSmartResult;
 
     private final static int id_chat_compose_panel = 1000;
 
@@ -2204,6 +2213,7 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void onTextChanged(final CharSequence text, boolean bigChange, boolean fromDraft) {
+            updateKiwigramSmartPill(text);
             MediaController.getInstance().setInputFieldHasText(!TextUtils.isEmpty(text) || chatActivityEnterView.isEditingMessage());
             if (mentionContainer != null && mentionContainer.getAdapter() != null) {
                 mentionContainer.getAdapter().searchUsernameOrHashtag(text, chatActivityEnterView.getCursorPosition(), messages, false, false);
@@ -4095,6 +4105,14 @@ public class ChatActivity extends BaseFragment implements
                     showKiwigramQuickRepliesDialog();
                 } else if (id == kiwigram_chat_stats) {
                     showKiwigramChatStatsDialog();
+                } else if (id == kiwigram_my_messages) {
+                    openSearchWithText("");
+                    TLRPC.User me = getUserConfig().getCurrentUser();
+                    if (me != null) {
+                        searchUserMessages(me, null);
+                    }
+                } else if (id == kiwigram_bookmarks) {
+                    presentFragment(new KiwigramBookmarksActivity());
                 } else if (id == translate) {
                     getMessagesController().getTranslateController().setHideTranslateDialog(getDialogId(), false, true);
                     if (!getMessagesController().getTranslateController().toggleTranslatingDialog(getDialogId(), true)) {
@@ -4526,6 +4544,8 @@ public class ChatActivity extends BaseFragment implements
                 headerItem.lazilyAddSubItem(add_shortcut, R.drawable.msg_home, LocaleController.getString(R.string.AddShortcut));
             }
             headerItem.lazilyAddSubItem(kiwigram_first_message, R.drawable.msg_calendar2, "К первому сообщению");
+            headerItem.lazilyAddSubItem(kiwigram_my_messages, R.drawable.msg_search, "Мои сообщения в чате");
+            headerItem.lazilyAddSubItem(kiwigram_bookmarks, R.drawable.msg_saved, "Закладки");
             if (chatActivityEnterView != null || currentChat == null || currentChat.megagroup || ChatObject.canPost(currentChat)) {
                 headerItem.lazilyAddSubItem(kiwigram_quick_replies, R.drawable.menu_reply, "Быстрые ответы");
             }
@@ -8263,6 +8283,28 @@ public class ChatActivity extends BaseFragment implements
         chatInputBubbleContainer.addView(chatActivityEnterView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 7, 0, 7, 0));
         chatInputViewsContainer.addView(new org.telegram.ui.Components.KiwigramJumpingKiwis(context, chatInputViewsContainer, chatActivityEnterView),
                 LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        kiwigramSmartPill = new TextView(context);
+        kiwigramSmartPill.setVisibility(View.GONE);
+        kiwigramSmartPill.setSingleLine(true);
+        kiwigramSmartPill.setEllipsize(TextUtils.TruncateAt.END);
+        kiwigramSmartPill.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
+        kiwigramSmartPill.setTypeface(AndroidUtilities.bold());
+        kiwigramSmartPill.setTextColor(Color.WHITE);
+        kiwigramSmartPill.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(7), AndroidUtilities.dp(14), AndroidUtilities.dp(7));
+        android.graphics.drawable.GradientDrawable smartPillBg = new android.graphics.drawable.GradientDrawable();
+        smartPillBg.setColor(getThemedColor(Theme.key_chat_inBubble));
+        smartPillBg.setCornerRadius(AndroidUtilities.dp(18));
+        kiwigramSmartPill.setBackground(smartPillBg);
+        kiwigramSmartPill.setElevation(AndroidUtilities.dp(4));
+        kiwigramSmartPill.setOnClickListener(v -> {
+            if (kiwigramSmartResult != null && chatActivityEnterView != null) {
+                chatActivityEnterView.setFieldText(kiwigramSmartResult.insertText);
+                kiwigramSmartPill.setVisibility(View.GONE);
+                kiwigramSmartResult = null;
+            }
+        });
+        chatInputViewsContainer.addView(kiwigramSmartPill, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 16, 0, 16, 68));
 
         int chatListIndex = contentView.indexOfChild(chatListView);
         chatListIndex = chatListIndex < 0 ? contentView.getChildCount() : (chatListIndex + 1);
@@ -35076,24 +35118,82 @@ public class ChatActivity extends BaseFragment implements
                     }
                     final String textToTranslate = raw != null ? raw.toString().trim() : "";
                     if (!TextUtils.isEmpty(textToTranslate)) {
-                        android.widget.Toast.makeText(getParentActivity(), "Перевод...", android.widget.Toast.LENGTH_SHORT).show();
-                        org.telegram.messenger.KiwigramTranslator.translateAsync(textToTranslate, (translated, error) -> {
-                            if (getParentActivity() == null) return;
-                            AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity(), themeDelegate);
-                            b.setTitle("Перевод (Kiwigram)");
-                            if (translated != null) {
-                                b.setMessage(translated);
-                                b.setNeutralButton("Копировать", (d, w) -> {
-                                    AndroidUtilities.addToClipboard(translated);
-                                    BulletinFactory.of(ChatActivity.this).createCopyBulletin("Перевод скопирован").show();
-                                });
-                            } else {
-                                b.setMessage(error != null ? error : "Не удалось перевести");
-                            }
-                            b.setPositiveButton("Закрыть", null);
-                            showDialog(b.create());
-                        });
+                        showKiwigramTranslatePopup(textToTranslate, null);
                     }
+                }
+                break;
+            }
+            case OPTION_KIWIGRAM_TRANSCRIBE: {
+                if (selectedObject != null && getParentActivity() != null) {
+                    handleKiwigramTranscribe(selectedObject);
+                }
+                break;
+            }
+            case OPTION_KIWIGRAM_BOOKMARK: {
+                if (selectedObject != null && getParentActivity() != null) {
+                    String preview = "";
+                    CharSequence raw = getMessageCaption(selectedObject, selectedObjectGroup);
+                    if (TextUtils.isEmpty(raw)) raw = getMessageContent(selectedObject, 0, false);
+                    if (!TextUtils.isEmpty(raw)) preview = raw.toString().trim();
+                    if (TextUtils.isEmpty(preview)) {
+                        if (selectedObject.isVoice()) preview = "🎤 Голосовое сообщение";
+                        else if (selectedObject.isRoundVideo()) preview = "🎥 Видеокружок";
+                        else if (selectedObject.isPhoto()) preview = "🖼 Фото";
+                        else if (selectedObject.isVideo()) preview = "🎬 Видео";
+                        else preview = "📎 Медиафайл";
+                    }
+                    String chatTitle = currentChat != null ? currentChat.title
+                            : (currentUser != null ? UserObject.getUserName(currentUser) : "Чат");
+                    String senderName = "";
+                    if (selectedObject.messageOwner != null && selectedObject.messageOwner.from_id != null) {
+                        long fromId = MessageObject.getPeerId(selectedObject.messageOwner.from_id);
+                        if (fromId > 0) {
+                            TLRPC.User u = getMessagesController().getUser(fromId);
+                            if (u != null) senderName = UserObject.getUserName(u);
+                        } else if (fromId < 0) {
+                            TLRPC.Chat c = getMessagesController().getChat(-fromId);
+                            if (c != null) senderName = c.title;
+                        }
+                    }
+                    boolean added = org.telegram.messenger.KiwigramBookmarks.toggle(
+                            dialog_id, selectedObject.getId(), chatTitle, senderName, preview);
+                    android.widget.Toast.makeText(getParentActivity(), added ? "Добавлено в закладки Kiwigram" : "Убрано из закладок", android.widget.Toast.LENGTH_SHORT).show();
+                }
+                break;
+            }
+            case OPTION_KIWIGRAM_FORWARD_NO_AUTHOR: {
+                if (selectedObject == null) break;
+                if (getMessagesController().isFrozen()) {
+                    AccountFrozenAlert.show(currentAccount);
+                    selectedObject = null;
+                    selectedObjectToEditCaption = null;
+                    selectedObjectGroup = null;
+                    return;
+                }
+                kiwigramForwardNoAuthor = true;
+                forwardingMessage = selectedObject;
+                forwardingMessageGroup = selectedObjectGroup;
+                Bundle args = new Bundle();
+                args.putBoolean("onlySelect", true);
+                args.putInt("dialogsType", DialogsActivity.DIALOGS_TYPE_FORWARD);
+                args.putInt("messagesCount", 1);
+                args.putInt("hasPoll", forwardingMessage.isTodo() ? 3 : forwardingMessage.isPoll() ? (forwardingMessage.isPublicPoll() ? 2 : 1) : 0);
+                args.putBoolean("hasInvoice", forwardingMessage.isInvoice());
+                args.putBoolean("canSelectTopics", true);
+                DialogsActivity fragment = new DialogsActivity(args);
+                fragment.setDelegate(this);
+                presentFragment(fragment);
+                break;
+            }
+            case OPTION_KIWIGRAM_REPEAT: {
+                if (selectedObject != null) {
+                    ArrayList<MessageObject> repeatList = new ArrayList<>();
+                    if (selectedObjectGroup != null && selectedObjectGroup.messages != null && !selectedObjectGroup.messages.isEmpty()) {
+                        repeatList.addAll(selectedObjectGroup.messages);
+                    } else {
+                        repeatList.add(selectedObject);
+                    }
+                    forwardMessages(repeatList, true, false, true, 0, 0);
                 }
                 break;
             }
@@ -36207,8 +36307,9 @@ public class ChatActivity extends BaseFragment implements
                         params.suggestionParams = messageSuggestionParams;
                         getSendMessagesHelper().sendMessage(params);
                     }
-                    getSendMessagesHelper().sendMessage(fmessages, did, false, false, notify, scheduleDate, scheduleRepeatPeriod, null, -1, price == null ? 0 : price, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
+                    getSendMessagesHelper().sendMessage(fmessages, did, kiwigramForwardNoAuthor, false, notify, scheduleDate, scheduleRepeatPeriod, null, -1, price == null ? 0 : price, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
                 }
+                kiwigramForwardNoAuthor = false;
                 fragment.finishFragment();
                 createUndoView();
                 if (undoView != null) {
@@ -36295,6 +36396,10 @@ public class ChatActivity extends BaseFragment implements
                         chatActivity.showFieldPanelForReplyQuote(replyingMessageObject, replyingQuote);
                     } else {
                         chatActivity.showFieldPanelForForward(true, fmessages);
+                        if (kiwigramForwardNoAuthor) {
+                            chatActivity.applyKiwigramHideForwardAuthor();
+                            kiwigramForwardNoAuthor = false;
+                        }
                     }
                     if (chatActivity.getDialogId() == getDialogId() && !AndroidUtilities.isTablet()) {
                         removeSelfFromStack();
@@ -36323,6 +36428,10 @@ public class ChatActivity extends BaseFragment implements
                     showFieldPanelForReplyQuote(replyingMessageObject, replyingQuote);
                 } else {
                     showFieldPanelForForward(true, fmessages);
+                    if (kiwigramForwardNoAuthor) {
+                        applyKiwigramHideForwardAuthor();
+                        kiwigramForwardNoAuthor = false;
+                    }
                 }
                 if (AndroidUtilities.isTablet()) {
                     hideActionMode();
@@ -47946,6 +48055,134 @@ public class ChatActivity extends BaseFragment implements
                 icons.add(R.drawable.msg_translate);
             }
         }
+        if (selectedObject != null && (selectedObject.isVoice() || selectedObject.isRoundVideo()) && !options.contains(OPTION_KIWIGRAM_TRANSCRIBE)) {
+            items.add("Расшифровать (Kiwigram)");
+            options.add(OPTION_KIWIGRAM_TRANSCRIBE);
+            icons.add(R.drawable.msg_voicechat);
+        }
+        if (selectedObject != null && !selectedObject.isEphemeral() && selectedObject.getId() > 0 && !options.contains(OPTION_KIWIGRAM_BOOKMARK)) {
+            boolean bookmarked = org.telegram.messenger.KiwigramBookmarks.isBookmarked(dialog_id, selectedObject.getId());
+            items.add(bookmarked ? "Убрать из закладок" : "В закладки");
+            options.add(OPTION_KIWIGRAM_BOOKMARK);
+            icons.add(R.drawable.msg_saved);
+        }
+        if (selectedObject != null && options.contains(OPTION_FORWARD) && !options.contains(OPTION_KIWIGRAM_FORWARD_NO_AUTHOR)) {
+            items.add("Переслать без автора");
+            options.add(OPTION_KIWIGRAM_FORWARD_NO_AUTHOR);
+            icons.add(R.drawable.msg_forward);
+        }
+        if (selectedObject != null && options.contains(OPTION_FORWARD) && !options.contains(OPTION_KIWIGRAM_REPEAT)
+                && (currentChat == null || currentChat.megagroup || ChatObject.canPost(currentChat))) {
+            items.add("Повторить (+1)");
+            options.add(OPTION_KIWIGRAM_REPEAT);
+            icons.add(R.drawable.msg_copy);
+        }
+    }
+
+    public void applyKiwigramHideForwardAuthor() {
+        if (messagePreviewParams != null) {
+            messagePreviewParams.hideForwardSendersName = true;
+            if (replyLayout != null && replyLayout.current() != null && replyLayout.current().obj != null) {
+                replyLayout.current().obj.setText(LocaleController.getString(R.string.HiddenSendersNameDescription));
+            }
+        }
+    }
+
+    private void updateKiwigramSmartPill(CharSequence text) {
+        if (kiwigramSmartPill == null) return;
+        if (!org.telegram.messenger.KiwigramFeaturesConfig.isAutoSmartCalc() || TextUtils.isEmpty(text)) {
+            kiwigramSmartResult = null;
+            kiwigramSmartPill.setVisibility(View.GONE);
+            return;
+        }
+        org.telegram.messenger.KiwigramSmartTools.SmartResult res =
+                org.telegram.messenger.KiwigramSmartTools.evaluateSmartInput(text.toString());
+        if (res != null) {
+            kiwigramSmartResult = res;
+            kiwigramSmartPill.setText(res.displayLabel + "  •  Вставить");
+            int accent = getThemedColor(Theme.key_windowBackgroundWhiteBlueButton);
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(accent);
+            bg.setCornerRadius(AndroidUtilities.dp(18));
+            kiwigramSmartPill.setBackground(bg);
+            kiwigramSmartPill.setTextColor(Color.WHITE);
+            kiwigramSmartPill.setVisibility(View.VISIBLE);
+        } else {
+            kiwigramSmartResult = null;
+            kiwigramSmartPill.setVisibility(View.GONE);
+        }
+    }
+
+    private void showKiwigramTranslatePopup(final String textToTranslate, final String targetLang) {
+        if (getParentActivity() == null) return;
+        android.widget.Toast.makeText(getParentActivity(), "Перевод…", android.widget.Toast.LENGTH_SHORT).show();
+        org.telegram.messenger.KiwigramTranslator.Callback cb = (translated, error) -> {
+            if (getParentActivity() == null) return;
+            AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity(), themeDelegate);
+            b.setTitle(targetLang != null ? ("Перевод (" + targetLang.toUpperCase(java.util.Locale.US) + ")") : "Перевод (Kiwigram)");
+            if (translated != null) {
+                b.setMessage(translated);
+                b.setNeutralButton("Язык", (d, w) -> {
+                    AlertDialog.Builder lb = new AlertDialog.Builder(getParentActivity(), themeDelegate);
+                    lb.setTitle("Язык перевода");
+                    lb.setItems(org.telegram.messenger.KiwigramTranslator.LANG_LABELS, (d2, which) ->
+                            showKiwigramTranslatePopup(textToTranslate, org.telegram.messenger.KiwigramTranslator.LANG_CODES[which]));
+                    lb.setNegativeButton("Отмена", null);
+                    showDialog(lb.create());
+                });
+                b.setNegativeButton("Копировать", (d, w) -> {
+                    AndroidUtilities.addToClipboard(translated);
+                    BulletinFactory.of(ChatActivity.this).createCopyBulletin("Перевод скопирован").show();
+                });
+            } else {
+                b.setMessage(error != null ? error : "Не удалось перевести");
+            }
+            b.setPositiveButton("Закрыть", null);
+            showDialog(b.create());
+        };
+        if (targetLang != null) {
+            org.telegram.messenger.KiwigramTranslator.translateAsync(textToTranslate, targetLang, cb);
+        } else {
+            org.telegram.messenger.KiwigramTranslator.translateAsync(textToTranslate, cb);
+        }
+    }
+
+    private void handleKiwigramTranscribe(MessageObject msg) {
+        if (getParentActivity() == null || msg == null || msg.messageOwner == null) return;
+        if (!org.telegram.messenger.KiwigramAiCommand.hasApiKey()) {
+            AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity(), themeDelegate);
+            b.setTitle("Расшифровка ГС (Kiwigram)");
+            b.setMessage("Для расшифровки голосовых и кружков без Premium нужен API-ключ Groq или OpenAI (Whisper). Укажите его в настройках ИИ-команды.");
+            b.setPositiveButton("Настроить ИИ", (d, w) -> presentFragment(new KiwigramAiSettingsActivity()));
+            b.setNegativeButton("Закрыть", null);
+            showDialog(b.create());
+            return;
+        }
+        java.io.File audioFile = FileLoader.getInstance(currentAccount).getPathToMessage(msg.messageOwner);
+        if (audioFile == null || !audioFile.exists() || audioFile.length() == 0) {
+            if (msg.getDocument() != null) {
+                FileLoader.getInstance(currentAccount).loadFile(msg.getDocument(), msg, FileLoader.PRIORITY_HIGH, 0);
+            }
+            android.widget.Toast.makeText(getParentActivity(), "Сначала скачиваем голосовое — повторите через секунду", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        android.widget.Toast.makeText(getParentActivity(), "Расшифровка голосового…", android.widget.Toast.LENGTH_SHORT).show();
+        org.telegram.messenger.KiwigramAiCommand.transcribeAudioAsync(audioFile, (transcript, error) -> {
+            if (getParentActivity() == null) return;
+            AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity(), themeDelegate);
+            b.setTitle("Расшифровка (Kiwigram)");
+            if (!TextUtils.isEmpty(transcript)) {
+                b.setMessage(transcript);
+                b.setNeutralButton("Копировать", (d, w) -> {
+                    AndroidUtilities.addToClipboard(transcript);
+                    BulletinFactory.of(ChatActivity.this).createCopyBulletin("Текст скопирован").show();
+                });
+            } else {
+                b.setMessage(error != null ? error : "Не удалось расшифровать");
+            }
+            b.setPositiveButton("Закрыть", null);
+            showDialog(b.create());
+        });
     }
 
     private void showKiwigramQuickRepliesDialog() {

@@ -32,6 +32,7 @@ public class KiwigramSettingsActivity extends BaseFragment {
     private static final int ID_PRIVACY = 3;
     private static final int ID_ABOUT = 4;
     private static final int ID_DEV_TOOLS = 5;
+    private static final int ID_VISUAL_NFT = 6;
 
     private UniversalRecyclerView listView;
     private FrameLayout headerCard;
@@ -111,6 +112,7 @@ public class KiwigramSettingsActivity extends BaseFragment {
         items.add(UItem.asHeader("Основные разделы"));
         items.add(UItem.asButton(ID_APPEARANCE, org.telegram.messenger.R.drawable.ms_kiwi_palette, "Внешний вид"));
         items.add(UItem.asButton(ID_FEATURES, org.telegram.messenger.R.drawable.ms_kiwi_tune, "Функции"));
+        items.add(UItem.asButton(ID_VISUAL_NFT, org.telegram.messenger.R.drawable.ms_settings_stars, "Визуальные NFT-подарки"));
         items.add(UItem.asButton(ID_PRIVACY, org.telegram.messenger.R.drawable.ms_settings_privacy, "Приватность и защита"));
         items.add(UItem.asShadow(null));
 
@@ -130,6 +132,9 @@ public class KiwigramSettingsActivity extends BaseFragment {
                 break;
             case ID_FEATURES:
                 presentFragment(new KiwigramFeaturesActivity());
+                break;
+            case ID_VISUAL_NFT:
+                presentFragment(new KiwigramVisualGiftsActivity());
                 break;
             case ID_PRIVACY:
                 presentFragment(new KiwigramPrivacyActivity());

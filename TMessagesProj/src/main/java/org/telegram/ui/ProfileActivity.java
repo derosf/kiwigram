@@ -678,6 +678,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int userInfoRow;
     private int channelInfoRow;
     private int usernameRow;
+    private int kiwigramIdRow;
+    private int kiwigramNoteRow;
+    private int kiwigramNftRow;
     private int notificationsDividerRow;
     private int notificationsRow;
     private int bizHoursRow;
@@ -1913,6 +1916,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         float atop = actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0;
                         float maxExpand = getHeaderOnlyExtraHeight() + atop + (actionBar.getHeight() - atop) / 2f;
                         StarGiftPatterns.drawProfileAnimatedPattern(canvas, emoji, getMeasuredWidth(), maxExpand, calculateHeaderExtraDiff(), avatarContainer, 1.0f);
+                        canvas.restore();
+                    }
+                }
+                if (!capturing && avatarContainer != null && (myProfile || (userId != 0 && userId == getUserConfig().getClientUserId()))) {
+                    float minH = ActionBar.getCurrentActionBarHeight() + (actionBar != null && actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
+                    float nftAlpha = Utilities.clamp01((y1 - minH - dp(28)) / (float) dp(96));
+                    if (nftAlpha > 0.02f && avatarContainer.getVisibility() == View.VISIBLE) {
+                        float acx = avatarContainer.getX() + avatarContainer.getWidth() * 0.5f;
+                        float acy = avatarContainer.getY() + avatarContainer.getHeight() * 0.5f;
+                        float ar = Math.max(dp(36), (avatarContainer.getWidth() * avatarContainer.getScaleX()) * 0.5f);
+                        canvas.save();
+                        canvas.clipRect(0, 0, getMeasuredWidth(), y1);
+                        org.telegram.messenger.KiwigramVisualGifts.drawAvatarOrbitNfts(canvas, currentAccount, acx, acy, ar, nftAlpha, this);
                         canvas.restore();
                     }
                 }
@@ -5010,6 +5026,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 openAddMember();
             } else if (position == usernameRow) {
                 processOnClickOrPress(position, view, x, y);
+            } else if (position == kiwigramIdRow) {
+                long eid = userId != 0 ? userId : chatId;
+                if (eid != 0) {
+                    AndroidUtilities.addToClipboard(String.valueOf(eid));
+                    BulletinFactory.of(ProfileActivity.this).createCopyBulletin("ID скопирован: " + eid).show();
+                }
+            } else if (position == kiwigramNoteRow) {
+                showKiwigramNoteDialog();
+            } else if (position == kiwigramNftRow) {
+                showKiwigramNftShowcaseDialog();
             } else if (position == linkedCommunityRow) {
                 if (currentChat != null) {
                     showDialog(new CommunitySheet(this, currentChat.linked_community_id));
@@ -11743,6 +11769,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         noteRow = -1;
         userInfoRow = -1;
         locationRow = -1;
+        kiwigramIdRow = -1;
+        kiwigramNoteRow = -1;
+        kiwigramNftRow = -1;
         channelInfoRow = -1;
         usernameRow = -1;
         settingsTimerRow = -1;
@@ -11961,6 +11990,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (isBot && user != null && user.bot_has_main_app) {
                     botAppRow = rowCount++;
                 }
+                if (org.telegram.messenger.KiwigramFeaturesConfig.isShowProfileIdAndRegDate() && userId != 0) {
+                    kiwigramIdRow = rowCount++;
+                }
+                if (userId != 0 && userId != getUserConfig().getClientUserId()) {
+                    kiwigramNoteRow = rowCount++;
+                }
+                if (myProfile || (userId != 0 && userId == getUserConfig().getClientUserId())) {
+                    kiwigramNftRow = rowCount++;
+                }
                 infoEndRow = rowCount - 1;
                 infoSectionRow = rowCount++;
 
@@ -12104,6 +12142,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (ChatObject.isPublic(currentChat)) {
                     usernameRow = rowCount++;
                 }
+            }
+            if (org.telegram.messenger.KiwigramFeaturesConfig.isShowProfileIdAndRegDate() && chatId != 0) {
+                kiwigramIdRow = rowCount++;
+            }
+            if (chatId != 0) {
+                kiwigramNoteRow = rowCount++;
             }
             if (emptyRow < 0 && emptyRow2 < 0) {
                 if (hasMusic || hasBalance || peerColor != null || actionsView == null) {
@@ -14646,6 +14690,35 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             TLRPC.TL_channelLocation location = (TLRPC.TL_channelLocation) chatInfo.location;
                             detailCell.setTextAndValue(location.address, LocaleController.getString(R.string.AttachLocation), false);
                         }
+                    } else if (position == kiwigramIdRow) {
+                        if (userId != 0) {
+                            String reg = org.telegram.messenger.KiwigramSmartTools.estimateRegistrationDate(userId);
+                            detailCell.setTextAndValue(String.valueOf(userId), "ID  •  Регистрация: " + reg, true);
+                        } else if (chatId != 0) {
+                            detailCell.setTextAndValue(String.valueOf(chatId), "ID чата / канала (нажмите, чтобы скопировать)", true);
+                        }
+                    } else if (position == kiwigramNoteRow) {
+                        long eid = userId != 0 ? userId : -chatId;
+                        String saved = org.telegram.messenger.KiwigramUserNotes.getNote(eid);
+                        if (TextUtils.isEmpty(saved)) {
+                            detailCell.setTextAndValue("Добавить заметку...", "Локальная заметка Kiwigram", true);
+                        } else {
+                            detailCell.setTextAndValue(saved, "Локальная заметка Kiwigram (нажмите для изменения)", true);
+                        }
+                    } else if (position == kiwigramNftRow) {
+                        java.util.List<org.telegram.messenger.KiwigramVisualGifts.EquippedNft> nfts = org.telegram.messenger.KiwigramVisualGifts.getEquipped(currentAccount);
+                        if (nfts.isEmpty()) {
+                            detailCell.setTextAndValue("Надеть визуальные NFT-подарки", "Коллекция NFT Kiwigram", false);
+                        } else {
+                            StringBuilder sb = new StringBuilder();
+                            for (int k = 0; k < Math.min(4, nfts.size()); k++) {
+                                org.telegram.messenger.KiwigramVisualGifts.EquippedNft n = nfts.get(k);
+                                if (k > 0) sb.append("  ");
+                                sb.append(n.getModel().emoji).append(" #").append(n.number);
+                            }
+                            if (nfts.size() > 4) sb.append(" +").append(nfts.size() - 4);
+                            detailCell.setTextAndValue(sb.toString(), "Визуальные NFT-подарки (" + nfts.size() + ") • нажмите для просмотра", false);
+                        }
                     } else if (position == numberRow) {
                         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
                         String value;
@@ -15414,7 +15487,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
-            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
+            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow || position == kiwigramIdRow || position == kiwigramNoteRow || position == kiwigramNftRow) {
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
@@ -18189,5 +18262,74 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         keys.add(Theme.key_profile_title);
         keys.add(Theme.key_chat_lockIcon);
         keys.add(Theme.key_avatar_actionBarSelectorBlue);
+    }
+
+    private void showKiwigramNoteDialog() {
+        Context ctx = getParentActivity();
+        if (ctx == null) return;
+        final long eid = userId != 0 ? userId : -chatId;
+        if (eid == 0) return;
+
+        android.widget.LinearLayout box = new android.widget.LinearLayout(ctx);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(12), dp(20), dp(6));
+
+        android.widget.EditText et = new android.widget.EditText(ctx);
+        et.setText(org.telegram.messenger.KiwigramUserNotes.getNote(eid));
+        et.setHint("Напишите личную заметку (видна только вам)...");
+        et.setMinLines(3);
+        et.setMaxLines(8);
+        et.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 15);
+        et.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+        et.setHintTextColor(getThemedColor(Theme.key_windowBackgroundWhiteHintText));
+        box.addView(et, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        AlertDialog.Builder b = new AlertDialog.Builder(ctx, resourcesProvider);
+        b.setTitle("Заметка Kiwigram");
+        b.setView(box);
+        b.setPositiveButton("Сохранить", (d, w) -> {
+            org.telegram.messenger.KiwigramUserNotes.setNote(eid, et.getText().toString());
+            if (listAdapter != null && kiwigramNoteRow >= 0) {
+                listAdapter.notifyItemChanged(kiwigramNoteRow);
+            }
+        });
+        if (org.telegram.messenger.KiwigramUserNotes.hasNote(eid)) {
+            b.setNeutralButton("Удалить", (d, w) -> {
+                org.telegram.messenger.KiwigramUserNotes.setNote(eid, "");
+                if (listAdapter != null && kiwigramNoteRow >= 0) {
+                    listAdapter.notifyItemChanged(kiwigramNoteRow);
+                }
+            });
+        }
+        b.setNegativeButton("Отмена", null);
+        showDialog(b.create());
+    }
+
+    private void showKiwigramNftShowcaseDialog() {
+        Context ctx = getParentActivity();
+        if (ctx == null) return;
+        java.util.List<org.telegram.messenger.KiwigramVisualGifts.EquippedNft> nfts = org.telegram.messenger.KiwigramVisualGifts.getEquipped(currentAccount);
+        if (nfts.isEmpty()) {
+            presentFragment(new KiwigramVisualGiftsActivity());
+            return;
+        }
+        String[] labels = new String[nfts.size() + 1];
+        for (int i = 0; i < nfts.size(); i++) {
+            org.telegram.messenger.KiwigramVisualGifts.EquippedNft n = nfts.get(i);
+            labels[i] = n.getModel().emoji + "  " + n.getModel().title + " #" + n.number + "  (" + n.getModel().rarityLabel + ")";
+        }
+        labels[nfts.size()] = "⚙  Настроить коллекцию NFT...";
+        AlertDialog.Builder b = new AlertDialog.Builder(ctx, resourcesProvider);
+        b.setTitle("Визуальные NFT-подарки");
+        b.setItems(labels, (d, which) -> {
+            if (which == nfts.size()) {
+                presentFragment(new KiwigramVisualGiftsActivity());
+            } else if (which >= 0 && which < nfts.size()) {
+                org.telegram.messenger.KiwigramVisualGifts.showNftInspectDialog(
+                        ctx, nfts.get(which), resourcesProvider, () -> presentFragment(new KiwigramVisualGiftsActivity()));
+            }
+        });
+        b.setNegativeButton("Закрыть", null);
+        showDialog(b.create());
     }
 }

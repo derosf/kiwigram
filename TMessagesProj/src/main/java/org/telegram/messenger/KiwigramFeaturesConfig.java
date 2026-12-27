@@ -60,6 +60,12 @@ public final class KiwigramFeaturesConfig {
     private static final String KEY_SOUND_STYLE = "message_sound_style";
     private static final String KEY_ONE_HANDED_MODE = "one_handed_mode";
 
+    // Smart functional tools
+    private static final String KEY_SHOW_MSG_SECONDS = "show_msg_seconds";
+    private static final String KEY_SHOW_PROFILE_ID_REG = "show_profile_id_reg";
+    private static final String KEY_AUTO_SMART_CALC = "auto_smart_calc";
+    private static final String KEY_CLEAN_LINK_TRACKERS = "clean_link_trackers";
+
     public static final int WEATHER_OFF = 0;
     public static final int WEATHER_SNOW = 1;
     public static final int WEATHER_SAKURA = 2;
@@ -624,6 +630,49 @@ public final class KiwigramFeaturesConfig {
         SharedPreferences p = getPrefs();
         if (p != null) p.edit().putBoolean(KEY_ONE_HANDED_MODE, v).apply();
         notifyUi();
+    }
+
+    // ==================== SMART FUNCTIONAL TOOLS ====================
+
+    public static boolean isShowMessageSeconds() {
+        SharedPreferences p = getPrefs();
+        return p != null && p.getBoolean(KEY_SHOW_MSG_SECONDS, false);
+    }
+
+    public static void setShowMessageSeconds(boolean v) {
+        SharedPreferences p = getPrefs();
+        if (p != null) p.edit().putBoolean(KEY_SHOW_MSG_SECONDS, v).apply();
+        notifyUi();
+    }
+
+    public static boolean isShowProfileIdAndRegDate() {
+        SharedPreferences p = getPrefs();
+        return p == null || p.getBoolean(KEY_SHOW_PROFILE_ID_REG, true);
+    }
+
+    public static void setShowProfileIdAndRegDate(boolean v) {
+        SharedPreferences p = getPrefs();
+        if (p != null) p.edit().putBoolean(KEY_SHOW_PROFILE_ID_REG, v).apply();
+    }
+
+    public static boolean isAutoSmartCalc() {
+        SharedPreferences p = getPrefs();
+        return p == null || p.getBoolean(KEY_AUTO_SMART_CALC, true);
+    }
+
+    public static void setAutoSmartCalc(boolean v) {
+        SharedPreferences p = getPrefs();
+        if (p != null) p.edit().putBoolean(KEY_AUTO_SMART_CALC, v).apply();
+    }
+
+    public static boolean isCleanLinkTrackers() {
+        SharedPreferences p = getPrefs();
+        return p == null || p.getBoolean(KEY_CLEAN_LINK_TRACKERS, true);
+    }
+
+    public static void setCleanLinkTrackers(boolean v) {
+        SharedPreferences p = getPrefs();
+        if (p != null) p.edit().putBoolean(KEY_CLEAN_LINK_TRACKERS, v).apply();
     }
 
     public static void resetAppearanceExtras() {

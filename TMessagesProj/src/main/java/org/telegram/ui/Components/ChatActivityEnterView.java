@@ -12273,6 +12273,120 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (!hasOnlyEmoji) {
             text = AndroidUtilities.getTrimmedString(text);
         }
+        if (text != null && text.length() > 0 && parentFragment != null) {
+            String rawStr = text.toString().trim();
+
+            // 1. Kiwigram customizable AI command (e.g. ".ai <prompt>")
+            String aiPrompt = org.telegram.messenger.KiwigramAiCommand.extractPrompt(rawStr);
+            if (aiPrompt != null) {
+                Context ctx = getContext();
+                if (!org.telegram.messenger.KiwigramAiCommand.hasApiKey()) {
+                    if (ctx != null) {
+                        AlertDialog.Builder b = new AlertDialog.Builder(ctx, resourcesProvider);
+                        b.setTitle("ИИ-команда Kiwigram");
+                        b.setMessage("API-ключ ещё не задан. Откройте «Настройки Kiwigram → Функции → ИИ-команда» и вставьте ваш ключ (OpenAI, Groq, DeepSeek, Gemini и др.).");
+                        b.setPositiveButton("Настроить ИИ", (d, w) -> parentFragment.presentFragment(new org.telegram.ui.KiwigramAiSettingsActivity()));
+                        b.setNegativeButton("Отмена", null);
+                        parentFragment.showDialog(b.create());
+                    }
+                    return false;
+                }
+                if (TextUtils.isEmpty(aiPrompt)) {
+                    if (ctx != null) {
+                        android.widget.Toast.makeText(ctx, "Введите запрос после " + org.telegram.messenger.KiwigramAiCommand.getTrigger(), android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                    return false;
+                }
+                setFieldText("");
+                if (ctx != null) {
+                    android.widget.Toast.makeText(ctx, "ИИ думает…", android.widget.Toast.LENGTH_SHORT).show();
+                }
+                final long targetDialogId = dialog_id;
+                org.telegram.messenger.KiwigramAiCommand.askAsync(aiPrompt, (answer, error) -> {
+                    if (parentFragment == null || parentFragment.getParentActivity() == null) return;
+                    if (!TextUtils.isEmpty(answer)) {
+                        if (org.telegram.messenger.KiwigramAiCommand.isAutoSend()) {
+                            SendMessagesHelper.getInstance(currentAccount).sendMessage(
+                                    SendMessagesHelper.SendMessageParams.of(answer, targetDialogId, replyingMessageObject, replyingTopMessage, null, false, null, null, null, notify, scheduleDate, scheduleRepeatPeriod, null, false));
+                        } else {
+                            AlertDialog.Builder b = new AlertDialog.Builder(parentFragment.getParentActivity(), resourcesProvider);
+                            b.setTitle("Ответ ИИ (" + org.telegram.messenger.KiwigramAiCommand.getModel() + ")");
+                            b.setMessage(answer);
+                            b.setPositiveButton("Отправить в чат", (d, w) -> {
+                                SendMessagesHelper.getInstance(currentAccount).sendMessage(
+                                        SendMessagesHelper.SendMessageParams.of(answer, targetDialogId, replyingMessageObject, replyingTopMessage, null, false, null, null, null, notify, scheduleDate, scheduleRepeatPeriod, null, false));
+                            });
+                            b.setNeutralButton("В поле ввода", (d, w) -> setFieldText(answer));
+                            b.setNegativeButton("Копировать", (d, w) -> {
+                                AndroidUtilities.addToClipboard(answer);
+                                android.widget.Toast.makeText(parentFragment.getParentActivity(), "Скопировано", android.widget.Toast.LENGTH_SHORT).show();
+                            });
+                            parentFragment.showDialog(b.create());
+                        }
+                    } else {
+                        AlertDialog.Builder b = new AlertDialog.Builder(parentFragment.getParentActivity(), resourcesProvider);
+                        b.setTitle("Ошибка ИИ");
+                        b.setMessage(error != null ? error : "Не удалось получить ответ от ИИ");
+                        b.setPositiveButton("Настройки ИИ", (d, w) -> parentFragment.presentFragment(new org.telegram.ui.KiwigramAiSettingsActivity()));
+                        b.setNegativeButton("Закрыть", null);
+                        parentFragment.showDialog(b.create());
+                    }
+                });
+                return false;
+            }
+
+            // 2. Translate-before-send: ".tr [lang] <text>"
+            if (rawStr.toLowerCase(java.util.Locale.US).startsWith(".tr ")) {
+                String rest = rawStr.substring(4).trim();
+                if (!TextUtils.isEmpty(rest)) {
+                    String targetLang = "en";
+                    String body = rest;
+                    int sp = rest.indexOf(' ');
+                    if (sp > 0) {
+                        String maybeLang = rest.substring(0, sp).trim();
+                        if (org.telegram.messenger.KiwigramTranslator.isKnownLangCode(maybeLang)) {
+                            targetLang = maybeLang.toLowerCase(java.util.Locale.US);
+                            body = rest.substring(sp + 1).trim();
+                        }
+                    }
+                    if (!TextUtils.isEmpty(body)) {
+                        final String finalLang = targetLang;
+                        final long targetDialogId = dialog_id;
+                        setFieldText("");
+                        Context ctx = getContext();
+                        if (ctx != null) {
+                            android.widget.Toast.makeText(ctx, "Перевод (" + finalLang + ")…", android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                        org.telegram.messenger.KiwigramTranslator.translateAsync(body, finalLang, (translated, err) -> {
+                            if (parentFragment == null || parentFragment.getParentActivity() == null) return;
+                            if (!TextUtils.isEmpty(translated)) {
+                                AlertDialog.Builder b = new AlertDialog.Builder(parentFragment.getParentActivity(), resourcesProvider);
+                                b.setTitle("Перевод → " + finalLang.toUpperCase(java.util.Locale.US));
+                                b.setMessage(translated);
+                                b.setPositiveButton("Отправить", (d, w) -> SendMessagesHelper.getInstance(currentAccount).sendMessage(
+                                        SendMessagesHelper.SendMessageParams.of(translated, targetDialogId, replyingMessageObject, replyingTopMessage, null, false, null, null, null, notify, scheduleDate, scheduleRepeatPeriod, null, false)));
+                                b.setNeutralButton("В поле ввода", (d, w) -> setFieldText(translated));
+                                b.setNegativeButton("Отмена", null);
+                                parentFragment.showDialog(b.create());
+                            } else {
+                                android.widget.Toast.makeText(parentFragment.getParentActivity(), err != null ? err : "Ошибка перевода", android.widget.Toast.LENGTH_SHORT).show();
+                                setFieldText(rawStr);
+                            }
+                        });
+                        return false;
+                    }
+                }
+            }
+
+            // 3. Auto Math Solver & Live Currency Converter on Send
+            if (org.telegram.messenger.KiwigramFeaturesConfig.isAutoSmartCalc()) {
+                org.telegram.messenger.KiwigramSmartTools.SmartResult smart =
+                        org.telegram.messenger.KiwigramSmartTools.evaluateSmartInput(rawStr);
+                if (smart != null && !TextUtils.isEmpty(smart.fullSendText)) {
+                    text = smart.fullSendText;
+                }
+            }
+        }
         boolean supportsNewEntities = supportsSendingNewEntities();
         int maxLength = accountInstance.getMessagesController().getMaxMessageLength();
         if (text.length() != 0) {

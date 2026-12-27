@@ -698,8 +698,12 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             starFgItem.measure(MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
         }
         setMeasuredDimension(width, MeasureSpec.getSize(heightMeasureSpec));
+        final boolean kiwigramCenterMeasure = org.telegram.ui.ActionBar.KiwigramThemeConfig.isCenterTitle() && parentFragment != null;
         if (lastWidth != -1 && lastWidth != width && lastWidth > width) {
-            fadeOutToLessWidth(lastWidth);
+            int titleW = titleTextView != null ? titleTextView.getMeasuredWidth() : 0;
+            if (!kiwigramCenterMeasure || titleW > availableWidth) {
+                fadeOutToLessWidth(lastWidth);
+            }
         }
         SimpleTextView titleTextLargerCopyView = this.titleTextLargerCopyView.get();
         if (titleTextLargerCopyView != null) {
@@ -784,27 +788,43 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         final int subtitleTop = viewTop + dp(glassMode ? 23.66f : 24);
 
         avatarImageView.layout(1 + leftPadding, 1 + viewTop, 1 + leftPadding + avatarImageView.getMeasuredWidth(), 1 + viewTop + avatarImageView.getMeasuredHeight());
+        final int w = right - left;
         int l = leftPadding + (avatarImageView.getVisibility() == VISIBLE ? dp(glassMode ? 49.66f : 55) : dp(glassMode ? 13 : 1)) + rightAvatarPadding;
-        final boolean kiwigramCenter = org.telegram.ui.ActionBar.KiwigramThemeConfig.isCenterTitle();
+        final boolean kiwigramCenter = org.telegram.ui.ActionBar.KiwigramThemeConfig.isCenterTitle() && parentFragment != null;
+        int parentW = w;
+        if (getParent() instanceof View) {
+            View p = (View) getParent();
+            int pw = p.getWidth();
+            if (pw <= 0) pw = p.getMeasuredWidth();
+            if (pw > 0) parentW = pw;
+        }
+        int screenCenterInSelf = (parentW / 2) - left;
         int titleL = l;
-        if (kiwigramCenter && getMeasuredWidth() > l) {
-            int parentW = getParent() instanceof View ? ((View) getParent()).getMeasuredWidth() : getMeasuredWidth();
-            int screenCenterInSelf = (parentW / 2) - getLeft();
+        if (kiwigramCenter && w > l) {
             int tw = titleTextView.getTextWidth() > 0 ? titleTextView.getTextWidth() : titleTextView.getMeasuredWidth();
+            if (titleTextView.getRightDrawable() != null) {
+                tw += titleTextView.getRightDrawable().getIntrinsicWidth() + dp(4);
+            }
+            if (titleTextView.getRightDrawable2() != null) {
+                tw += titleTextView.getRightDrawable2().getIntrinsicWidth() + dp(4);
+            }
+            tw = Math.min(tw, Math.max(0, w - l - dp(4)));
             int centered = screenCenterInSelf - tw / 2;
-            int maxLeft = Math.max(l, getMeasuredWidth() - tw - dp(4));
+            int maxLeft = Math.max(l, w - tw - dp(4));
             titleL = Math.max(l, Math.min(centered, maxLeft));
         }
+        int titleR = kiwigramCenter ? Math.min(w - dp(2), titleL + titleTextView.getMeasuredWidth()) : (titleL + titleTextView.getMeasuredWidth());
+        if (titleR < titleL) titleR = titleL;
         SimpleTextView titleTextLargerCopyView = this.titleTextLargerCopyView.get();
         if (getSubtitleTextView().getVisibility() != GONE) {
-            titleTextView.layout(titleL, viewTop + dp(1.66f) - titleTextView.getPaddingTop(), titleL + titleTextView.getMeasuredWidth(), viewTop + titleTextView.getTextHeight() + dp(1.66f) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
+            titleTextView.layout(titleL, viewTop + dp(1.66f) - titleTextView.getPaddingTop(), titleR, viewTop + titleTextView.getTextHeight() + dp(1.66f) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
             if (titleTextLargerCopyView != null) {
-                titleTextLargerCopyView.layout(titleL, viewTop + dp(1.66f), titleL + titleTextLargerCopyView.getMeasuredWidth(), viewTop + titleTextLargerCopyView.getTextHeight() + dp(1.66f));
+                titleTextLargerCopyView.layout(titleL, viewTop + dp(1.66f), Math.min(w, titleL + titleTextLargerCopyView.getMeasuredWidth()), viewTop + titleTextLargerCopyView.getTextHeight() + dp(1.66f));
             }
         } else {
-            titleTextView.layout(titleL, viewTop + dp(11) - titleTextView.getPaddingTop(), titleL + titleTextView.getMeasuredWidth(), viewTop + titleTextView.getTextHeight() + dp(11) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
+            titleTextView.layout(titleL, viewTop + dp(11) - titleTextView.getPaddingTop(), titleR, viewTop + titleTextView.getTextHeight() + dp(11) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
             if (titleTextLargerCopyView != null) {
-                titleTextLargerCopyView.layout(titleL, viewTop + dp(10), titleL + titleTextLargerCopyView.getMeasuredWidth(), viewTop + titleTextLargerCopyView.getTextHeight() + dp(10));
+                titleTextLargerCopyView.layout(titleL, viewTop + dp(10), Math.min(w, titleL + titleTextLargerCopyView.getMeasuredWidth()), viewTop + titleTextLargerCopyView.getTextHeight() + dp(10));
             }
         }
         if (communityItem != null) {
@@ -828,32 +848,37 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (starFgItem != null) {
             starFgItem.layout(leftPadding + dp(28), viewTop + dp(24), leftPadding + dp(28) + starFgItem.getMeasuredWidth(), viewTop + dp(24) + starFgItem.getMeasuredHeight());
         }
+        int lastSubL = l;
         if (subtitleTextView != null) {
             int subL = l;
-            if (kiwigramCenter && getMeasuredWidth() > l) {
-                int parentW = getParent() instanceof View ? ((View) getParent()).getMeasuredWidth() : getMeasuredWidth();
-                int screenCenterInSelf = (parentW / 2) - getLeft();
+            if (kiwigramCenter && w > l) {
                 int sw = subtitleTextView.getTextWidth() > 0 ? subtitleTextView.getTextWidth() : subtitleTextView.getMeasuredWidth();
-                int maxLeft = Math.max(l, getMeasuredWidth() - sw - dp(4));
+                sw = Math.min(sw, Math.max(0, w - l - dp(4)));
+                int maxLeft = Math.max(l, w - sw - dp(4));
                 subL = Math.max(l, Math.min(screenCenterInSelf - sw / 2, maxLeft));
             }
-            subtitleTextView.layout(subL, subtitleTop, subL + subtitleTextView.getMeasuredWidth(), subtitleTop + subtitleTextView.getTextHeight());
+            lastSubL = subL;
+            int subR = kiwigramCenter ? Math.min(w - dp(2), subL + subtitleTextView.getMeasuredWidth()) : (subL + subtitleTextView.getMeasuredWidth());
+            if (subR < subL) subR = subL;
+            subtitleTextView.layout(subL, subtitleTop, subR, subtitleTop + subtitleTextView.getTextHeight());
         } else if (animatedSubtitleTextView != null) {
             animatedSubtitleTextView.setGravity(Gravity.LEFT);
             int subL = l;
-            if (kiwigramCenter && getMeasuredWidth() > l) {
-                int parentW = getParent() instanceof View ? ((View) getParent()).getMeasuredWidth() : getMeasuredWidth();
-                int screenCenterInSelf = (parentW / 2) - getLeft();
+            if (kiwigramCenter && w > l) {
                 int sw = (int) Math.ceil(animatedSubtitleTextView.getDrawable().getCurrentWidth());
                 if (sw <= 0) sw = animatedSubtitleTextView.getMeasuredWidth();
-                int maxLeft = Math.max(l, getMeasuredWidth() - sw - dp(4));
+                sw = Math.min(sw, Math.max(0, w - l - dp(4)));
+                int maxLeft = Math.max(l, w - sw - dp(4));
                 subL = Math.max(l, Math.min(screenCenterInSelf - sw / 2, maxLeft));
             }
-            animatedSubtitleTextView.layout(subL, subtitleTop, subL + animatedSubtitleTextView.getMeasuredWidth(), subtitleTop + animatedSubtitleTextView.getTextHeight());
+            lastSubL = subL;
+            int subR = kiwigramCenter ? Math.min(w - dp(2), subL + animatedSubtitleTextView.getMeasuredWidth()) : (subL + animatedSubtitleTextView.getMeasuredWidth());
+            if (subR < subL) subR = subL;
+            animatedSubtitleTextView.layout(subL, subtitleTop, subR, subtitleTop + animatedSubtitleTextView.getTextHeight());
         }
         SimpleTextView subtitleTextLargerCopyView = this.subtitleTextLargerCopyView.get();
         if (subtitleTextLargerCopyView != null) {
-            subtitleTextLargerCopyView.layout(l, subtitleTop, l + subtitleTextLargerCopyView.getMeasuredWidth(), subtitleTop + subtitleTextLargerCopyView.getTextHeight());
+            subtitleTextLargerCopyView.layout(lastSubL, subtitleTop, Math.min(w, lastSubL + subtitleTextLargerCopyView.getMeasuredWidth()), subtitleTop + subtitleTextLargerCopyView.getTextHeight());
         }
     }
 

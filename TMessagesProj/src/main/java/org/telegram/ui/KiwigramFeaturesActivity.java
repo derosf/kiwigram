@@ -10,7 +10,9 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
+import org.telegram.messenger.KiwigramAiCommand;
 import org.telegram.messenger.KiwigramAutoReply;
+import org.telegram.messenger.KiwigramBookmarks;
 import org.telegram.messenger.KiwigramDeletedMessages;
 import org.telegram.messenger.KiwigramFeaturesConfig;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -45,6 +47,12 @@ public class KiwigramFeaturesActivity extends BaseFragment {
     private static final int ID_DISABLE_VOICE_AUTOPLAY = 7;
     private static final int ID_VIDEO_SEEK = 8;
     private static final int ID_LOCAL_PREMIUM = 9;
+    private static final int ID_AI_COMMAND = 10;
+    private static final int ID_BOOKMARKS = 11;
+    private static final int ID_AUTO_SMART_CALC = 12;
+    private static final int ID_CLEAN_LINK_TRACKERS = 13;
+    private static final int ID_SHOW_MSG_SECONDS = 14;
+    private static final int ID_SHOW_PROFILE_ID_REG = 15;
 
     private UniversalRecyclerView listView;
 
@@ -90,6 +98,21 @@ public class KiwigramFeaturesActivity extends BaseFragment {
         if (KiwigramFeaturesConfig.isOneHandedMode()) {
             items.add(UItem.asSpace(dp(72)));
         }
+
+        items.add(UItem.asHeader("ИИ и умные инструменты"));
+        String aiSummary = KiwigramAiCommand.isEnabled()
+                ? (KiwigramAiCommand.getTrigger() + (KiwigramAiCommand.hasApiKey() ? " • " + KiwigramAiCommand.PROVIDER_NAMES[KiwigramAiCommand.getProvider()] : " • нет ключа"))
+                : "Выключена";
+        items.add(UItem.asButton(ID_AI_COMMAND, "ИИ-команда в чатах", aiSummary));
+        items.add(UItem.asButton(ID_BOOKMARKS, "Закладки сообщений", KiwigramBookmarks.getCount() + " шт."));
+        items.add(UItem.asCheck(ID_AUTO_SMART_CALC, "Авто-калькулятор и конвертер валют").setChecked(KiwigramFeaturesConfig.isAutoSmartCalc()));
+        items.add(UItem.asCheck(ID_CLEAN_LINK_TRACKERS, "Очищать ссылки от трекеров").setChecked(KiwigramFeaturesConfig.isCleanLinkTrackers()));
+        items.add(UItem.asShadow("В любом чате: «=245*18» или «=100$» считает и конвертирует валюты, «.tr en текст» переводит перед отправкой, а ИИ-команда отвечает по вашему API-ключу. Очистка ссылок убирает utm, si, fbclid и igshid."));
+
+        items.add(UItem.asHeader("Чаты и профили"));
+        items.add(UItem.asCheck(ID_SHOW_MSG_SECONDS, "Показывать секунды в сообщениях").setChecked(KiwigramFeaturesConfig.isShowMessageSeconds()));
+        items.add(UItem.asCheck(ID_SHOW_PROFILE_ID_REG, "ID и дата регистрации в профиле").setChecked(KiwigramFeaturesConfig.isShowProfileIdAndRegDate()));
+        items.add(UItem.asShadow("В профиле любого пользователя также доступны локальные личные заметки Kiwigram."));
 
         items.add(UItem.asHeader("Сеть и файлы"));
         items.add(UItem.asButton(ID_SPEED_BOOST, "Ускорение загрузки и выгрузки", KiwigramFeaturesConfig.getSpeedBoostName()));
@@ -154,6 +177,28 @@ public class KiwigramFeaturesActivity extends BaseFragment {
                 KiwigramThemeConfig.setLocalPremium(lp);
                 refresh();
                 if (ctx != null) Toast.makeText(ctx, lp ? "Локальный Premium включён" : "Локальный Premium выключен", Toast.LENGTH_SHORT).show();
+                break;
+            case ID_AI_COMMAND:
+                presentFragment(new KiwigramAiSettingsActivity());
+                break;
+            case ID_BOOKMARKS:
+                presentFragment(new KiwigramBookmarksActivity());
+                break;
+            case ID_AUTO_SMART_CALC:
+                KiwigramFeaturesConfig.setAutoSmartCalc(!KiwigramFeaturesConfig.isAutoSmartCalc());
+                refresh();
+                break;
+            case ID_CLEAN_LINK_TRACKERS:
+                KiwigramFeaturesConfig.setCleanLinkTrackers(!KiwigramFeaturesConfig.isCleanLinkTrackers());
+                refresh();
+                break;
+            case ID_SHOW_MSG_SECONDS:
+                KiwigramFeaturesConfig.setShowMessageSeconds(!KiwigramFeaturesConfig.isShowMessageSeconds());
+                refresh();
+                break;
+            case ID_SHOW_PROFILE_ID_REG:
+                KiwigramFeaturesConfig.setShowProfileIdAndRegDate(!KiwigramFeaturesConfig.isShowProfileIdAndRegDate());
+                refresh();
                 break;
         }
     }

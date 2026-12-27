@@ -367,6 +367,15 @@ public class Browser {
         if (context == null || uri == null) {
             return;
         }
+        if (org.telegram.messenger.KiwigramFeaturesConfig.isCleanLinkTrackers()) {
+            try {
+                String rawUrl = uri.toString();
+                String cleanedUrl = org.telegram.messenger.KiwigramSmartTools.cleanSingleUrl(rawUrl);
+                if (cleanedUrl != null && !cleanedUrl.equals(rawUrl)) {
+                    uri = Uri.parse(cleanedUrl);
+                }
+            } catch (Throwable ignore) {}
+        }
         FeedReports.pendingLink.opened(uri.toString()); // a chat's open_link, sent at the open
         if (!keepWebAuthTokens) {
             uri = withoutWebAuthTokens(uri);

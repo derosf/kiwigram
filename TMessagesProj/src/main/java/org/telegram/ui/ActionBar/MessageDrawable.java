@@ -358,8 +358,6 @@ public class MessageDrawable extends Drawable {
             newRad = overrideRoundRadius;
         } else if (overrideRounding > 0) {
             newRad = 0;
-        } else if (KiwigramThemeConfig.isPixelExpressiveBubbles()) {
-            newRad = dp(Math.max(22, SharedConfig.bubbleRadius));
         } else {
             newRad = dp(SharedConfig.bubbleRadius);
         }
@@ -396,7 +394,7 @@ public class MessageDrawable extends Drawable {
 
         boolean drawWithShadow = KiwigramThemeConfig.isMessageShadowEnabled();
         int shadowStrength = KiwigramThemeConfig.getMessageShadowStrength();
-        boolean hideTail = KiwigramThemeConfig.isHideMessageTail() || KiwigramThemeConfig.isPixelExpressiveBubbles();
+        boolean hideTail = KiwigramThemeConfig.isHideMessageTail();
         int shadowColor = getColor(isOut ? Theme.key_chat_outBubbleShadow : Theme.key_chat_inBubbleShadow);
         if (lastHideTail != hideTail || lastDrawWithShadow != drawWithShadow || lastShadowStrength != shadowStrength || currentBackgroundDrawableRadius[idx2][idx] != newRad || (drawWithShadow && shadowDrawableColor[idx] != shadowColor) || backgroundDrawableColor[idx2][idx] != color) {
             lastHideTail = hideTail;
@@ -629,9 +627,6 @@ public class MessageDrawable extends Drawable {
         } else if (currentType == TYPE_PREVIEW) {
             rad = dp(6);
             nearRad = dp(6);
-        } else if (KiwigramThemeConfig.isPixelExpressiveBubbles()) {
-            rad = dp(Math.max(21, SharedConfig.bubbleRadius));
-            nearRad = dp(5);
         } else {
             rad = dp(SharedConfig.bubbleRadius);
             nearRad = dp(Math.min(6, SharedConfig.bubbleRadius));
@@ -695,9 +690,6 @@ public class MessageDrawable extends Drawable {
         } else if (currentType == TYPE_PREVIEW) {
             rad = dp(6);
             nearRad = dp(6);
-        } else if (KiwigramThemeConfig.isPixelExpressiveBubbles()) {
-            rad = dp(Math.max(21, SharedConfig.bubbleRadius));
-            nearRad = dp(5);
         } else {
             rad = dp(SharedConfig.bubbleRadius);
             nearRad = dp(Math.min(6, SharedConfig.bubbleRadius));
@@ -733,7 +725,7 @@ public class MessageDrawable extends Drawable {
         if (rad > heightHalf) {
             rad = heightHalf;
         }
-        final boolean kiwiHideTail = KiwigramThemeConfig.isHideMessageTail() || KiwigramThemeConfig.isPixelExpressiveBubbles();
+        final boolean kiwiHideTail = KiwigramThemeConfig.isHideMessageTail();
         if (isOut) {
             // LEFT-BOTTOM <- RIGHT-BOTTOM
             if (drawFullBubble || currentType == TYPE_PREVIEW || customPaint || drawFullBottom) {

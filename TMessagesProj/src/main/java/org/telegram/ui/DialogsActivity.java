@@ -519,6 +519,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private boolean storyHintShown;
     private FragmentFloatingButton floatingButton3;
     private FragmentFloatingButton floatingButtonStories;
+    private LinearLayout kiwigramPillHeader;
+    private FrameLayout kiwigramSearchPill;
+    private ImageView kiwigramSearchPillIcon;
+    private FrameLayout kiwigramTitlePill;
+    private TextView kiwigramTitlePillText;
+    private FrameLayout kiwigramMenuPill;
+    private ImageView kiwigramMenuPillIcon;
     private ButtonWithCounterView addChatsToCommunityButton;
     private ChatActivityFadeView communityBottomFadeView;
     private ChatAvatarContainer avatarContainer;
@@ -1628,7 +1635,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private void updateStoriesViewAlpha(float alpha) {
         final float factorSearch = Utilities.clamp(searchAnimationProgress * 2, 1f, 0f);
-        dialogStoriesCell.setAlpha((1f - progressToActionMode) * alpha * progressToDialogStoriesCell * (1f - factorSearch));
+        float storiesVisibility = (1f - progressToActionMode) * alpha * progressToDialogStoriesCell * (1f - factorSearch);
         float containersAlpha;
 
         if (hasStories || animateToHasStories) {
@@ -1642,9 +1649,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 dialogStoriesCell.setTranslationY(-dp(DialogStoriesCell.HEIGHT_IN_DP) - dp(8));
                 dialogStoriesCell.setProgressToCollapse(1f);
                 containersAlpha = 1f - progressToDialogStoriesCell;
+                storiesVisibility = 0f;
             } else {
                 dialogStoriesCell.setTranslationY(Math.max(scrollYOffset, -getMaxScrollYOffsetWithoutSearch()) + storiesYOffset + storiesOverscroll / 2f - dp(8));
                 dialogStoriesCell.setProgressToCollapse(p, !rightSlidingDialogContainer.hasFragment());
+                // Kiwigram: keep stories hidden when collapsed so top 3-pill header stays clean & static;
+                // stories appear smoothly ONLY when pulled open from the top!
+                if (kiwigramPillHeader != null) {
+                    float pullOpenFade = Utilities.clamp((0.88f - p) / 0.30f, 1f, 0f);
+                    storiesVisibility *= pullOpenFade;
+                }
                 if (!animateToHasStories) {
                     containersAlpha = 1f - progressToDialogStoriesCell;
                 } else {
@@ -1657,12 +1671,31 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 dialogStoriesCell.setTranslationY(-dp(DialogStoriesCell.HEIGHT_IN_DP) + Math.max(scrollYOffset, -getMaxScrollYOffsetWithoutSearch()) - dp(8));
                 dialogStoriesCell.setProgressToCollapse(1f);
                 dialogStoriesCell.setClipTop((int) (AndroidUtilities.statusBarHeight - dialogStoriesCell.getY()));
+                if (kiwigramPillHeader != null) {
+                    storiesVisibility = 0f;
+                }
             }
             containersAlpha = 1f - progressToDialogStoriesCell;
 
             actionBar.setTranslationY(0);
         }
+        dialogStoriesCell.setAlpha(storiesVisibility);
         containersAlpha *= (1f - factorSearch);
+
+        if (kiwigramPillHeader != null) {
+            // 3-pill header NEVER morphs or shrinks with chat/stories state; only fades out for search or actionMode
+            float pillAlpha = (1f - progressToActionMode) * (1f - factorSearch);
+            kiwigramPillHeader.setAlpha(pillAlpha);
+            kiwigramPillHeader.setVisibility(pillAlpha > 0.02f ? View.VISIBLE : View.INVISIBLE);
+            actionBar.getTitlesContainer().setAlpha(0f);
+            actionBar.getTitlesContainer().setVisibility(View.INVISIBLE);
+            actionBar.getAdditionalSubTitleOverlayContainer().setAlpha(0f);
+            actionBar.getAdditionalSubTitleOverlayContainer().setVisibility(View.INVISIBLE);
+            if (optionsItem != null) {
+                optionsItem.setVisibility(View.GONE);
+            }
+            return;
+        }
         if (containersAlpha != 1f) {
             actionBar.getTitlesContainer().setPivotY(AndroidUtilities.statusBarHeight);
             actionBar.getTitlesContainer().setPivotX(dp(20));
@@ -3460,9 +3493,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 actionBar.setTitle(ssb, statusDrawable);
                 actionBar.setSubtitle(null);
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
+                if (TextUtils.isEmpty(searchString) && initialDialogsType == DIALOGS_TYPE_DEFAULT) {
+                    setupKiwigramPillHeader(context);
+                }
             }
             if (folderId == 0) {
-                actionBar.setSupportsHolidayImage(true);
+                actionBar.setSupportsHolidayImage(false);
             }
         }
         //if (!onlySelect || initialDialogsType == DIALOGS_TYPE_FORWARD) {
@@ -4047,16 +4083,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             ThemeBind.backgroundColor(viewPage.listView, Theme.key_windowBackgroundGray, getResourceProvider());
             viewPage.listView.addItemDecoration(new RecyclerView.ItemDecoration() {
                 private final Paint tilePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                private final RectF tileRect = new RectF();
                 private final Paint tileStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                private final Paint tileShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                private final RectF tileRect = new RectF();
+                private final RectF shadowRect = new RectF();
 
                 @Override
                 public void getItemOffsets(@NonNull Rect outRect, @NonNull View view, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
                     if (view instanceof DialogCell) {
                         int listStyle = org.telegram.ui.ActionBar.KiwigramThemeConfig.getChatListStyle();
                         if (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_PIXEL_TILES) {
-                            outRect.top = dp(3);
-                            outRect.bottom = dp(3);
+                            outRect.top = dp(2.5f);
+                            outRect.bottom = dp(2.5f);
                         } else if (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES) {
                             outRect.top = dp(1.5f);
                             outRect.bottom = dp(1.5f);
@@ -4066,37 +4104,35 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
                 @Override
                 public void onDraw(@NonNull Canvas c, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
-                    final int baseBg = Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider());
-                    final int accent = Theme.getColor(Theme.key_featuredStickers_addButton, getResourceProvider());
                     final boolean dark = Theme.isCurrentThemeDark();
-                    final boolean pixelM3 = org.telegram.ui.ActionBar.KiwigramThemeConfig.isPixelExpressiveUi();
-                    int baseTileColor;
-                    int pinnedTileColor;
-                    if (pixelM3 && dark) {
-                        // Crisp, clearly distinct Pixel OS M3 tonal card surface over deep dark background
-                        baseTileColor = ColorUtils.blendARGB(0xFF1F2723, accent, 0.14f);
-                        pinnedTileColor = ColorUtils.blendARGB(0xFF25312B, accent, 0.21f);
-                    } else if (pixelM3) {
-                        baseTileColor = 0xFFFFFFFF;
-                        pinnedTileColor = ColorUtils.blendARGB(0xFFFFFFFF, accent, 0.08f);
-                    } else {
-                        baseTileColor = baseBg;
-                        pinnedTileColor = ColorUtils.blendARGB(baseBg, accent, dark ? 0.11f : 0.07f);
-                    }
+                    final int bgGray = Theme.getColor(Theme.key_windowBackgroundGray, getResourceProvider());
+                    final int accent = Theme.getColor(Theme.key_featuredStickers_addButton, getResourceProvider());
+                    final int baseTileColor = dark
+                            ? ColorUtils.blendARGB(ColorUtils.blendARGB(bgGray, 0xFF28313D, 0.62f), accent, 0.05f)
+                            : ColorUtils.blendARGB(0xFFFFFFFF, accent, 0.02f);
+                    final int pinnedTileColor = dark
+                            ? ColorUtils.blendARGB(baseTileColor, accent, 0.08f)
+                            : ColorUtils.blendARGB(0xFFFFFFFF, accent, 0.06f);
                     final int surfaceAlpha = org.telegram.ui.ActionBar.KiwigramThemeConfig.getSurfaceAlpha();
                     final int listStyle = org.telegram.ui.ActionBar.KiwigramThemeConfig.getChatListStyle();
                     final int globalR = org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp();
                     final float marginX = listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC ? 0f
                             : (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? dp(8) : dp(10));
-                    final float marginY = listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC ? 0f
-                            : (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? dp(1f) : dp(1.5f));
                     final float radius = listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC ? 0f
-                            : (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? dp(Math.min(16, globalR)) : dp(Math.min(20, globalR)));
-                    if (pixelM3 && listStyle != org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC) {
+                            : (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? dp(Math.min(15, globalR)) : dp(Math.min(18, globalR)));
+
+                    final boolean drawCards = listStyle != org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC;
+                    if (drawCards) {
                         tileStrokePaint.setStyle(Paint.Style.STROKE);
-                        tileStrokePaint.setStrokeWidth(dp(0.9f));
-                        tileStrokePaint.setColor(dark ? ColorUtils.setAlphaComponent(0xFFFFFFFF, 18) : ColorUtils.setAlphaComponent(accent, 24));
+                        tileStrokePaint.setStrokeWidth(dp(0.65f));
+                        tileStrokePaint.setColor(dark
+                                ? ColorUtils.setAlphaComponent(0xFFFFFFFF, 16)
+                                : ColorUtils.setAlphaComponent(accent, 22));
+                        tileShadowPaint.setColor(dark
+                                ? ColorUtils.setAlphaComponent(0xFF000000, 32)
+                                : ColorUtils.setAlphaComponent(0xFF000000, 12));
                     }
+
                     for (int i = 0, count = parent.getChildCount(); i < count; i++) {
                         View child = parent.getChildAt(i);
                         if (!(child instanceof DialogCell)) {
@@ -4105,8 +4141,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         if (child.getHeight() <= dp(8) || child.getAlpha() <= 0f) {
                             continue;
                         }
-                        float top = child.getTop() + child.getTranslationY() + marginY;
-                        float bottom = child.getBottom() + child.getTranslationY() - marginY;
+                        float top = child.getTop() + child.getTranslationY();
+                        float bottom = child.getBottom() + child.getTranslationY();
                         if (bottom <= top) {
                             continue;
                         }
@@ -4122,8 +4158,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             c.save();
                             c.scale(child.getScaleX(), child.getScaleY(), tileRect.centerX(), tileRect.centerY());
                         }
+                        if (drawCards) {
+                            shadowRect.set(tileRect.left, tileRect.top + dp(1.2f), tileRect.right, tileRect.bottom + dp(1.2f));
+                            c.drawRoundRect(shadowRect, radius, radius, tileShadowPaint);
+                        }
                         c.drawRoundRect(tileRect, radius, radius, tilePaint);
-                        if (pixelM3 && listStyle != org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC) {
+                        if (drawCards) {
                             c.drawRoundRect(tileRect, radius, radius, tileStrokePaint);
                         }
                         if (scaled) {
@@ -4793,14 +4833,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         contentView.addView(floatingButtonStories, FragmentFloatingButton.createSubButtonLayoutParams());
 
         floatingButton3 = new FragmentFloatingButton(context, resourceProvider);
-        boolean wantExtFabInit = initialDialogsType != DIALOGS_TYPE_WIDGET && !onlySelect && folderId == 0 && communityId == 0
-                && org.telegram.ui.ActionBar.KiwigramThemeConfig.isPixelExtendedFab();
-        contentView.addView(floatingButton3, wantExtFabInit
-                ? LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 52, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.BOTTOM, 16, 0, 16, 16)
-                : FragmentFloatingButton.createDefaultLayoutParams());
-        if (wantExtFabInit) {
-            floatingButton3.setPixelExtendedLabel("Написать");
-        }
+        contentView.addView(floatingButton3, FragmentFloatingButton.createDefaultLayoutParams());
         floatingButton3.setOnClickListener(v -> {
             if (parentLayout != null && parentLayout.isInPreviewMode()) {
                 finishPreviewFragment();
@@ -7173,8 +7206,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             dialogStoriesCell.updateKiwigramTitle();
         }
         if (fragmentSearchField != null && !searchIsShowed) {
-            fragmentSearchField.setVisibility(org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideChatsSearchBar() ? View.GONE : View.VISIBLE);
+            fragmentSearchField.setVisibility((kiwigramPillHeader != null || org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideChatsSearchBar()) ? View.GONE : View.VISIBLE);
         }
+        updateKiwigramPillHeaderColors();
         updateStoriesVisibility(false);
         if (resortAfterTopicsPending) {
             resortAfterTopicsPending = false;
@@ -9065,18 +9099,135 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         if (initialDialogsType == DIALOGS_TYPE_WIDGET) {
-            floatingButton3.setPixelExtendedLabel(null);
             floatingButton3.setImageResource(R.drawable.floating_check);
             floatingButton3.setContentDescription(LocaleController.getString(R.string.Done));
         } else {
-            boolean wantExt = !onlySelect && folderId == 0 && communityId == 0
-                    && org.telegram.ui.ActionBar.KiwigramThemeConfig.isPixelExtendedFab();
-            floatingButton3.setPixelExtendedLabel(wantExt ? "Написать" : null);
             floatingButton3.setImageResource(R.drawable.filled_fab_compose_32);
             floatingButton3.setContentDescription(LocaleController.getString(R.string.NewMessageTitle));
         }
         if (actionBar != null && !onlySelect && folderId == 0 && communityId == 0) {
             actionBar.setSubtitle(null);
+        }
+    }
+
+    /**
+     * Builds the static 3-pill Materialless top header: [Search Circle] [ Centered Kiwigram Pill ] [Menu Circle].
+     * Never morphs when chats scroll or open; stories pull down cleanly underneath without any duplicate logo.
+     */
+    private void setupKiwigramPillHeader(Context context) {
+        if (actionBar == null || context == null || kiwigramPillHeader != null) return;
+        kiwigramPillHeader = new LinearLayout(context);
+        kiwigramPillHeader.setOrientation(LinearLayout.HORIZONTAL);
+        kiwigramPillHeader.setGravity(Gravity.CENTER_VERTICAL);
+        kiwigramPillHeader.setPadding(dp(10), 0, dp(10), 0);
+
+        // Left pill: Search button
+        kiwigramSearchPill = new FrameLayout(context);
+        kiwigramSearchPill.setClickable(true);
+        kiwigramSearchPill.setContentDescription(getString(R.string.Search));
+        org.telegram.ui.Components.ScaleStateListAnimator.apply(kiwigramSearchPill, 0.06f, 1.3f);
+        kiwigramSearchPillIcon = new ImageView(context);
+        kiwigramSearchPillIcon.setScaleType(ImageView.ScaleType.CENTER);
+        kiwigramSearchPillIcon.setImageResource(R.drawable.outline_header_search);
+        kiwigramSearchPill.addView(kiwigramSearchPillIcon, LayoutHelper.createFrame(24, 24, Gravity.CENTER));
+        kiwigramSearchPill.setOnClickListener(v -> {
+            if (fragmentSearchField != null && fragmentSearchFieldWatcher != null) {
+                fragmentSearchField.setVisibility(View.VISIBLE);
+                showSearch(true, false, true);
+                fragmentSearchFieldWatcher.toggleSearch(true);
+                fragmentSearchField.editText.requestFocus();
+                AndroidUtilities.showKeyboard(fragmentSearchField.editText);
+            }
+        });
+        kiwigramPillHeader.addView(kiwigramSearchPill, LayoutHelper.createLinear(44, 44));
+
+        // Center pill: Clean centered Kiwigram title (no holiday garland)
+        kiwigramTitlePill = new FrameLayout(context);
+        kiwigramTitlePill.setClickable(true);
+        org.telegram.ui.Components.ScaleStateListAnimator.apply(kiwigramTitlePill, 0.025f, 1.2f);
+        kiwigramTitlePillText = new TextView(context);
+        kiwigramTitlePillText.setSingleLine(true);
+        kiwigramTitlePillText.setEllipsize(TextUtils.TruncateAt.END);
+        kiwigramTitlePillText.setGravity(Gravity.CENTER);
+        kiwigramTitlePillText.setTypeface(AndroidUtilities.bold());
+        kiwigramTitlePillText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 19.5f);
+        kiwigramTitlePillText.setText(org.telegram.ui.ActionBar.KiwigramThemeConfig.resolveChatHeaderTitle(currentAccount));
+        kiwigramTitlePill.addView(kiwigramTitlePillText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER, 16, 0, 16, 0));
+        kiwigramTitlePill.setOnClickListener(v -> scrollToTop(true, true));
+        kiwigramPillHeader.addView(kiwigramTitlePill, LayoutHelper.createLinear(0, 44, 1f, 10, 0, 10, 0));
+
+        // Right pill: 3-dots options menu
+        kiwigramMenuPill = new FrameLayout(context);
+        kiwigramMenuPill.setClickable(true);
+        kiwigramMenuPill.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
+        org.telegram.ui.Components.ScaleStateListAnimator.apply(kiwigramMenuPill, 0.06f, 1.3f);
+        kiwigramMenuPillIcon = new ImageView(context);
+        kiwigramMenuPillIcon.setScaleType(ImageView.ScaleType.CENTER);
+        kiwigramMenuPillIcon.setImageResource(R.drawable.ic_ab_other);
+        kiwigramMenuPill.addView(kiwigramMenuPillIcon, LayoutHelper.createFrame(24, 24, Gravity.CENTER));
+        kiwigramMenuPill.setOnClickListener(v -> {
+            getContactsController().loadGlobalPrivacySetting();
+            showItemOptions();
+        });
+        kiwigramMenuPill.setOnLongClickListener(v -> {
+            getContactsController().loadGlobalPrivacySetting();
+            showItemOptions();
+            return true;
+        });
+        kiwigramPillHeader.addView(kiwigramMenuPill, LayoutHelper.createLinear(44, 44));
+
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(LayoutHelper.MATCH_PARENT, ActionBar.getCurrentActionBarHeight(), Gravity.TOP | Gravity.LEFT);
+        lp.topMargin = actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0;
+        actionBar.addView(kiwigramPillHeader, lp);
+
+        if (optionsItem != null) {
+            optionsItem.setVisibility(View.GONE);
+        }
+        if (actionBar.getTitlesContainer() != null) {
+            actionBar.getTitlesContainer().setVisibility(View.INVISIBLE);
+        }
+        updateKiwigramPillHeaderColors();
+    }
+
+    private void updateKiwigramPillHeaderColors() {
+        if (kiwigramPillHeader == null) return;
+        final boolean dark = Theme.isCurrentThemeDark();
+        final int bgGray = Theme.getColor(Theme.key_windowBackgroundGray, getResourceProvider());
+        final int accent = Theme.getColor(Theme.key_featuredStickers_addButton, getResourceProvider());
+        final int headerBlur = org.telegram.ui.ActionBar.KiwigramThemeConfig.getHeaderBlurMode();
+        final int pillBase = dark
+                ? ColorUtils.blendARGB(ColorUtils.blendARGB(bgGray, 0xFF2B3543, 0.68f), accent, 0.07f)
+                : ColorUtils.blendARGB(0xFFFFFFFF, accent, 0.03f);
+        final int pillFill = headerBlur == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS
+                ? ColorUtils.setAlphaComponent(pillBase, dark ? 186 : 204)
+                : (headerBlur == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_BLUR
+                    ? ColorUtils.setAlphaComponent(pillBase, dark ? 215 : 226)
+                    : pillBase);
+        final int strokeCol = headerBlur == org.telegram.ui.ActionBar.KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS
+                ? ColorUtils.setAlphaComponent(dark ? 0xFFFFFFFF : accent, dark ? 44 : 46)
+                : ColorUtils.setAlphaComponent(dark ? 0xFFFFFFFF : accent, dark ? 18 : 24);
+        final int iconCol = Theme.getColor(Theme.key_actionBarDefaultIcon, getResourceProvider());
+        final int titleCol = Theme.getColor(Theme.key_actionBarDefaultTitle, getResourceProvider());
+
+        FrameLayout[] pills = new FrameLayout[]{kiwigramSearchPill, kiwigramTitlePill, kiwigramMenuPill};
+        for (FrameLayout pill : pills) {
+            if (pill == null) continue;
+            android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+            gd.setCornerRadius(dp(22));
+            gd.setColor(pillFill);
+            gd.setStroke(dp(0.75f), strokeCol);
+            pill.setBackground(gd);
+            pill.setElevation(dark ? 0f : dp(1.5f));
+        }
+        if (kiwigramSearchPillIcon != null) {
+            kiwigramSearchPillIcon.setColorFilter(iconCol, PorterDuff.Mode.SRC_IN);
+        }
+        if (kiwigramMenuPillIcon != null) {
+            kiwigramMenuPillIcon.setColorFilter(iconCol, PorterDuff.Mode.SRC_IN);
+        }
+        if (kiwigramTitlePillText != null) {
+            kiwigramTitlePillText.setText(org.telegram.ui.ActionBar.KiwigramThemeConfig.resolveChatHeaderTitle(currentAccount));
+            kiwigramTitlePillText.setTextColor(titleCol);
         }
     }
 
@@ -14159,7 +14310,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         final float factor0 = isSupportSearch() ? 1 : 0;
         final float factor1 = (1f - actionModeVisible) * (1f - animatorDoneButtonVisible.getFloatValue());
-        final float factor2 = Math.max(searchFieldVisible, alphaByScrollOffset * (1f - getRightSlidingProgress()));
+        final float factor2 = kiwigramPillHeader != null
+                ? searchFieldVisible
+                : Math.max(searchFieldVisible, alphaByScrollOffset * (1f - getRightSlidingProgress()));
 
         final float alpha = factor0 * factor1 * factor2;
 
@@ -14581,14 +14734,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             cellDelegateThemeColors();
             updateExtraThemeColors();
             if (floatingButton3 != null) {
-                boolean wantExt = initialDialogsType != DIALOGS_TYPE_WIDGET && !onlySelect && folderId == 0 && communityId == 0
-                        && org.telegram.ui.ActionBar.KiwigramThemeConfig.isPixelExtendedFab();
-                floatingButton3.setPixelExtendedLabel(wantExt ? "Написать" : null);
                 floatingButton3.updateColors();
             }
             if (actionBar != null && !onlySelect && folderId == 0 && communityId == 0) {
                 actionBar.setSubtitle(null);
             }
+            updateKiwigramPillHeaderColors();
             if (fragmentView != null) {
                 fragmentView.invalidate();
             }

@@ -762,6 +762,24 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         drawMonoforumAvatar = false;
         drawCommunityAvatar = false;
         avatarImage.setRoundRadius(dp(26));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, android.graphics.Outline outline) {
+                    int style = org.telegram.ui.ActionBar.KiwigramThemeConfig.getChatListStyle();
+                    if (style == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC) {
+                        outline.setRect(0, 0, view.getWidth(), view.getHeight());
+                    } else {
+                        int mx = style == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? dp(8) : dp(10);
+                        int r = dp(Math.min(
+                                style == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? 15 : 18,
+                                org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp()));
+                        outline.setRoundRect(mx, 0, Math.max(mx, view.getWidth() - mx), view.getHeight(), r);
+                    }
+                }
+            });
+            setClipToOutline(true);
+        }
         for (int i = 0; i < thumbImage.length; ++i) {
             thumbImage[i] = new ImageReceiver(this);
             thumbImage[i].ignoreNotifications = true;

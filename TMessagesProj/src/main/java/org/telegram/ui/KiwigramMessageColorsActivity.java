@@ -117,7 +117,6 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
 
         items.add(UItem.asHeader("Обои и тема чата (Google Сообщения)"));
         items.add(UItem.asCheck(ID_MATERIAL_YOU_MESSAGES, "Material You на сообщения и фон").setChecked(KiwigramThemeConfig.isMaterialYouMessages()));
-        items.add(UItem.asCheck(ID_EXPRESSIVE_BUBBLES, "Группировка пузырей (Google Сообщения)").setChecked(KiwigramThemeConfig.isPixelExpressiveBubbles()));
         if (googleMessagesPickerCard != null) {
             items.add(UItem.asCustomShadow(googleMessagesPickerCard, LayoutHelper.WRAP_CONTENT));
         }

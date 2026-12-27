@@ -146,10 +146,10 @@ public class KiwigramThemeConfig {
     private static boolean hasOutBubbleGradient = false;
     private static int outBubbleGradientColor = 0xFF1976D2;
     private static int weatherIntensity = 100; // 30..180 percent
-    private static boolean pixelExpressiveUi = true;
-    private static boolean pixelAtAGlance = true;
-    private static boolean pixelExtendedFab = true;
-    private static boolean pixelExpressiveBubbles = true;
+    private static boolean pixelExpressiveUi = false;
+    private static boolean pixelAtAGlance = false;
+    private static boolean pixelExtendedFab = false;
+    private static boolean pixelExpressiveBubbles = false;
     private static int headerBlurMode = BLUR_MODE_NONE;
 
     public static final int DEFAULT_ACCENT = 0xFF4F8A24;
@@ -188,7 +188,7 @@ public class KiwigramThemeConfig {
     private static boolean hasCustomHeaderColor = false;
     private static int customHeaderColor = 0xFF1A202C;
     private static boolean materialYouMessages = true;
-    private static int chatWallpaperStyle = CHAT_WP_STYLE_WAVES;
+    private static int chatWallpaperStyle = CHAT_WP_STYLE_GRADIENT;
     private static int chatWallpaperPreset = -1; // -1 = follow active accent, 0..9 = Google Messages palette
     private static KiwigramMaterialWallpaperDrawable cachedMaterialWallpaper;
 
@@ -319,7 +319,7 @@ public class KiwigramThemeConfig {
         hasCustomHeaderColor = prefs.contains(KEY_CUSTOM_HEADER_COLOR);
         customHeaderColor = prefs.getInt(KEY_CUSTOM_HEADER_COLOR, 0xFF1A202C);
         materialYouMessages = prefs.getBoolean(KEY_MATERIAL_YOU_MESSAGES, true);
-        chatWallpaperStyle = Math.max(CHAT_WP_STYLE_GRADIENT, Math.min(CHAT_WP_STYLE_ORIGINAL, prefs.getInt(KEY_CHAT_WALLPAPER_STYLE, CHAT_WP_STYLE_WAVES)));
+        chatWallpaperStyle = Math.max(CHAT_WP_STYLE_GRADIENT, Math.min(CHAT_WP_STYLE_ORIGINAL, prefs.getInt(KEY_CHAT_WALLPAPER_STYLE, CHAT_WP_STYLE_GRADIENT)));
         chatWallpaperPreset = Math.max(-1, Math.min(GOOGLE_CHAT_PRESET_COLORS.length - 1, prefs.getInt(KEY_CHAT_WALLPAPER_PRESET, -1)));
         avatarShape = KiwigramAvatarShape.sanitize(prefs.getInt(KEY_AVATAR_SHAPE + "_" + getCurrentAccountTag(), KiwigramAvatarShape.CIRCLE));
         KiwigramAvatarShape.current = avatarShape;
@@ -356,10 +356,10 @@ public class KiwigramThemeConfig {
         hasOutBubbleGradient = prefs.contains(KEY_OUT_BUBBLE_GRADIENT);
         outBubbleGradientColor = prefs.getInt(KEY_OUT_BUBBLE_GRADIENT, 0xFF1976D2);
         weatherIntensity = Math.max(30, Math.min(180, prefs.getInt(KEY_WEATHER_INTENSITY, 100)));
-        pixelExpressiveUi = prefs.getBoolean(KEY_PIXEL_EXPRESSIVE_UI, true);
-        pixelAtAGlance = prefs.getBoolean(KEY_PIXEL_AT_A_GLANCE, true);
-        pixelExtendedFab = prefs.getBoolean(KEY_PIXEL_EXTENDED_FAB, true);
-        pixelExpressiveBubbles = prefs.getBoolean(KEY_PIXEL_EXPRESSIVE_BUBBLES, true);
+        pixelExpressiveUi = false;
+        pixelAtAGlance = false;
+        pixelExtendedFab = false;
+        pixelExpressiveBubbles = false;
         headerBlurMode = Math.max(BLUR_MODE_NONE, Math.min(BLUR_MODE_LIQUID_GLASS, prefs.getInt(KEY_HEADER_BLUR_MODE, BLUR_MODE_NONE)));
 
         updateHasAny();
@@ -443,7 +443,7 @@ public class KiwigramThemeConfig {
         final float contrastBoost = monetContrastLevel == CONTRAST_HIGH ? 1.35f : (monetContrastLevel == CONTRAST_MEDIUM ? 1.18f : 1.0f);
 
         Context ctx = ApplicationLoader.applicationContext;
-        if (useWallpaperColors && monetPaletteStyle == PALETTE_TONAL && monetTintStrength == 100 && monetContrastLevel == CONTRAST_STANDARD
+        if (!hasAccent && useWallpaperColors && monetPaletteStyle == PALETTE_TONAL && monetTintStrength == 100 && monetContrastLevel == CONTRAST_STANDARD
                 && ctx != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
                 if (dark) {
@@ -550,7 +550,7 @@ public class KiwigramThemeConfig {
             return dark ? 0xFF2E3138 : 0xFFE2E5EC;
         }
         Context ctx = ApplicationLoader.applicationContext;
-        if (useWallpaperColors && monetPaletteStyle == PALETTE_TONAL && monetTintStrength == 100 && monetContrastLevel == CONTRAST_STANDARD
+        if (!hasAccent && useWallpaperColors && monetPaletteStyle == PALETTE_TONAL && monetTintStrength == 100 && monetContrastLevel == CONTRAST_STANDARD
                 && ctx != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
                 int res = dark ? android.R.color.system_accent1_700 : android.R.color.system_accent1_100;
@@ -2254,11 +2254,12 @@ public class KiwigramThemeConfig {
             if (isDark) {
                 float[] hsv = new float[3];
                 Color.colorToHSV(effAccent, hsv);
-                if (hsv[2] < 0.62f) {
-                    effAccent = lightenColor(effAccent, 0.24f);
+                if (hsv[2] < 0.48f) {
+                    hsv[2] = Math.min(0.68f, hsv[2] + 0.22f);
+                    effAccent = Color.HSVToColor(0xFF, hsv);
                 }
             }
-            effDark = isDark ? lightenColor(effAccent, 0.16f) : darkenColor(effAccent, 0.85f);
+            effDark = isDark ? lightenColor(effAccent, 0.12f) : darkenColor(effAccent, 0.85f);
             effLight = lightenColor(effAccent, 0.16f);
         } else if (useWallpaperColors && isWallpaperColorsSupported()) {
             effAccent = getSystemWallpaperAccent(isDark);
@@ -2543,8 +2544,54 @@ public class KiwigramThemeConfig {
                     || key == Theme.key_chat_msgIvButtonPrimaryIn
                     || key == Theme.key_chat_msgIvButtonPrimaryInPressed
                     || key == Theme.key_chat_msgIvButtonPrimaryOut
-                    || key == Theme.key_chat_msgIvButtonPrimaryOutPressed) {
+                    || key == Theme.key_chat_msgIvButtonPrimaryOutPressed
+                    || key == Theme.key_chats_sentCheck
+                    || key == Theme.key_chats_sentReadCheck
+                    || key == Theme.key_chats_sentClock
+                    || key == Theme.key_chats_mentionIcon
+                    || key == Theme.key_chats_onlineCircle
+                    || key == Theme.key_chats_verifiedBackground
+                    || key == Theme.key_profile_verifiedBackground
+                    || key == Theme.key_avatar_backgroundSaved
+                    || key == Theme.key_avatar_background2Saved
+                    || key == Theme.key_chat_emojiPanelIconSelected
+                    || key == Theme.key_chat_inMediaIcon
+                    || key == Theme.key_chat_inFileBackground
+                    || key == Theme.key_chat_inLoader
+                    || key == Theme.key_chat_outLoader
+                    || key == Theme.key_player_buttonActive
+                    || key == Theme.key_inappPlayerPerformer
+                    || key == Theme.key_progressCircle
+                    || key == Theme.key_dialogIcon
+                    || key == Theme.key_dialogLineProgress
+                    || key == Theme.key_switchTrackBlueChecked
+                    || key == Theme.key_switchTrackBlueThumbChecked
+                    || key == Theme.key_chat_messagePanelVoiceLockBackground
+                    || key == Theme.key_chat_recordedVoiceBackground
+                    || key == Theme.key_chat_recordedVoiceProgressInner
+                    || key == Theme.key_actionBarActionModeDefaultIcon
+                    || key == Theme.key_chats_secretIcon
+                    || key == Theme.key_chats_secretName) {
                 return effAccent;
+            }
+            if (key == Theme.key_chat_selectedBackground) {
+                return androidx.core.graphics.ColorUtils.setAlphaComponent(effAccent, isDark ? 48 : 34);
+            }
+            if (key == Theme.key_chat_textSelectBackground) {
+                return androidx.core.graphics.ColorUtils.setAlphaComponent(effAccent, isDark ? 80 : 62);
+            }
+            if (key == Theme.key_switchTrackBlue || key == Theme.key_switchTrackBlueThumb) {
+                return androidx.core.graphics.ColorUtils.setAlphaComponent(effAccent, isDark ? 120 : 96);
+            }
+            if (key == Theme.key_chat_inSiteNameText
+                    || key == Theme.key_chat_inViaBotNameText
+                    || key == Theme.key_chat_inForwardedNameText
+                    || key == Theme.key_chat_outSiteNameText
+                    || key == Theme.key_chat_outViaBotNameText
+                    || key == Theme.key_chat_outForwardedNameText
+                    || ((!materialYouMessages || chatWallpaperPreset < 0)
+                        && (key == Theme.key_chat_inReplyLine || key == Theme.key_chat_inReplyNameText))) {
+                return isDark ? effLight : effDark;
             }
             if (key == Theme.key_chat_botKeyboardButtonBackground) {
                 return androidx.core.graphics.ColorUtils.setAlphaComponent(effAccent, isDark ? 128 : 76);
@@ -2616,34 +2663,18 @@ public class KiwigramThemeConfig {
             }
         } else if (materialYouMessages && !nothingDesign && !customAtThemeSurfaces) {
             final int chatAccent = getActiveChatAccentColor(isDark);
-            final int myOutBubble;
-            final int myOutGrad2;
-            final int myOutGrad3;
-            if (pixelExpressiveUi) {
-                // Authentic Google Messages / Pixel OS Material 3 Expressive pastel tonal outgoing bubble in Dark mode!
-                myOutBubble = isDark
-                        ? androidx.core.graphics.ColorUtils.blendARGB(chatAccent, 0xFFFFFFFF, 0.56f)
-                        : androidx.core.graphics.ColorUtils.blendARGB(chatAccent, 0xFF000000, 0.04f);
-                myOutGrad2 = myOutBubble;
-                myOutGrad3 = myOutBubble;
-            } else {
-                myOutBubble = isDark
-                        ? androidx.core.graphics.ColorUtils.blendARGB(0xFF1A2230, chatAccent, 0.72f)
-                        : androidx.core.graphics.ColorUtils.blendARGB(chatAccent, 0xFF000000, 0.04f);
-                myOutGrad2 = isDark
-                        ? androidx.core.graphics.ColorUtils.blendARGB(myOutBubble, lightenColor(chatAccent, 0.14f), 0.30f)
-                        : androidx.core.graphics.ColorUtils.blendARGB(myOutBubble, darkenColor(chatAccent, 0.92f), 0.35f);
-                myOutGrad3 = isDark
-                        ? androidx.core.graphics.ColorUtils.blendARGB(myOutBubble, darkenColor(chatAccent, 0.82f), 0.40f)
-                        : darkenColor(myOutBubble, 0.90f);
-            }
-            final boolean lightOutBubble = androidx.core.graphics.ColorUtils.calculateLuminance(myOutBubble) > 0.42;
-            final int onOutBubble = lightOutBubble
-                    ? androidx.core.graphics.ColorUtils.blendARGB(chatAccent, 0xFF0A140E, 0.88f)
-                    : 0xFFFFFFFF;
-            final int onOutBubbleSub = lightOutBubble
-                    ? androidx.core.graphics.ColorUtils.setAlphaComponent(onOutBubble, 185)
-                    : 0xCCFFFFFF;
+            final int myOutBubble = isDark
+                    ? androidx.core.graphics.ColorUtils.blendARGB(0xFF1A2230, chatAccent, 0.72f)
+                    : androidx.core.graphics.ColorUtils.blendARGB(chatAccent, 0xFF000000, 0.04f);
+            final int myOutGrad2 = isDark
+                    ? androidx.core.graphics.ColorUtils.blendARGB(myOutBubble, lightenColor(chatAccent, 0.14f), 0.30f)
+                    : androidx.core.graphics.ColorUtils.blendARGB(myOutBubble, darkenColor(chatAccent, 0.92f), 0.35f);
+            final int myOutGrad3 = isDark
+                    ? androidx.core.graphics.ColorUtils.blendARGB(myOutBubble, darkenColor(chatAccent, 0.82f), 0.40f)
+                    : darkenColor(myOutBubble, 0.90f);
+            final boolean lightOutBubble = androidx.core.graphics.ColorUtils.calculateLuminance(myOutBubble) > 0.46;
+            final int onOutBubble = lightOutBubble ? 0xFF101418 : 0xFFFFFFFF;
+            final int onOutBubbleSub = lightOutBubble ? 0xB3101418 : 0xCCFFFFFF;
 
             if (key == Theme.key_chat_outBubble || key == Theme.key_chat_outBubbleGradient1 || key == Theme.key_chat_compact_outBackground) {
                 return myOutBubble;
@@ -2707,13 +2738,13 @@ public class KiwigramThemeConfig {
             final int chatAccent = getActiveChatAccentColor(isDark);
             if (key == Theme.key_chat_inBubble) {
                 return isDark
-                        ? androidx.core.graphics.ColorUtils.blendARGB(pixelExpressiveUi ? 0xFF1F2622 : 0xFF181D26, chatAccent, pixelExpressiveUi ? 0.14f : 0.24f)
-                        : androidx.core.graphics.ColorUtils.blendARGB(0xFFF0F4F2, chatAccent, 0.10f);
+                        ? androidx.core.graphics.ColorUtils.blendARGB(0xFF181D26, chatAccent, 0.24f)
+                        : androidx.core.graphics.ColorUtils.blendARGB(0xFFFFFFFF, chatAccent, 0.12f);
             }
             if (key == Theme.key_chat_inBubbleSelected) {
                 return isDark
-                        ? androidx.core.graphics.ColorUtils.blendARGB(pixelExpressiveUi ? 0xFF28322C : 0xFF1E2532, chatAccent, 0.24f)
-                        : androidx.core.graphics.ColorUtils.blendARGB(0xFFE6ECE8, chatAccent, 0.18f);
+                        ? androidx.core.graphics.ColorUtils.blendARGB(0xFF1E2532, chatAccent, 0.34f)
+                        : androidx.core.graphics.ColorUtils.blendARGB(0xFFFFFFFF, chatAccent, 0.22f);
             }
             if (key == Theme.key_chat_inReplyLine || key == Theme.key_chat_inReplyNameText) {
                 return isDark ? lightenColor(chatAccent, 0.16f) : darkenColor(chatAccent, 0.82f);

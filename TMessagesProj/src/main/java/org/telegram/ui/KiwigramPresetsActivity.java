@@ -101,25 +101,6 @@ public class KiwigramPresetsActivity extends BaseFragment {
 
     private void initPresets() {
         presets.clear();
-        presets.add(new StylePreset("Pixel 16 Mint", "M3 Expressive • Волны",
-                0xFF9DF0B8, 0xFF4F8A24, 0xFF141E17, () -> {
-            KiwigramThemeConfig.setAccentColor(0xFF56B870);
-            KiwigramFeaturesConfig.setGlobalCornerRadiusDp(22);
-            KiwigramThemeConfig.setBlurMode(KiwigramThemeConfig.BLUR_MODE_NONE);
-            KiwigramThemeConfig.setBottomBarMaterialYou(true);
-            KiwigramThemeConfig.setBottomBarTransparency(0);
-            KiwigramThemeConfig.setChatListStyle(KiwigramThemeConfig.CHAT_LIST_PIXEL_TILES);
-            KiwigramThemeConfig.setPixelExpressiveUi(true);
-            KiwigramThemeConfig.setPixelAtAGlance(true);
-            KiwigramThemeConfig.setPixelExtendedFab(true);
-            KiwigramThemeConfig.setPixelExpressiveBubbles(true);
-            KiwigramThemeConfig.setMaterialYouMessages(true);
-            KiwigramThemeConfig.setChatWallpaperStyle(KiwigramThemeConfig.CHAT_WP_STYLE_WAVES);
-            KiwigramThemeConfig.setOutBubbleColor(null);
-            KiwigramThemeConfig.setOutBubbleGradientColor(null);
-            KiwigramFeaturesConfig.setWeatherEffect(KiwigramFeaturesConfig.WEATHER_OFF);
-        }));
-
         presets.add(new StylePreset("Pixel 16 Monet", "Обои • 24dp • Google",
                 0xFF1A73E8, 0xFF8AB4F8, 0xFFE8F0FE, () -> {
             if (KiwigramThemeConfig.isWallpaperColorsSupported()) {

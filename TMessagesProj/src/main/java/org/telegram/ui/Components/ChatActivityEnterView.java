@@ -20285,18 +20285,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
             // user 11-25: no halo around the send button while Always-AI rewrites (aiFx.drawGlow)
             if (isNewDesignSendButton) {
-                if (org.telegram.ui.ActionBar.KiwigramThemeConfig.isPixelExpressiveUi()) {
-                    // Material 3 Expressive rounded-square send button with spring shape-morph on press
-                    final float m3Rad = dp(isPressed() ? 10 : 14);
-                    int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
-                    int fill = Theme.isCurrentThemeDark()
-                            ? androidx.core.graphics.ColorUtils.blendARGB(accent, 0xFFFFFFFF, 0.44f)
-                            : accent;
-                    backgroundPaint.setColor(fill);
-                    canvas.drawRoundRect(backgroundRect, m3Rad, m3Rad, backgroundPaint);
-                } else {
-                    canvas.drawRoundRect(backgroundRect, dp(RADIUS), dp(RADIUS), backgroundPaint);
-                }
+                canvas.drawRoundRect(backgroundRect, dp(RADIUS), dp(RADIUS), backgroundPaint);
             }
             if (aiFxOn) aiFx.drawUnder(canvas, backgroundRect, backgroundPaint.getColor());
 
@@ -20576,13 +20565,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         private int drawableColor, inactiveDrawableColor, drawableInverseColor;
 
         public void updateColors() {
-            int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
-            boolean pixelDarkBtn = isNewDesignSendButton
-                    && org.telegram.ui.ActionBar.KiwigramThemeConfig.isPixelExpressiveUi()
-                    && Theme.isCurrentThemeDark();
-            int color = isNewDesignSendButton
-                    ? (pixelDarkBtn ? androidx.core.graphics.ColorUtils.blendARGB(accent, 0xFF0A140D, 0.85f) : Color.WHITE)
-                    : Theme.getColor(Theme.key_chat_messagePanelSend, resourcesProvider);
+            int color = isNewDesignSendButton ? Color.WHITE : Theme.getColor(Theme.key_chat_messagePanelSend, resourcesProvider);
             int c = Theme.getColor(Theme.key_glass_defaultIcon, resourcesProvider);
             int inverseColor = Theme.getColor(Theme.key_chat_messagePanelVoicePressed, resourcesProvider);
             if (color != drawableColor || c != inactiveDrawableColor || inverseColor != drawableInverseColor) {

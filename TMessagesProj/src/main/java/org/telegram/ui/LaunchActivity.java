@@ -511,7 +511,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         themeSwitchSunView.setVisibility(View.GONE);
         frameLayout.addView(bottomSheetTabsOverlay = new BottomSheetTabsOverlay(this));
         frameLayout.addView(new org.telegram.ui.Components.KiwigramSnowfallOverlay(this), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        AndroidUtilities.runOnUIThread(() -> org.telegram.messenger.KiwigramOtaUpdater.checkForUpdates(LaunchActivity.this, false), 3500);
+        frameLayout.addView(new org.telegram.ui.Components.KiwigramLaunchSplashOverlay(this), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         frameLayout.addView(fireworksOverlay = new FireworksOverlay(this) {
             {
                 setVisibility(GONE);

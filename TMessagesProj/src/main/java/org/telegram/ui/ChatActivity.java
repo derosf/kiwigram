@@ -36941,7 +36941,7 @@ public class ChatActivity extends BaseFragment implements
                 if (cancelled[0]) return;
                 if (ok) {
                     createArticleViewer(false).open(message, finalParsed);
-                } else {
+                } else if (!tryOpenKiwigramConfigFile(message)) {
                     try {
                         AndroidUtilities.openForView(message, getParentActivity(), themeDelegate, false);
                     } catch (Exception e) {
@@ -43263,7 +43263,7 @@ public class ChatActivity extends BaseFragment implements
                         PhotoViewer.getInstance().openPhoto(message, ChatActivity.this, message.type != 0 ? dialog_id : 0, message.type != 0 ? mergeDialogId : 0, message.type != 0 ? getTopicId() : 0, photoViewerProvider);
                         handled = true;
                     }
-                    if (!handled) {
+                    if (!handled && !tryOpenKiwigramConfigFile(message)) {
                         try {
                             AndroidUtilities.openForView(message, getParentActivity(), themeDelegate, false);
                         } catch (Exception e) {
@@ -43568,7 +43568,7 @@ public class ChatActivity extends BaseFragment implements
                     parseMarkdownAsync(message);
                     handled = true;
                 }
-                if (!handled) {
+                if (!handled && !tryOpenKiwigramConfigFile(message)) {
                     try {
                         AndroidUtilities.openForView(message, getParentActivity(), themeDelegate, false);
                     } catch (Exception e) {
@@ -48086,6 +48086,29 @@ public class ChatActivity extends BaseFragment implements
                 replyLayout.current().obj.setText(LocaleController.getString(R.string.HiddenSendersNameDescription));
             }
         }
+    }
+
+    private boolean tryOpenKiwigramConfigFile(MessageObject message) {
+        if (message == null || getParentActivity() == null) return false;
+        String fileName = message.getDocumentName();
+        if (!org.telegram.messenger.KiwigramKiwiCodec.isKiwiFileName(fileName)) return false;
+        java.io.File file = null;
+        if (!TextUtils.isEmpty(message.messageOwner.attachPath)) {
+            file = new java.io.File(message.messageOwner.attachPath);
+        }
+        if (file == null || !file.exists()) {
+            file = FileLoader.getInstance(currentAccount).getPathToMessage(message.messageOwner);
+        }
+        if (file == null || !file.exists()) {
+            if (message.getDocument() != null) {
+                FileLoader.getInstance(currentAccount).loadFile(message.getDocument(), message, FileLoader.PRIORITY_HIGH, 0);
+            }
+            android.widget.Toast.makeText(getParentActivity(), "Скачиваем конфиг .kiwi — нажмите ещё раз", android.widget.Toast.LENGTH_SHORT).show();
+            return true;
+        }
+        org.telegram.messenger.KiwigramKiwiCodec.DecodedKiwi decoded = org.telegram.messenger.KiwigramKiwiCodec.decodeFile(file);
+        org.telegram.messenger.KiwigramKiwiCodec.showApplyKiwiDialog(getParentActivity(), decoded, themeDelegate, null);
+        return true;
     }
 
     private void updateKiwigramSmartPill(CharSequence text) {

@@ -38,6 +38,7 @@ public class KiwigramAboutActivity extends BaseFragment {
     private static final int ID_GITHUB = 4;
     private static final int ID_SUPPORT = 3;
     private static final int ID_CICADA_3033 = 5;
+    private static final int ID_CHECK_OTA = 6;
 
     private UniversalRecyclerView listView;
     private FrameLayout headerCard;
@@ -121,6 +122,10 @@ public class KiwigramAboutActivity extends BaseFragment {
             items.add(UItem.asCustomShadow(headerCard, 102));
         }
 
+        items.add(UItem.asHeader("Обновления"));
+        items.add(UItem.asButton(ID_CHECK_OTA, "Проверить обновления (OTA)", "v" + org.telegram.messenger.KiwigramOtaUpdater.CURRENT_VERSION_NAME));
+        items.add(UItem.asShadow("Kiwigram автоматически уведомляет пользователей старых версий при выходе нового обновления или объявления от создателя."));
+
         items.add(UItem.asHeader("Сообщество и поддержка"));
         items.add(UItem.asButton(ID_CREATOR, "Создатель", "@derosf"));
         items.add(UItem.asButton(ID_CHANNEL, "Канал Kiwigram", "@kiwigramoffical"));
@@ -151,6 +156,11 @@ public class KiwigramAboutActivity extends BaseFragment {
                 break;
             case ID_CICADA_3033:
                 presentFragment(new KiwigramCicada3033Activity());
+                break;
+            case ID_CHECK_OTA:
+                if (getParentActivity() != null) {
+                    org.telegram.messenger.KiwigramOtaUpdater.checkForUpdates(getParentActivity(), true);
+                }
                 break;
         }
     }

@@ -165,6 +165,15 @@ public class KiwigramPluginEngine {
                     } else if ("weather".equals(tag)) {
                         if ("mode".equals(k)) KiwigramFeaturesConfig.setWeatherEffect(Integer.parseInt(v));
                         else if ("intensity".equals(k)) KiwigramThemeConfig.setWeatherIntensity(Integer.parseInt(v));
+                    } else if ("pixel".equals(tag)) {
+                        if ("expressive".equals(k)) KiwigramThemeConfig.setPixelExpressiveUi("true".equalsIgnoreCase(v));
+                        else if ("glance".equals(k)) KiwigramThemeConfig.setPixelAtAGlance("true".equalsIgnoreCase(v));
+                        else if ("fab".equals(k)) KiwigramThemeConfig.setPixelExtendedFab("true".equalsIgnoreCase(v));
+                        else if ("bubbles".equals(k)) KiwigramThemeConfig.setPixelExpressiveBubbles("true".equalsIgnoreCase(v));
+                        else if ("header-blur".equals(k)) KiwigramThemeConfig.setHeaderBlurMode(Integer.parseInt(v));
+                    } else if ("chatwp".equals(tag)) {
+                        if ("style".equals(k)) KiwigramThemeConfig.setChatWallpaperStyle(Integer.parseInt(v));
+                        else if ("my".equals(k)) KiwigramThemeConfig.setMaterialYouMessages("true".equalsIgnoreCase(v));
                     } else if ("toast".equals(tag) && "text".equals(k)) {
                         toastMsg = v;
                     }

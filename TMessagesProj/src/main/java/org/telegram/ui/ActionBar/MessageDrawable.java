@@ -394,7 +394,7 @@ public class MessageDrawable extends Drawable {
 
         boolean drawWithShadow = KiwigramThemeConfig.isMessageShadowEnabled();
         int shadowStrength = KiwigramThemeConfig.getMessageShadowStrength();
-        boolean hideTail = KiwigramThemeConfig.isHideMessageTail();
+        boolean hideTail = KiwigramThemeConfig.isHideMessageTail() || KiwigramThemeConfig.isPixelExpressiveBubbles();
         int shadowColor = getColor(isOut ? Theme.key_chat_outBubbleShadow : Theme.key_chat_inBubbleShadow);
         if (lastHideTail != hideTail || lastDrawWithShadow != drawWithShadow || lastShadowStrength != shadowStrength || currentBackgroundDrawableRadius[idx2][idx] != newRad || (drawWithShadow && shadowDrawableColor[idx] != shadowColor) || backgroundDrawableColor[idx2][idx] != color) {
             lastHideTail = hideTail;
@@ -627,6 +627,9 @@ public class MessageDrawable extends Drawable {
         } else if (currentType == TYPE_PREVIEW) {
             rad = dp(6);
             nearRad = dp(6);
+        } else if (KiwigramThemeConfig.isPixelExpressiveBubbles()) {
+            rad = dp(Math.max(21, SharedConfig.bubbleRadius));
+            nearRad = dp(5);
         } else {
             rad = dp(SharedConfig.bubbleRadius);
             nearRad = dp(Math.min(6, SharedConfig.bubbleRadius));
@@ -690,6 +693,9 @@ public class MessageDrawable extends Drawable {
         } else if (currentType == TYPE_PREVIEW) {
             rad = dp(6);
             nearRad = dp(6);
+        } else if (KiwigramThemeConfig.isPixelExpressiveBubbles()) {
+            rad = dp(Math.max(21, SharedConfig.bubbleRadius));
+            nearRad = dp(5);
         } else {
             rad = dp(SharedConfig.bubbleRadius);
             nearRad = dp(Math.min(6, SharedConfig.bubbleRadius));
@@ -725,11 +731,12 @@ public class MessageDrawable extends Drawable {
         if (rad > heightHalf) {
             rad = heightHalf;
         }
+        final boolean kiwiHideTail = KiwigramThemeConfig.isHideMessageTail() || KiwigramThemeConfig.isPixelExpressiveBubbles();
         if (isOut) {
             // LEFT-BOTTOM <- RIGHT-BOTTOM
             if (drawFullBubble || currentType == TYPE_PREVIEW || customPaint || drawFullBottom) {
                 int radToUse = botButtonsBottom ? nearRad : rad;
-                if (currentType == TYPE_MEDIA || KiwigramThemeConfig.isHideMessageTail()) {
+                if (currentType == TYPE_MEDIA || kiwiHideTail) {
                     path.moveTo(bounds.right - dp(8) - radToUse, bounds.bottom - padding);
                 } else {
                     path.moveTo(bounds.right - dp(2.6f), bounds.bottom - padding);
@@ -781,7 +788,7 @@ public class MessageDrawable extends Drawable {
                 }
             } else {
                 if (drawFullBubble || currentType == TYPE_PREVIEW || customPaint || drawFullBottom) {
-                    if (KiwigramThemeConfig.isHideMessageTail()) {
+                    if (kiwiHideTail) {
                         int radToUse = isBottomNear || botButtonsBottom ? nearRad : rad;
                         path.lineTo(bounds.right - dp(8), bounds.bottom - padding - radToUse);
                         rect.set(bounds.right - dp(8) - radToUse * 2, bounds.bottom - padding - radToUse * 2, bounds.right - dp(8), bounds.bottom - padding);
@@ -799,7 +806,7 @@ public class MessageDrawable extends Drawable {
             if (drawFullBubble || currentType == TYPE_PREVIEW || customPaint || drawFullBottom) {
                 int radToUse = botButtonsBottom ? nearRad : rad;
 
-                if (currentType == TYPE_MEDIA || KiwigramThemeConfig.isHideMessageTail()) {
+                if (currentType == TYPE_MEDIA || kiwiHideTail) {
                     path.moveTo(bounds.left + dp(8) + radToUse, bounds.bottom - padding);
                 } else {
                     path.moveTo(bounds.left + dp(2.6f), bounds.bottom - padding);
@@ -845,7 +852,7 @@ public class MessageDrawable extends Drawable {
                 }
             } else {
                 if (drawFullBubble || currentType == TYPE_PREVIEW || customPaint || drawFullBottom) {
-                    if (KiwigramThemeConfig.isHideMessageTail()) {
+                    if (kiwiHideTail) {
                         int radToUse = isBottomNear || botButtonsBottom ? nearRad : rad;
                         path.lineTo(bounds.left + dp(8), bounds.bottom - padding - radToUse);
                         rect.set(bounds.left + dp(8), bounds.bottom - padding - radToUse * 2, bounds.left + dp(8) + radToUse * 2, bounds.bottom - padding);

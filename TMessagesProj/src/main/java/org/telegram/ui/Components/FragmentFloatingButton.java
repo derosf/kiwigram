@@ -45,6 +45,8 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
 
     public final RLottieImageView imageView;
     public final RadialProgressView progressView;
+    private android.widget.TextView extendedLabelView;
+    private boolean extendedMode;
     private final Theme.ResourcesProvider resourcesProvider;
     private ArrayList<View> additionalContentViews;
     private final boolean isSubButton;
@@ -146,6 +148,67 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
         imageView.setImageResource(drawable);
     }
 
+    /**
+     * Enables/disables Pixel OS Material 3 Extended FAB style (rounded square pill with label e.g. "Написать").
+     */
+    public void setPixelExtendedLabel(@Nullable String label) {
+        if (isSubButton) return;
+        boolean wantExtended = !android.text.TextUtils.isEmpty(label);
+        if (wantExtended) {
+            if (extendedLabelView == null) {
+                extendedLabelView = new android.widget.TextView(getContext());
+                extendedLabelView.setSingleLine(true);
+                extendedLabelView.setTypeface(org.telegram.messenger.AndroidUtilities.bold());
+                extendedLabelView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14.5f);
+                extendedLabelView.setGravity(Gravity.CENTER_VERTICAL);
+                addView(extendedLabelView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.CENTER_VERTICAL, 48, 0, 18, 0));
+            }
+            extendedLabelView.setText(label);
+            extendedLabelView.setVisibility(VISIBLE);
+            FrameLayout.LayoutParams imgLp = (FrameLayout.LayoutParams) imageView.getLayoutParams();
+            if (imgLp != null) {
+                imgLp.width = dp(24);
+                imgLp.height = dp(24);
+                imgLp.gravity = Gravity.LEFT | Gravity.CENTER_VERTICAL;
+                imgLp.leftMargin = dp(16);
+                imageView.setLayoutParams(imgLp);
+                imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            }
+            android.view.ViewGroup.LayoutParams lp = getLayoutParams();
+            if (lp != null && lp.width != LayoutHelper.WRAP_CONTENT) {
+                lp.width = LayoutHelper.WRAP_CONTENT;
+                lp.height = dp(56);
+                setLayoutParams(lp);
+            }
+            setMinimumWidth(dp(132));
+            extendedMode = true;
+        } else {
+            if (extendedLabelView != null) {
+                extendedLabelView.setVisibility(GONE);
+            }
+            FrameLayout.LayoutParams imgLp = (FrameLayout.LayoutParams) imageView.getLayoutParams();
+            if (imgLp != null) {
+                imgLp.width = LayoutHelper.MATCH_PARENT;
+                imgLp.height = LayoutHelper.MATCH_PARENT;
+                imgLp.gravity = Gravity.CENTER;
+                imgLp.leftMargin = 0;
+                imageView.setLayoutParams(imgLp);
+                imageView.setScaleType(ImageView.ScaleType.CENTER);
+            }
+            android.view.ViewGroup.LayoutParams lp = getLayoutParams();
+            if (lp != null && lp.width != dp(56)) {
+                lp.width = dp(56);
+                lp.height = dp(56);
+                setLayoutParams(lp);
+            }
+            setMinimumWidth(0);
+            extendedMode = false;
+        }
+        themedIconColorSet = false;
+        themedBackground = null;
+        updateColors();
+    }
+
     private GlassSourceColor iBlur3SourceColor;
     private BlurredBackgroundDrawable iBlur3Background;
     private BlurredBackgroundColorProviderThemed iBlur3ColorProviderTabs;
@@ -192,15 +255,35 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
                 setBackground(themedBackground = Theme.createInsetRoundRectDrawable(themedBackgroundPressedColor = pressedColor, rad, dp(6)));
             }
         } else {
-            final int iconColor = Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider);
+            final int accentBase = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+            final boolean pixelM3 = org.telegram.ui.ActionBar.KiwigramThemeConfig.isPixelExpressiveUi();
+            final boolean isDark = Theme.isCurrentThemeDark();
+            final int color;
+            final int pressedColor;
+            final int iconColor;
+            if (pixelM3 && isDark) {
+                // Authentic Android 16 Pixel M3 Expressive pastel tonal FAB container with crisp dark ink
+                color = androidx.core.graphics.ColorUtils.blendARGB(accentBase, 0xFFFFFFFF, 0.44f);
+                pressedColor = androidx.core.graphics.ColorUtils.blendARGB(accentBase, 0xFFFFFFFF, 0.30f);
+                iconColor = androidx.core.graphics.ColorUtils.blendARGB(accentBase, 0xFF0A140D, 0.84f);
+            } else if (pixelM3) {
+                color = accentBase;
+                pressedColor = Theme.getColor(Theme.key_featuredStickers_addButtonPressed, resourcesProvider);
+                iconColor = 0xFFFFFFFF;
+            } else {
+                color = accentBase;
+                pressedColor = Theme.getColor(Theme.key_featuredStickers_addButtonPressed, resourcesProvider);
+                iconColor = Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider);
+            }
             if (iconColor != themedIconColor || !themedIconColorSet) {
                 themedIconColor = iconColor;
                 themedIconColorSet = true;
                 imageView.setColorFilter(iconColor, PorterDuff.Mode.SRC_IN);
             }
-            progressView.setProgressColor(Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider));
-            final int color = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
-            final int pressedColor = Theme.getColor(Theme.key_featuredStickers_addButtonPressed, resourcesProvider);
+            if (extendedLabelView != null) {
+                extendedLabelView.setTextColor(iconColor);
+            }
+            progressView.setProgressColor(iconColor);
             if (recolorBackground) {
                 if (color != themedBackgroundColor || pressedColor != themedBackgroundPressedColor) {
                     themedBackgroundColor = color;
@@ -212,7 +295,7 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
             } else {
                 themedBackgroundColor = color;
                 themedBackgroundPressedColor = pressedColor;
-                setBackground(themedBackground = Theme.createSimpleSelectorRoundRectDrawable(dp(18), color, pressedColor));
+                setBackground(themedBackground = Theme.createSimpleSelectorRoundRectDrawable(dp(extendedMode ? 16 : 18), color, pressedColor));
             }
         }
     }

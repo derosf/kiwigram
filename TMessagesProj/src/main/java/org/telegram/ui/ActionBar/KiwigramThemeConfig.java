@@ -129,6 +129,11 @@ public class KiwigramThemeConfig {
     private static final String KEY_UNREAD_BADGE_STYLE = "unread_badge_style";
     private static final String KEY_OUT_BUBBLE_GRADIENT = "out_bubble_gradient_color";
     private static final String KEY_WEATHER_INTENSITY = "weather_intensity";
+    private static final String KEY_PIXEL_EXPRESSIVE_UI = "pixel_expressive_ui";
+    private static final String KEY_PIXEL_AT_A_GLANCE = "pixel_at_a_glance";
+    private static final String KEY_PIXEL_EXTENDED_FAB = "pixel_extended_fab";
+    private static final String KEY_PIXEL_EXPRESSIVE_BUBBLES = "pixel_expressive_bubbles";
+    private static final String KEY_HEADER_BLUR_MODE = "header_blur_mode";
 
     private static int monetTintStrength = 100; // 0..200 percent
     private static int monetPaletteStyle = PALETTE_TONAL;
@@ -141,6 +146,11 @@ public class KiwigramThemeConfig {
     private static boolean hasOutBubbleGradient = false;
     private static int outBubbleGradientColor = 0xFF1976D2;
     private static int weatherIntensity = 100; // 30..180 percent
+    private static boolean pixelExpressiveUi = true;
+    private static boolean pixelAtAGlance = true;
+    private static boolean pixelExtendedFab = true;
+    private static boolean pixelExpressiveBubbles = true;
+    private static int headerBlurMode = BLUR_MODE_NONE;
 
     public static final int DEFAULT_ACCENT = 0xFF4F8A24;
 
@@ -346,6 +356,11 @@ public class KiwigramThemeConfig {
         hasOutBubbleGradient = prefs.contains(KEY_OUT_BUBBLE_GRADIENT);
         outBubbleGradientColor = prefs.getInt(KEY_OUT_BUBBLE_GRADIENT, 0xFF1976D2);
         weatherIntensity = Math.max(30, Math.min(180, prefs.getInt(KEY_WEATHER_INTENSITY, 100)));
+        pixelExpressiveUi = prefs.getBoolean(KEY_PIXEL_EXPRESSIVE_UI, true);
+        pixelAtAGlance = prefs.getBoolean(KEY_PIXEL_AT_A_GLANCE, true);
+        pixelExtendedFab = prefs.getBoolean(KEY_PIXEL_EXTENDED_FAB, true);
+        pixelExpressiveBubbles = prefs.getBoolean(KEY_PIXEL_EXPRESSIVE_BUBBLES, true);
+        headerBlurMode = Math.max(BLUR_MODE_NONE, Math.min(BLUR_MODE_LIQUID_GLASS, prefs.getInt(KEY_HEADER_BLUR_MODE, BLUR_MODE_NONE)));
 
         updateHasAny();
     }
@@ -2044,9 +2059,89 @@ public class KiwigramThemeConfig {
         sb.append(" radius=\"").append(getMessageBubbleRadiusDp()).append("\"");
         sb.append(" />\n");
         sb.append("  <tail hidden=\"").append(hideMessageTail).append("\" />\n");
+        sb.append("  <pixel expressive=\"").append(pixelExpressiveUi)
+                .append("\" glance=\"").append(pixelAtAGlance)
+                .append("\" fab=\"").append(pixelExtendedFab)
+                .append("\" bubbles=\"").append(pixelExpressiveBubbles)
+                .append("\" header-blur=\"").append(headerBlurMode).append("\" />\n");
+        sb.append("  <chatwp style=\"").append(getChatWallpaperStyle())
+                .append("\" my=\"").append(isMaterialYouMessages()).append("\" />\n");
         sb.append("  <toast text=\"Оформление Kiwigram применено!\" />\n");
         sb.append("</plugin>");
         return sb.toString();
+    }
+
+    public static boolean isPixelExpressiveUi() {
+        ensureLoaded();
+        return pixelExpressiveUi;
+    }
+
+    public static void setPixelExpressiveUi(boolean enabled) {
+        ensureLoaded();
+        pixelExpressiveUi = enabled;
+        SharedPreferences p = getPrefs();
+        if (p != null) p.edit().putBoolean(KEY_PIXEL_EXPRESSIVE_UI, enabled).apply();
+        notifyThemeChanged();
+    }
+
+    public static boolean isPixelAtAGlance() {
+        ensureLoaded();
+        return pixelAtAGlance;
+    }
+
+    public static void setPixelAtAGlance(boolean enabled) {
+        ensureLoaded();
+        pixelAtAGlance = enabled;
+        SharedPreferences p = getPrefs();
+        if (p != null) p.edit().putBoolean(KEY_PIXEL_AT_A_GLANCE, enabled).apply();
+        notifyThemeChanged();
+    }
+
+    public static boolean isPixelExtendedFab() {
+        ensureLoaded();
+        return pixelExtendedFab;
+    }
+
+    public static void setPixelExtendedFab(boolean enabled) {
+        ensureLoaded();
+        pixelExtendedFab = enabled;
+        SharedPreferences p = getPrefs();
+        if (p != null) p.edit().putBoolean(KEY_PIXEL_EXTENDED_FAB, enabled).apply();
+        notifyThemeChanged();
+    }
+
+    public static boolean isPixelExpressiveBubbles() {
+        ensureLoaded();
+        return pixelExpressiveBubbles;
+    }
+
+    public static void setPixelExpressiveBubbles(boolean enabled) {
+        ensureLoaded();
+        pixelExpressiveBubbles = enabled;
+        SharedPreferences p = getPrefs();
+        if (p != null) p.edit().putBoolean(KEY_PIXEL_EXPRESSIVE_BUBBLES, enabled).apply();
+        notifyThemeChanged();
+    }
+
+    public static int getHeaderBlurMode() {
+        ensureLoaded();
+        return headerBlurMode;
+    }
+
+    public static void setHeaderBlurMode(int mode) {
+        ensureLoaded();
+        headerBlurMode = Math.max(BLUR_MODE_NONE, Math.min(BLUR_MODE_LIQUID_GLASS, mode));
+        SharedPreferences p = getPrefs();
+        if (p != null) p.edit().putInt(KEY_HEADER_BLUR_MODE, headerBlurMode).apply();
+        notifyThemeChanged();
+    }
+
+    public static String getHeaderBlurModeName() {
+        switch (getHeaderBlurMode()) {
+            case BLUR_MODE_BLUR: return "Блюр";
+            case BLUR_MODE_LIQUID_GLASS: return "Liquid Glass";
+            default: return "Стандарт";
+        }
     }
 
     public static void notifyThemeChanged() {

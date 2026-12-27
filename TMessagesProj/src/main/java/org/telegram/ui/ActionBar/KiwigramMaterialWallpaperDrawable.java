@@ -92,28 +92,32 @@ public class KiwigramMaterialWallpaperDrawable extends Drawable {
             decorPaint3.setShader(new RadialGradient(w * 0.54f, h * 0.46f, Math.max(1f, r3),
                     orb3, ColorUtils.setAlphaComponent(seed, 0), Shader.TileMode.CLAMP));
         } else if (style == KiwigramThemeConfig.CHAT_WP_STYLE_WAVES) {
-            decorPaint1.setShader(new LinearGradient(0f, 0f, w, h * 0.6f,
-                    ColorUtils.setAlphaComponent(analogous1, dark ? 46 : 64),
-                    ColorUtils.setAlphaComponent(seed, dark ? 14 : 20),
+            // Soft Pixel-OS ambient organic waves (like Google Pixel Wallpaper dark/light mint waves)
+            decorPaint1.setShader(new RadialGradient(w * 0.22f, h * 0.56f, Math.max(1f, Math.max(w, h) * 0.62f),
+                    ColorUtils.setAlphaComponent(analogous1, dark ? 58 : 74),
+                    ColorUtils.setAlphaComponent(seed, 0),
                     Shader.TileMode.CLAMP));
-            decorPaint2.setShader(new LinearGradient(0f, h * 0.4f, w, h,
-                    ColorUtils.setAlphaComponent(analogous2, dark ? 16 : 22),
-                    ColorUtils.setAlphaComponent(analogous2, dark ? 52 : 68),
+            decorPaint2.setShader(new RadialGradient(w * 0.84f, h * 0.64f, Math.max(1f, Math.max(w, h) * 0.54f),
+                    ColorUtils.setAlphaComponent(analogous2, dark ? 54 : 70),
+                    ColorUtils.setAlphaComponent(analogous2, 0),
                     Shader.TileMode.CLAMP));
-            decorPaint3.setShader(null);
+            decorPaint3.setShader(new LinearGradient(0f, h * 0.36f, w, h * 0.88f,
+                    ColorUtils.setAlphaComponent(seed, dark ? 34 : 44),
+                    ColorUtils.setAlphaComponent(analogous1, dark ? 10 : 14),
+                    Shader.TileMode.CLAMP));
 
             wavePath1.reset();
-            wavePath1.moveTo(0f, 0f);
-            wavePath1.lineTo(w, 0f);
-            wavePath1.lineTo(w, h * 0.34f);
-            wavePath1.cubicTo(w * 0.72f, h * 0.46f, w * 0.34f, h * 0.18f, 0f, h * 0.38f);
+            wavePath1.moveTo(0f, h * 0.44f);
+            wavePath1.cubicTo(w * 0.32f, h * 0.32f, w * 0.66f, h * 0.64f, w, h * 0.48f);
+            wavePath1.lineTo(w, h);
+            wavePath1.lineTo(0f, h);
             wavePath1.close();
 
             wavePath2.reset();
-            wavePath2.moveTo(0f, h);
-            wavePath2.lineTo(0f, h * 0.68f);
-            wavePath2.cubicTo(w * 0.30f, h * 0.56f, w * 0.66f, h * 0.82f, w, h * 0.62f);
+            wavePath2.moveTo(0f, h * 0.66f);
+            wavePath2.cubicTo(w * 0.36f, h * 0.54f, w * 0.68f, h * 0.80f, w, h * 0.62f);
             wavePath2.lineTo(w, h);
+            wavePath2.lineTo(0f, h);
             wavePath2.close();
         }
     }
@@ -146,8 +150,11 @@ public class KiwigramMaterialWallpaperDrawable extends Drawable {
         } else if (style == KiwigramThemeConfig.CHAT_WP_STYLE_WAVES) {
             decorPaint1.setAlpha(currentAlpha);
             decorPaint2.setAlpha(currentAlpha);
-            canvas.drawPath(wavePath1, decorPaint1);
-            canvas.drawPath(wavePath2, decorPaint2);
+            decorPaint3.setAlpha(currentAlpha);
+            canvas.drawRect(0f, 0f, w, h, decorPaint1);
+            canvas.drawRect(0f, 0f, w, h, decorPaint2);
+            canvas.drawPath(wavePath1, decorPaint3);
+            canvas.drawPath(wavePath2, decorPaint1);
         }
         canvas.restore();
     }

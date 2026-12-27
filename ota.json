@@ -1,0 +1,14 @@
+{
+  "versionCode": 100,
+  "versionName": "1.0.0",
+  "title": "Kiwigram 1.0.0",
+  "changelog": "• Pixel OS Material 3 Expressive дизайн\n• Зашифрованные конфиги .kiwi со своим декодером\n• Блюр и Liquid Glass на шапке\n• Умный калькулятор, конвертер валют и ИИ-команда\n• OTA-обновления прямо внутри приложения",
+  "downloadUrl": "https://github.com/derosf/kiwigram/releases/latest",
+  "mandatory": false,
+  "announcementId": 0,
+  "announcementMaxVersionCode": 0,
+  "announcementTitle": "",
+  "announcementText": "",
+  "announcementButtonText": "",
+  "announcementButtonUrl": ""
+}

@@ -43,6 +43,10 @@ public class KiwigramChatListStyleActivity extends BaseFragment {
     private static final int ID_HIDE_SEARCH = 22;
     private static final int ID_HIDE_STORIES = 23;
     private static final int ID_HIDE_DIVIDERS = 24;
+    private static final int ID_PIXEL_EXPRESSIVE = 25;
+    private static final int ID_PIXEL_AT_A_GLANCE = 26;
+    private static final int ID_PIXEL_EXTENDED_FAB = 27;
+    private static final int ID_HEADER_BLUR_MODE = 28;
 
     private UniversalRecyclerView listView;
 
@@ -88,7 +92,11 @@ public class KiwigramChatListStyleActivity extends BaseFragment {
         String rawTitle = KiwigramThemeConfig.getCustomChatHeaderTitleRaw();
         String titleVal = rawTitle.isEmpty() ? "Kiwigram"
                 : (KiwigramThemeConfig.HEADER_TITLE_ACCOUNT.equals(rawTitle) ? "Имя аккаунта" : rawTitle);
-        items.add(UItem.asHeader("Шапка и элементы чатов"));
+        items.add(UItem.asHeader("Шапка и элементы Pixel OS"));
+        items.add(UItem.asCheck(ID_PIXEL_EXPRESSIVE, "Material 3 Expressive стиль").setChecked(KiwigramThemeConfig.isPixelExpressiveUi()));
+        items.add(UItem.asCheck(ID_PIXEL_AT_A_GLANCE, "Шапка Pixel «At a Glance» (дата и счётчик)").setChecked(KiwigramThemeConfig.isPixelAtAGlance()));
+        items.add(UItem.asButton(ID_HEADER_BLUR_MODE, "Стиль шапки (Блюр / Liquid Glass)", KiwigramThemeConfig.getHeaderBlurModeName()));
+        items.add(UItem.asCheck(ID_PIXEL_EXTENDED_FAB, "Кнопка «Написать» в стиле Pixel").setChecked(KiwigramThemeConfig.isPixelExtendedFab()));
         items.add(UItem.asButton(ID_HEADER_TITLE, "Заголовок в шапке", titleVal));
         items.add(UItem.asCheck(ID_HIDE_SEARCH, "Скрыть строку поиска в чатах").setChecked(KiwigramThemeConfig.isHideChatsSearchBar()));
         items.add(UItem.asCheck(ID_HIDE_STORIES, "Скрыть истории (Stories)").setChecked(KiwigramThemeConfig.isHideChatsStories()));
@@ -142,6 +150,31 @@ public class KiwigramChatListStyleActivity extends BaseFragment {
                 KiwigramThemeConfig.setHideDividers(!KiwigramThemeConfig.isHideDividers());
                 refresh();
                 break;
+            case ID_PIXEL_EXPRESSIVE:
+                KiwigramThemeConfig.setPixelExpressiveUi(!KiwigramThemeConfig.isPixelExpressiveUi());
+                refresh();
+                break;
+            case ID_PIXEL_AT_A_GLANCE:
+                KiwigramThemeConfig.setPixelAtAGlance(!KiwigramThemeConfig.isPixelAtAGlance());
+                refresh();
+                break;
+            case ID_PIXEL_EXTENDED_FAB:
+                KiwigramThemeConfig.setPixelExtendedFab(!KiwigramThemeConfig.isPixelExtendedFab());
+                refresh();
+                break;
+            case ID_HEADER_BLUR_MODE: {
+                Context ctx = getParentActivity();
+                if (ctx == null) break;
+                AlertDialog.Builder b = new AlertDialog.Builder(ctx);
+                b.setTitle("Стиль шапки");
+                b.setItems(new String[]{"Стандарт (сплошная)", "Блюр", "Liquid Glass"}, (d, which) -> {
+                    KiwigramThemeConfig.setHeaderBlurMode(which);
+                    refresh();
+                });
+                b.setNegativeButton("Отмена", null);
+                showDialog(b.create());
+                break;
+            }
         }
     }
 

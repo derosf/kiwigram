@@ -790,7 +790,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         avatarImageView.layout(1 + leftPadding, 1 + viewTop, 1 + leftPadding + avatarImageView.getMeasuredWidth(), 1 + viewTop + avatarImageView.getMeasuredHeight());
         final int w = right - left;
         int l = leftPadding + (avatarImageView.getVisibility() == VISIBLE ? dp(glassMode ? 49.66f : 55) : dp(glassMode ? 13 : 1)) + rightAvatarPadding;
-        final boolean kiwigramCenter = org.telegram.ui.ActionBar.KiwigramThemeConfig.isCenterTitle() && parentFragment != null;
+        // In glassMode, ActionBar.dispatchDraw already centers the entire ChatAvatarContainer pill via setTranslationX;
+        // double-centering inside onLayout caused the header to jump/shift when selecting media or resizing!
+        final boolean kiwigramCenter = org.telegram.ui.ActionBar.KiwigramThemeConfig.isCenterTitle() && parentFragment != null && !glassMode;
         int parentW = w;
         if (getParent() instanceof View) {
             View p = (View) getParent();

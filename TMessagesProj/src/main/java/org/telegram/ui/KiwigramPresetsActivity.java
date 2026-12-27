@@ -2,11 +2,13 @@ package org.telegram.ui;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -21,7 +23,10 @@ import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.KiwigramFeaturesConfig;
+import org.telegram.messenger.KiwigramKiwiCodec;
 import org.telegram.messenger.KiwigramPluginEngine;
+import org.telegram.messenger.UserConfig;
+import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -40,9 +45,11 @@ import java.util.ArrayList;
  */
 public class KiwigramPresetsActivity extends BaseFragment {
 
-    private static final int ID_EXPORT_SHARE = 100;
-    private static final int ID_EXPORT_COPY = 101;
-    private static final int ID_IMPORT = 102;
+    private static final int ID_EXPORT_FILE = 100;
+    private static final int ID_EXPORT_SHARE_FILE = 101;
+    private static final int ID_IMPORT_FILE = 102;
+    private static final int ID_IMPORT_TEXT = 103;
+    private static final int REQ_PICK_KIWI_FILE = 7821;
 
     private static class StylePreset {
         final String name;
@@ -94,6 +101,25 @@ public class KiwigramPresetsActivity extends BaseFragment {
 
     private void initPresets() {
         presets.clear();
+        presets.add(new StylePreset("Pixel 16 Mint", "M3 Expressive • Волны",
+                0xFF9DF0B8, 0xFF4F8A24, 0xFF141E17, () -> {
+            KiwigramThemeConfig.setAccentColor(0xFF56B870);
+            KiwigramFeaturesConfig.setGlobalCornerRadiusDp(22);
+            KiwigramThemeConfig.setBlurMode(KiwigramThemeConfig.BLUR_MODE_NONE);
+            KiwigramThemeConfig.setBottomBarMaterialYou(true);
+            KiwigramThemeConfig.setBottomBarTransparency(0);
+            KiwigramThemeConfig.setChatListStyle(KiwigramThemeConfig.CHAT_LIST_PIXEL_TILES);
+            KiwigramThemeConfig.setPixelExpressiveUi(true);
+            KiwigramThemeConfig.setPixelAtAGlance(true);
+            KiwigramThemeConfig.setPixelExtendedFab(true);
+            KiwigramThemeConfig.setPixelExpressiveBubbles(true);
+            KiwigramThemeConfig.setMaterialYouMessages(true);
+            KiwigramThemeConfig.setChatWallpaperStyle(KiwigramThemeConfig.CHAT_WP_STYLE_WAVES);
+            KiwigramThemeConfig.setOutBubbleColor(null);
+            KiwigramThemeConfig.setOutBubbleGradientColor(null);
+            KiwigramFeaturesConfig.setWeatherEffect(KiwigramFeaturesConfig.WEATHER_OFF);
+        }));
+
         presets.add(new StylePreset("Pixel 16 Monet", "Обои • 24dp • Google",
                 0xFF1A73E8, 0xFF8AB4F8, 0xFFE8F0FE, () -> {
             if (KiwigramThemeConfig.isWallpaperColorsSupported()) {
@@ -268,39 +294,99 @@ public class KiwigramPresetsActivity extends BaseFragment {
             items.add(UItem.asCustomShadow(presetsGrid, LayoutHelper.WRAP_CONTENT));
         }
 
-        items.add(UItem.asHeader("Обмен полным стилем (.kiwi)"));
-        items.add(UItem.asButton(ID_EXPORT_SHARE, "Поделиться своим стилем", "Отправить другу"));
-        items.add(UItem.asButton(ID_EXPORT_COPY, "Скопировать код стиля", "В буфер обмена"));
-        items.add(UItem.asButton(ID_IMPORT, "Загрузить чужой стиль", "Вставить .kiwi код"));
-        items.add(UItem.asShadow("Сохраняет цвета Monet, скругление, стиль чатов, нижнюю панель, блюр, пузыри и эффекты в один компактный код."));
+        items.add(UItem.asHeader("Конфиги в файлах .kiwi"));
+        items.add(UItem.asButton(ID_EXPORT_FILE, "Сохранить конфиг в файл .kiwi", "В папку Kiwigram"));
+        items.add(UItem.asButton(ID_EXPORT_SHARE_FILE, "Отправить файл .kiwi другу", "Файл-конфиг"));
+        items.add(UItem.asButton(ID_IMPORT_FILE, "Открыть и расшифровать .kiwi", "Выбрать файл"));
+        items.add(UItem.asButton(ID_IMPORT_TEXT, "Вставить текстовый код (старый)", "Буфер обмена"));
+        items.add(UItem.asShadow("Конфиги сохраняются в зашифрованный бинарный файл .kiwi (цвета, Pixel M3 стиль, обои, пузыри, панель и шрифты). Файл .kiwi можно просто нажать прямо в чате Telegram — Kiwigram сам его расшифрует и применит!"));
+    }
+
+    private String getCurrentAuthorTag() {
+        TLRPC.User u = UserConfig.getInstance(currentAccount).getCurrentUser();
+        if (u != null && !TextUtils.isEmpty(u.username)) return "@" + u.username;
+        if (u != null && !TextUtils.isEmpty(u.first_name)) return u.first_name;
+        return "@kiwigram";
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {
         if (item == null || getParentActivity() == null) return;
         Context ctx = getParentActivity();
         switch (item.id) {
-            case ID_EXPORT_SHARE: {
-                String script = KiwigramThemeConfig.exportAsKiwiScript();
-                Intent share = new Intent(Intent.ACTION_SEND);
-                share.setType("text/plain");
-                share.putExtra(Intent.EXTRA_TEXT, script);
+            case ID_EXPORT_FILE:
+                showSaveKiwiFileDialog(false);
+                break;
+            case ID_EXPORT_SHARE_FILE:
+                showSaveKiwiFileDialog(true);
+                break;
+            case ID_IMPORT_FILE: {
                 try {
-                    ctx.startActivity(Intent.createChooser(share, "Поделиться стилем Kiwigram"));
-                } catch (Throwable ignored) {}
-                break;
-            }
-            case ID_EXPORT_COPY: {
-                String script = KiwigramThemeConfig.exportAsKiwiScript();
-                ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
-                if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText("Kiwigram Style", script));
+                    Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    pick.addCategory(Intent.CATEGORY_OPENABLE);
+                    pick.setType("*/*");
+                    startActivityForResult(pick, REQ_PICK_KIWI_FILE);
+                } catch (Throwable e) {
+                    Toast.makeText(ctx, "Не удалось открыть выбор файла", Toast.LENGTH_SHORT).show();
                 }
-                Toast.makeText(ctx, "Код стиля скопирован в буфер обмена", Toast.LENGTH_SHORT).show();
                 break;
             }
-            case ID_IMPORT:
+            case ID_IMPORT_TEXT:
                 showImportDialog();
                 break;
+        }
+    }
+
+    private void showSaveKiwiFileDialog(boolean shareImmediately) {
+        Context ctx = getParentActivity();
+        if (ctx == null) return;
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(12), dp(20), dp(8));
+
+        EditText et = new EditText(ctx);
+        et.setText("Pixel_Mint_Style");
+        et.setHint("Название конфига (например: MyPixelTheme)");
+        et.setSingleLine(true);
+        et.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        et.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        et.setHintTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText));
+        box.addView(et, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        AlertDialog.Builder b = new AlertDialog.Builder(ctx);
+        b.setTitle(shareImmediately ? "Отправить файл .kiwi" : "Сохранить файл .kiwi");
+        b.setView(box);
+        b.setPositiveButton(shareImmediately ? "Создать и отправить" : "Сохранить", (d, w) -> {
+            String name = et.getText().toString().trim();
+            if (name.isEmpty()) name = "Kiwigram_Style";
+            try {
+                java.io.File saved = KiwigramKiwiCodec.saveToKiwiFile(ctx, name, getCurrentAuthorTag());
+                if (shareImmediately) {
+                    KiwigramKiwiCodec.shareKiwiFile(ctx, saved);
+                } else {
+                    AlertDialog.Builder ok = new AlertDialog.Builder(ctx);
+                    ok.setTitle("Файл .kiwi сохранён");
+                    ok.setMessage("Зашифрованный конфиг сохранён:\n" + saved.getAbsolutePath());
+                    ok.setPositiveButton("Отправить", (d2, w2) -> KiwigramKiwiCodec.shareKiwiFile(ctx, saved));
+                    ok.setNegativeButton("Готово", null);
+                    showDialog(ok.create());
+                }
+            } catch (Throwable e) {
+                Toast.makeText(ctx, "Ошибка сохранения .kiwi: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
+        b.setNegativeButton("Отмена", null);
+        showDialog(b.create());
+    }
+
+    @Override
+    public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        super.onActivityResultFragment(requestCode, resultCode, data);
+        if (requestCode == REQ_PICK_KIWI_FILE && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+            Context ctx = getParentActivity();
+            if (ctx == null) return;
+            Uri uri = data.getData();
+            KiwigramKiwiCodec.DecodedKiwi decoded = KiwigramKiwiCodec.decodeUri(ctx, uri);
+            KiwigramKiwiCodec.showApplyKiwiDialog(ctx, decoded, getResourceProvider(), this::refresh);
         }
     }
 

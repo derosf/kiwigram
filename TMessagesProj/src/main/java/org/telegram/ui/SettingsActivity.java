@@ -441,25 +441,31 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         cameraButton.setPivotY(0);
         contentView.addView(cameraButton, contentView.indexOfChild(avatarGooey) + 1, LayoutHelper.createFrame(34, 34, Gravity.LEFT | Gravity.TOP));
 
+        topView.setClipChildren(false);
+        topView.setClipToPadding(false);
+
         LinearLayout titleContainer = new LinearLayout(context);
         titleContainer.setOrientation(LinearLayout.HORIZONTAL);
         titleContainer.setGravity(Gravity.CENTER);
+        titleContainer.setClipChildren(false);
+        titleContainer.setClipToPadding(false);
 
         titleView = new TextView(context);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22);
         titleView.setTypeface(AndroidUtilities.bold());
         titleView.setGravity(Gravity.CENTER);
-        titleView.setSingleLine();
+        titleView.setMaxLines(1);
         titleView.setEllipsize(TextUtils.TruncateAt.END);
-        titleView.setMaxWidth(AndroidUtilities.displaySize.x - dp(84));
+        titleView.setPadding(dp(18), dp(14), dp(18), dp(14));
+        titleView.setMaxWidth(AndroidUtilities.displaySize.x - dp(48));
         titleContainer.addView(titleView, new LinearLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
         titleBadgeView = new ImageView(context);
         titleBadgeView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         titleBadgeView.setVisibility(View.GONE);
-        titleContainer.addView(titleBadgeView, LayoutHelper.createLinear(25, 25, Gravity.CENTER_VERTICAL, 6, 1, 0, 0));
+        titleContainer.addView(titleBadgeView, LayoutHelper.createLinear(25, 25, Gravity.CENTER_VERTICAL, -12, 1, 0, 0));
 
-        topView.addView(titleContainer, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 16, 138.333f - 12, 16, 0));
+        topView.addView(titleContainer, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 8, 138.333f - 12 - 14, 8, 0));
 
         subtitleView = new TextView(context);
         subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);

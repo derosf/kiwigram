@@ -28,8 +28,12 @@ import org.telegram.tgnet.tl.TL_account;
 public final class KiwigramAvatarFrames {
 
     public static final int NONE = 0;
-    public static final int COUNT = 6;
-    public static final String[] NAMES = {"Радужный кот", "Листья", "Розы", "Фиалки", "Черепа", "Шипы"};
+    public static final int COUNT = 15;
+    public static final String[] NAMES = {
+            "Радужный кот", "Листья", "Розы", "Фиалки", "Черепа", "Шипы",
+            "Сакура", "Пионы", "Алые шипы", "Ёлка", "Вишня", "Венок",
+            "Плющ", "Готика", "Череп и розы"
+    };
 
     /** Половина стороны картинки рамки относительно радиуса аватарки. */
     public static final float SCALE = 1.65f;
@@ -40,16 +44,30 @@ public final class KiwigramAvatarFrames {
             {R.drawable.kiwi_frame_rose_0, R.drawable.kiwi_frame_rose_1, R.drawable.kiwi_frame_rose_2, R.drawable.kiwi_frame_rose_3},
             {R.drawable.kiwi_frame_violet_0, R.drawable.kiwi_frame_violet_1, R.drawable.kiwi_frame_violet_2, R.drawable.kiwi_frame_violet_3},
             {R.drawable.kiwi_frame_skull_0, R.drawable.kiwi_frame_skull_1, R.drawable.kiwi_frame_skull_2, R.drawable.kiwi_frame_skull_3},
-            {R.drawable.kiwi_frame_thorn_0, R.drawable.kiwi_frame_thorn_1, R.drawable.kiwi_frame_thorn_2, R.drawable.kiwi_frame_thorn_3}
+            {R.drawable.kiwi_frame_thorn_0, R.drawable.kiwi_frame_thorn_1, R.drawable.kiwi_frame_thorn_2, R.drawable.kiwi_frame_thorn_3},
+            {R.drawable.kiwi_frame_sakura_0, R.drawable.kiwi_frame_sakura_1, R.drawable.kiwi_frame_sakura_2, R.drawable.kiwi_frame_sakura_3},
+            {R.drawable.kiwi_frame_peony_0, R.drawable.kiwi_frame_peony_1, R.drawable.kiwi_frame_peony_2, R.drawable.kiwi_frame_peony_3},
+            {R.drawable.kiwi_frame_crimson_0, R.drawable.kiwi_frame_crimson_1, R.drawable.kiwi_frame_crimson_2, R.drawable.kiwi_frame_crimson_3},
+            {R.drawable.kiwi_frame_xmas_0, R.drawable.kiwi_frame_xmas_1, R.drawable.kiwi_frame_xmas_2, R.drawable.kiwi_frame_xmas_3},
+            {R.drawable.kiwi_frame_cherry_0, R.drawable.kiwi_frame_cherry_1, R.drawable.kiwi_frame_cherry_2, R.drawable.kiwi_frame_cherry_3},
+            {R.drawable.kiwi_frame_wreath_0, R.drawable.kiwi_frame_wreath_1, R.drawable.kiwi_frame_wreath_2, R.drawable.kiwi_frame_wreath_3},
+            {R.drawable.kiwi_frame_ivy_0, R.drawable.kiwi_frame_ivy_1, R.drawable.kiwi_frame_ivy_2, R.drawable.kiwi_frame_ivy_3},
+            {R.drawable.kiwi_frame_gothic_0, R.drawable.kiwi_frame_gothic_1, R.drawable.kiwi_frame_gothic_2, R.drawable.kiwi_frame_gothic_3},
+            {R.drawable.kiwi_frame_roskull_0, R.drawable.kiwi_frame_roskull_1, R.drawable.kiwi_frame_roskull_2, R.drawable.kiwi_frame_roskull_3}
     };
 
     private static final String PREFS = "kiwigram_avatar_frames";
-    // метка: префикс + три невидимых символа с номером рамки
+    // метка: префикс + невидимые символы с номером рамки (первые 6 — 3-символьные для обратной совместимости, 7..15 — 4-символьные)
     private static final String PREFIX = "\u200D\u200C\u200D";
-    private static final String[] CODES = {"\u200C\u200D\u200C", "\u200D\u200C\u200C", "\u200D\u200D\u200C",
-            "\u200C\u200C\u200D", "\u200C\u200D\u200D", "\u200D\u200C\u200D"};
+    private static final String[] CODES = {
+            "\u200C\u200D\u200C", "\u200D\u200C\u200C", "\u200D\u200D\u200C",
+            "\u200C\u200C\u200D", "\u200C\u200D\u200D", "\u200D\u200C\u200D",
+            "\u200C\u200C\u200C\u200C", "\u200C\u200C\u200C\u200D", "\u200C\u200C\u200D\u200C",
+            "\u200C\u200C\u200D\u200D", "\u200C\u200D\u200C\u200C", "\u200C\u200D\u200C\u200D",
+            "\u200C\u200D\u200D\u200C", "\u200C\u200D\u200D\u200D", "\u200D\u200C\u200C\u200C"
+    };
 
-    private static final LruCache<Integer, Bitmap> cache = new LruCache<>(8);
+    private static final LruCache<Integer, Bitmap> cache = new LruCache<>(24);
     private static final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private static final RectF dst = new RectF();
 
@@ -93,7 +111,8 @@ public final class KiwigramAvatarFrames {
 
     public static int decode(String about) {
         if (about == null) return NONE;
-        for (int i = 0; i < CODES.length; i++) {
+        // Check longer 4-char codes first so they are never shadowed by 3-char prefixes
+        for (int i = CODES.length - 1; i >= 0; i--) {
             if (about.contains(PREFIX + CODES[i])) return i + 1;
         }
         return NONE;
@@ -101,8 +120,8 @@ public final class KiwigramAvatarFrames {
 
     public static String strip(String about) {
         if (about == null) return null;
-        for (String code : CODES) {
-            about = about.replace(PREFIX + code, "");
+        for (int i = CODES.length - 1; i >= 0; i--) {
+            about = about.replace(PREFIX + CODES[i], "");
         }
         return KiwigramBannerSync.strip(about);
     }

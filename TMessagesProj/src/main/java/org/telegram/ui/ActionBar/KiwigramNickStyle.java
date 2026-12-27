@@ -212,16 +212,20 @@ public final class KiwigramNickStyle {
     }
 
     public static void applyToPaint(Paint paint, float textWidthPx, int fallbackColor) {
-        applyToPaintForAccount(paint, UserConfig.selectedAccount, textWidthPx, fallbackColor);
+        applyToPaintForAccount(paint, UserConfig.selectedAccount, 0f, textWidthPx, fallbackColor);
     }
 
     public static void applyToPaintForAccount(Paint paint, int account, float textWidthPx, int fallbackColor) {
+        applyToPaintForAccount(paint, account, 0f, textWidthPx, fallbackColor);
+    }
+
+    public static void applyToPaintForAccount(Paint paint, int account, float x0, float x1, int fallbackColor) {
         if (paint == null) return;
         int m = getModeForAccount(account);
         if (m == MODE_GRADIENT) {
             int[] cols = GRADIENT_COLORS[getGradientIndexForAccount(account)];
-            float w = Math.max(dp(48), textWidthPx);
-            paint.setShader(new LinearGradient(0f, 0f, w, 0f, cols, null, Shader.TileMode.CLAMP));
+            float endX = Math.max(x0 + dp(32), x1);
+            paint.setShader(new LinearGradient(x0, 0f, endX, 0f, cols, null, Shader.TileMode.CLAMP));
             paint.setColor(0xFFFFFFFF);
         } else if (m == MODE_SOLID) {
             paint.setShader(null);
@@ -237,11 +241,11 @@ public final class KiwigramNickStyle {
         if (glow == GLOW_SHADOW) {
             paint.setShadowLayer(dp(3.2f), 0f, dp(1.5f), 0x66000000);
         } else if (glow == GLOW_NEON) {
-            int gc = ColorUtils.setAlphaComponent(getGlowColorForAccount(account, fallbackColor), 145);
-            paint.setShadowLayer(dp(8.5f), 0f, 0f, gc);
+            int gc = ColorUtils.setAlphaComponent(getGlowColorForAccount(account, fallbackColor), 165);
+            paint.setShadowLayer(dp(9f), 0f, 0f, gc);
         } else if (glow == GLOW_STRONG_NEON) {
-            int gc = ColorUtils.setAlphaComponent(getGlowColorForAccount(account, fallbackColor), 195);
-            paint.setShadowLayer(dp(14f), 0f, 0f, gc);
+            int gc = ColorUtils.setAlphaComponent(getGlowColorForAccount(account, fallbackColor), 220);
+            paint.setShadowLayer(dp(15f), 0f, 0f, gc);
         } else {
             paint.clearShadowLayer();
         }
@@ -255,6 +259,8 @@ public final class KiwigramNickStyle {
             paint.setColor(normalColor);
         }
     }
+
+    private static final int TAG_NICK_LAYOUT_HOOK = 0x5A3F1901;
 
     public static void applyToTextView(TextView tv, int fallbackColor) {
         applyToTextViewForAccount(tv, UserConfig.selectedAccount, fallbackColor);
@@ -280,10 +286,45 @@ public final class KiwigramNickStyle {
         if (getGlowModeForAccount(account) != GLOW_NONE) {
             disableParentClippingForGlow(tv);
         }
-        CharSequence t = tv.getText();
-        float w = (t != null && t.length() > 0) ? tv.getPaint().measureText(t, 0, t.length()) : dp(120);
-        applyToPaintForAccount(tv.getPaint(), account, w, fallbackColor);
+        applyTextViewBoundsShader(tv, account, fallbackColor);
+        Object existing = tv.getTag(TAG_NICK_LAYOUT_HOOK);
+        if (existing instanceof int[]) {
+            int[] state = (int[]) existing;
+            state[0] = account;
+            state[1] = fallbackColor;
+        } else {
+            final int[] state = new int[]{account, fallbackColor};
+            tv.setTag(TAG_NICK_LAYOUT_HOOK, state);
+            tv.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (v instanceof TextView) {
+                    applyTextViewBoundsShader((TextView) v, state[0], state[1]);
+                }
+            });
+        }
         tv.invalidate();
+    }
+
+    private static void applyTextViewBoundsShader(TextView tv, int account, int fallbackColor) {
+        if (!isActiveForAccount(account)) {
+            clearFromPaint(tv.getPaint(), fallbackColor);
+            return;
+        }
+        float x0 = 0f;
+        float x1;
+        android.text.Layout layout = tv.getLayout();
+        if (layout != null && layout.getLineCount() > 0) {
+            x0 = layout.getLineLeft(0);
+            x1 = layout.getLineRight(0);
+        } else {
+            CharSequence t = tv.getText();
+            float textW = (t != null && t.length() > 0) ? tv.getPaint().measureText(t, 0, t.length()) : dp(120);
+            int availW = tv.getWidth() - tv.getCompoundPaddingLeft() - tv.getCompoundPaddingRight();
+            if (availW > textW && (tv.getGravity() & android.view.Gravity.HORIZONTAL_GRAVITY_MASK) == android.view.Gravity.CENTER_HORIZONTAL) {
+                x0 = (availW - textW) * 0.5f;
+            }
+            x1 = x0 + textW;
+        }
+        applyToPaintForAccount(tv.getPaint(), account, x0, x1, fallbackColor);
     }
 
     public static void applyToSimpleTextView(SimpleTextView tv, int fallbackColor) {
@@ -305,7 +346,26 @@ public final class KiwigramNickStyle {
             CharSequence t = tv.getText();
             w = (t != null && t.length() > 0) ? tv.getPaint().measureText(t, 0, t.length()) : dp(140);
         }
-        applyToPaintForAccount(tv.getPaint(), account, w, fallbackColor);
+        applyToPaintForAccount(tv.getPaint(), account, 0f, w, fallbackColor);
+        Object existing = tv.getTag(TAG_NICK_LAYOUT_HOOK);
+        if (existing instanceof int[]) {
+            int[] state = (int[]) existing;
+            state[0] = account;
+            state[1] = fallbackColor;
+        } else {
+            final int[] state = new int[]{account, fallbackColor};
+            tv.setTag(TAG_NICK_LAYOUT_HOOK, state);
+            tv.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (v instanceof SimpleTextView && isActiveForAccount(state[0])) {
+                    SimpleTextView stv = (SimpleTextView) v;
+                    float tw = stv.getTextWidth();
+                    if (tw > 0) {
+                        applyToPaintForAccount(stv.getPaint(), state[0], 0f, tw, state[1]);
+                        stv.invalidate();
+                    }
+                }
+            });
+        }
         tv.invalidate();
     }
 

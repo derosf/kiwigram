@@ -44959,7 +44959,7 @@ public class ChatActivity extends BaseFragment implements
         }
 
         public int getCurrentColor(int key, boolean ignoreAnimation) {
-            if (chatTheme == null && backgroundDrawable == null) {
+            if (chatTheme == null) {
                 return Theme.getColor(key);
             }
 

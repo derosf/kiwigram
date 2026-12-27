@@ -8772,6 +8772,10 @@ public class Theme {
     }
 
     public static int getCurrentColor(int key) {
+        final Integer kiwiOverride = KiwigramThemeConfig.getOverrideColor(key);
+        if (kiwiOverride != null) {
+            return kiwiOverride;
+        }
         return currentColors.get(key);
     }
 

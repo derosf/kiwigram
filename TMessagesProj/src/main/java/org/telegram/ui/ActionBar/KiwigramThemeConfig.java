@@ -2534,7 +2534,7 @@ public class KiwigramThemeConfig {
             final int onOutBubble = lightOutBubble ? 0xFF101418 : 0xFFFFFFFF;
             final int onOutBubbleSub = lightOutBubble ? 0xB3101418 : 0xCCFFFFFF;
 
-            if (key == Theme.key_chat_outBubble || key == Theme.key_chat_outBubbleGradient1) {
+            if (key == Theme.key_chat_outBubble || key == Theme.key_chat_outBubbleGradient1 || key == Theme.key_chat_compact_outBackground) {
                 return myOutBubble;
             }
             if (key == Theme.key_chat_outBubbleGradient2) {

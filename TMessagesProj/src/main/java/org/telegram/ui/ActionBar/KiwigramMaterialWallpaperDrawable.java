@@ -92,18 +92,18 @@ public class KiwigramMaterialWallpaperDrawable extends Drawable {
             decorPaint3.setShader(new RadialGradient(w * 0.54f, h * 0.46f, Math.max(1f, r3),
                     orb3, ColorUtils.setAlphaComponent(seed, 0), Shader.TileMode.CLAMP));
         } else if (style == KiwigramThemeConfig.CHAT_WP_STYLE_WAVES) {
-            // Soft Pixel-OS ambient organic waves (like Google Pixel Wallpaper dark/light mint waves)
-            decorPaint1.setShader(new RadialGradient(w * 0.22f, h * 0.56f, Math.max(1f, Math.max(w, h) * 0.62f),
-                    ColorUtils.setAlphaComponent(analogous1, dark ? 58 : 74),
+            // Silky layered Google Pixel ambient organic waves matching the Pixel OS M3 showcase
+            decorPaint1.setShader(new RadialGradient(w * 0.22f, h * 0.56f, Math.max(1f, Math.max(w, h) * 0.68f),
+                    ColorUtils.setAlphaComponent(analogous1, dark ? 76 : 86),
                     ColorUtils.setAlphaComponent(seed, 0),
                     Shader.TileMode.CLAMP));
-            decorPaint2.setShader(new RadialGradient(w * 0.84f, h * 0.64f, Math.max(1f, Math.max(w, h) * 0.54f),
-                    ColorUtils.setAlphaComponent(analogous2, dark ? 54 : 70),
+            decorPaint2.setShader(new RadialGradient(w * 0.86f, h * 0.62f, Math.max(1f, Math.max(w, h) * 0.58f),
+                    ColorUtils.setAlphaComponent(analogous2, dark ? 68 : 78),
                     ColorUtils.setAlphaComponent(analogous2, 0),
                     Shader.TileMode.CLAMP));
-            decorPaint3.setShader(new LinearGradient(0f, h * 0.36f, w, h * 0.88f,
-                    ColorUtils.setAlphaComponent(seed, dark ? 34 : 44),
-                    ColorUtils.setAlphaComponent(analogous1, dark ? 10 : 14),
+            decorPaint3.setShader(new LinearGradient(0f, h * 0.34f, w, h * 0.88f,
+                    ColorUtils.setAlphaComponent(seed, dark ? 44 : 52),
+                    ColorUtils.setAlphaComponent(analogous1, dark ? 14 : 18),
                     Shader.TileMode.CLAMP));
 
             wavePath1.reset();

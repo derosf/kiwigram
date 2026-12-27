@@ -94,7 +94,6 @@ public class KiwigramChatListStyleActivity extends BaseFragment {
                 : (KiwigramThemeConfig.HEADER_TITLE_ACCOUNT.equals(rawTitle) ? "Имя аккаунта" : rawTitle);
         items.add(UItem.asHeader("Шапка и элементы Pixel OS"));
         items.add(UItem.asCheck(ID_PIXEL_EXPRESSIVE, "Material 3 Expressive стиль").setChecked(KiwigramThemeConfig.isPixelExpressiveUi()));
-        items.add(UItem.asCheck(ID_PIXEL_AT_A_GLANCE, "Шапка Pixel «At a Glance» (дата и счётчик)").setChecked(KiwigramThemeConfig.isPixelAtAGlance()));
         items.add(UItem.asButton(ID_HEADER_BLUR_MODE, "Стиль шапки (Блюр / Liquid Glass)", KiwigramThemeConfig.getHeaderBlurModeName()));
         items.add(UItem.asCheck(ID_PIXEL_EXTENDED_FAB, "Кнопка «Написать» в стиле Pixel").setChecked(KiwigramThemeConfig.isPixelExtendedFab()));
         items.add(UItem.asButton(ID_HEADER_TITLE, "Заголовок в шапке", titleVal));

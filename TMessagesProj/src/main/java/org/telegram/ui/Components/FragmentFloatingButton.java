@@ -159,28 +159,30 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
                 extendedLabelView = new android.widget.TextView(getContext());
                 extendedLabelView.setSingleLine(true);
                 extendedLabelView.setTypeface(org.telegram.messenger.AndroidUtilities.bold());
-                extendedLabelView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14.5f);
+                extendedLabelView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 15f);
                 extendedLabelView.setGravity(Gravity.CENTER_VERTICAL);
-                addView(extendedLabelView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.CENTER_VERTICAL, 48, 0, 18, 0));
+                addView(extendedLabelView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.CENTER_VERTICAL, 46, 0, 18, 0));
             }
             extendedLabelView.setText(label);
             extendedLabelView.setVisibility(VISIBLE);
             FrameLayout.LayoutParams imgLp = (FrameLayout.LayoutParams) imageView.getLayoutParams();
             if (imgLp != null) {
-                imgLp.width = dp(24);
-                imgLp.height = dp(24);
+                imgLp.width = dp(22);
+                imgLp.height = dp(22);
                 imgLp.gravity = Gravity.LEFT | Gravity.CENTER_VERTICAL;
                 imgLp.leftMargin = dp(16);
                 imageView.setLayoutParams(imgLp);
                 imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
             }
             android.view.ViewGroup.LayoutParams lp = getLayoutParams();
-            if (lp != null && lp.width != LayoutHelper.WRAP_CONTENT) {
+            if (lp != null) {
                 lp.width = LayoutHelper.WRAP_CONTENT;
-                lp.height = dp(56);
+                lp.height = dp(52);
                 setLayoutParams(lp);
             }
-            setMinimumWidth(dp(132));
+            setMinimumWidth(dp(136));
+            setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(0, dp(16)));
+            setClipToOutline(true);
             extendedMode = true;
         } else {
             if (extendedLabelView != null) {
@@ -196,17 +198,20 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
                 imageView.setScaleType(ImageView.ScaleType.CENTER);
             }
             android.view.ViewGroup.LayoutParams lp = getLayoutParams();
-            if (lp != null && lp.width != dp(56)) {
+            if (lp != null) {
                 lp.width = dp(56);
                 lp.height = dp(56);
                 setLayoutParams(lp);
             }
             setMinimumWidth(0);
+            setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(0, dp(18)));
             extendedMode = false;
         }
         themedIconColorSet = false;
         themedBackground = null;
         updateColors();
+        requestLayout();
+        invalidate();
     }
 
     private GlassSourceColor iBlur3SourceColor;

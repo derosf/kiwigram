@@ -188,7 +188,7 @@ public class KiwigramThemeConfig {
     private static boolean hasCustomHeaderColor = false;
     private static int customHeaderColor = 0xFF1A202C;
     private static boolean materialYouMessages = true;
-    private static int chatWallpaperStyle = CHAT_WP_STYLE_GRADIENT;
+    private static int chatWallpaperStyle = CHAT_WP_STYLE_WAVES;
     private static int chatWallpaperPreset = -1; // -1 = follow active accent, 0..9 = Google Messages palette
     private static KiwigramMaterialWallpaperDrawable cachedMaterialWallpaper;
 
@@ -319,7 +319,7 @@ public class KiwigramThemeConfig {
         hasCustomHeaderColor = prefs.contains(KEY_CUSTOM_HEADER_COLOR);
         customHeaderColor = prefs.getInt(KEY_CUSTOM_HEADER_COLOR, 0xFF1A202C);
         materialYouMessages = prefs.getBoolean(KEY_MATERIAL_YOU_MESSAGES, true);
-        chatWallpaperStyle = Math.max(CHAT_WP_STYLE_GRADIENT, Math.min(CHAT_WP_STYLE_ORIGINAL, prefs.getInt(KEY_CHAT_WALLPAPER_STYLE, CHAT_WP_STYLE_GRADIENT)));
+        chatWallpaperStyle = Math.max(CHAT_WP_STYLE_GRADIENT, Math.min(CHAT_WP_STYLE_ORIGINAL, prefs.getInt(KEY_CHAT_WALLPAPER_STYLE, CHAT_WP_STYLE_WAVES)));
         chatWallpaperPreset = Math.max(-1, Math.min(GOOGLE_CHAT_PRESET_COLORS.length - 1, prefs.getInt(KEY_CHAT_WALLPAPER_PRESET, -1)));
         avatarShape = KiwigramAvatarShape.sanitize(prefs.getInt(KEY_AVATAR_SHAPE + "_" + getCurrentAccountTag(), KiwigramAvatarShape.CIRCLE));
         KiwigramAvatarShape.current = avatarShape;
@@ -2616,18 +2616,34 @@ public class KiwigramThemeConfig {
             }
         } else if (materialYouMessages && !nothingDesign && !customAtThemeSurfaces) {
             final int chatAccent = getActiveChatAccentColor(isDark);
-            final int myOutBubble = isDark
-                    ? androidx.core.graphics.ColorUtils.blendARGB(0xFF1A2230, chatAccent, 0.72f)
-                    : androidx.core.graphics.ColorUtils.blendARGB(chatAccent, 0xFF000000, 0.04f);
-            final int myOutGrad2 = isDark
-                    ? androidx.core.graphics.ColorUtils.blendARGB(myOutBubble, lightenColor(chatAccent, 0.14f), 0.30f)
-                    : androidx.core.graphics.ColorUtils.blendARGB(myOutBubble, darkenColor(chatAccent, 0.92f), 0.35f);
-            final int myOutGrad3 = isDark
-                    ? androidx.core.graphics.ColorUtils.blendARGB(myOutBubble, darkenColor(chatAccent, 0.82f), 0.40f)
-                    : darkenColor(myOutBubble, 0.90f);
-            final boolean lightOutBubble = androidx.core.graphics.ColorUtils.calculateLuminance(myOutBubble) > 0.46;
-            final int onOutBubble = lightOutBubble ? 0xFF101418 : 0xFFFFFFFF;
-            final int onOutBubbleSub = lightOutBubble ? 0xB3101418 : 0xCCFFFFFF;
+            final int myOutBubble;
+            final int myOutGrad2;
+            final int myOutGrad3;
+            if (pixelExpressiveUi) {
+                // Authentic Google Messages / Pixel OS Material 3 Expressive pastel tonal outgoing bubble in Dark mode!
+                myOutBubble = isDark
+                        ? androidx.core.graphics.ColorUtils.blendARGB(chatAccent, 0xFFFFFFFF, 0.56f)
+                        : androidx.core.graphics.ColorUtils.blendARGB(chatAccent, 0xFF000000, 0.04f);
+                myOutGrad2 = myOutBubble;
+                myOutGrad3 = myOutBubble;
+            } else {
+                myOutBubble = isDark
+                        ? androidx.core.graphics.ColorUtils.blendARGB(0xFF1A2230, chatAccent, 0.72f)
+                        : androidx.core.graphics.ColorUtils.blendARGB(chatAccent, 0xFF000000, 0.04f);
+                myOutGrad2 = isDark
+                        ? androidx.core.graphics.ColorUtils.blendARGB(myOutBubble, lightenColor(chatAccent, 0.14f), 0.30f)
+                        : androidx.core.graphics.ColorUtils.blendARGB(myOutBubble, darkenColor(chatAccent, 0.92f), 0.35f);
+                myOutGrad3 = isDark
+                        ? androidx.core.graphics.ColorUtils.blendARGB(myOutBubble, darkenColor(chatAccent, 0.82f), 0.40f)
+                        : darkenColor(myOutBubble, 0.90f);
+            }
+            final boolean lightOutBubble = androidx.core.graphics.ColorUtils.calculateLuminance(myOutBubble) > 0.42;
+            final int onOutBubble = lightOutBubble
+                    ? androidx.core.graphics.ColorUtils.blendARGB(chatAccent, 0xFF0A140E, 0.88f)
+                    : 0xFFFFFFFF;
+            final int onOutBubbleSub = lightOutBubble
+                    ? androidx.core.graphics.ColorUtils.setAlphaComponent(onOutBubble, 185)
+                    : 0xCCFFFFFF;
 
             if (key == Theme.key_chat_outBubble || key == Theme.key_chat_outBubbleGradient1 || key == Theme.key_chat_compact_outBackground) {
                 return myOutBubble;
@@ -2691,13 +2707,13 @@ public class KiwigramThemeConfig {
             final int chatAccent = getActiveChatAccentColor(isDark);
             if (key == Theme.key_chat_inBubble) {
                 return isDark
-                        ? androidx.core.graphics.ColorUtils.blendARGB(0xFF181D26, chatAccent, 0.24f)
-                        : androidx.core.graphics.ColorUtils.blendARGB(0xFFFFFFFF, chatAccent, 0.12f);
+                        ? androidx.core.graphics.ColorUtils.blendARGB(pixelExpressiveUi ? 0xFF1F2622 : 0xFF181D26, chatAccent, pixelExpressiveUi ? 0.14f : 0.24f)
+                        : androidx.core.graphics.ColorUtils.blendARGB(0xFFF0F4F2, chatAccent, 0.10f);
             }
             if (key == Theme.key_chat_inBubbleSelected) {
                 return isDark
-                        ? androidx.core.graphics.ColorUtils.blendARGB(0xFF1E2532, chatAccent, 0.34f)
-                        : androidx.core.graphics.ColorUtils.blendARGB(0xFFFFFFFF, chatAccent, 0.22f);
+                        ? androidx.core.graphics.ColorUtils.blendARGB(pixelExpressiveUi ? 0xFF28322C : 0xFF1E2532, chatAccent, 0.24f)
+                        : androidx.core.graphics.ColorUtils.blendARGB(0xFFE6ECE8, chatAccent, 0.18f);
             }
             if (key == Theme.key_chat_inReplyLine || key == Theme.key_chat_inReplyNameText) {
                 return isDark ? lightenColor(chatAccent, 0.16f) : darkenColor(chatAccent, 0.82f);

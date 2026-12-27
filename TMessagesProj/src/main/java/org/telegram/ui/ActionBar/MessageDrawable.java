@@ -358,6 +358,8 @@ public class MessageDrawable extends Drawable {
             newRad = overrideRoundRadius;
         } else if (overrideRounding > 0) {
             newRad = 0;
+        } else if (KiwigramThemeConfig.isPixelExpressiveBubbles()) {
+            newRad = dp(Math.max(22, SharedConfig.bubbleRadius));
         } else {
             newRad = dp(SharedConfig.bubbleRadius);
         }

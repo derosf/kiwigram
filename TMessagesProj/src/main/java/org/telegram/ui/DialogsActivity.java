@@ -3458,8 +3458,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 statusDrawable.center = true;
                 SpannableStringBuilder ssb = new SpannableStringBuilder(org.telegram.ui.ActionBar.KiwigramThemeConfig.resolveChatHeaderTitle(currentAccount));
                 actionBar.setTitle(ssb, statusDrawable);
+                actionBar.setSubtitle(null);
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
-                updateKiwigramAtAGlanceSubtitle();
             }
             if (folderId == 0) {
                 actionBar.setSupportsHolidayImage(true);
@@ -4051,31 +4051,51 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 private final Paint tileStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
                 @Override
+                public void getItemOffsets(@NonNull Rect outRect, @NonNull View view, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
+                    if (view instanceof DialogCell) {
+                        int listStyle = org.telegram.ui.ActionBar.KiwigramThemeConfig.getChatListStyle();
+                        if (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_PIXEL_TILES) {
+                            outRect.top = dp(3);
+                            outRect.bottom = dp(3);
+                        } else if (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES) {
+                            outRect.top = dp(1.5f);
+                            outRect.bottom = dp(1.5f);
+                        }
+                    }
+                }
+
+                @Override
                 public void onDraw(@NonNull Canvas c, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
                     final int baseBg = Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider());
                     final int accent = Theme.getColor(Theme.key_featuredStickers_addButton, getResourceProvider());
                     final boolean dark = Theme.isCurrentThemeDark();
                     final boolean pixelM3 = org.telegram.ui.ActionBar.KiwigramThemeConfig.isPixelExpressiveUi();
-                    int baseTileColor = pixelM3
-                            ? ColorUtils.blendARGB(baseBg, accent, dark ? 0.08f : 0.045f)
-                            : baseBg;
-                    int pinnedTileColor = ColorUtils.blendARGB(
-                            baseBg,
-                            accent,
-                            dark ? (pixelM3 ? 0.14f : 0.11f) : (pixelM3 ? 0.09f : 0.07f));
+                    int baseTileColor;
+                    int pinnedTileColor;
+                    if (pixelM3 && dark) {
+                        // Crisp, clearly distinct Pixel OS M3 tonal card surface over deep dark background
+                        baseTileColor = ColorUtils.blendARGB(0xFF1F2723, accent, 0.14f);
+                        pinnedTileColor = ColorUtils.blendARGB(0xFF25312B, accent, 0.21f);
+                    } else if (pixelM3) {
+                        baseTileColor = 0xFFFFFFFF;
+                        pinnedTileColor = ColorUtils.blendARGB(0xFFFFFFFF, accent, 0.08f);
+                    } else {
+                        baseTileColor = baseBg;
+                        pinnedTileColor = ColorUtils.blendARGB(baseBg, accent, dark ? 0.11f : 0.07f);
+                    }
                     final int surfaceAlpha = org.telegram.ui.ActionBar.KiwigramThemeConfig.getSurfaceAlpha();
                     final int listStyle = org.telegram.ui.ActionBar.KiwigramThemeConfig.getChatListStyle();
                     final int globalR = org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp();
                     final float marginX = listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC ? 0f
-                            : (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? dp(8) : dp(12));
+                            : (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? dp(8) : dp(10));
                     final float marginY = listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC ? 0f
-                            : (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? dp(1.8f) : dp(3.5f));
+                            : (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? dp(1f) : dp(1.5f));
                     final float radius = listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC ? 0f
-                            : (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? dp(Math.min(16, globalR)) : dp(Math.min(22, globalR)));
+                            : (listStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_COMPACT_TILES ? dp(Math.min(16, globalR)) : dp(Math.min(20, globalR)));
                     if (pixelM3 && listStyle != org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_LIST_CLASSIC) {
                         tileStrokePaint.setStyle(Paint.Style.STROKE);
-                        tileStrokePaint.setStrokeWidth(dp(0.8f));
-                        tileStrokePaint.setColor(ColorUtils.setAlphaComponent(accent, dark ? 24 : 18));
+                        tileStrokePaint.setStrokeWidth(dp(0.9f));
+                        tileStrokePaint.setColor(dark ? ColorUtils.setAlphaComponent(0xFFFFFFFF, 18) : ColorUtils.setAlphaComponent(accent, 24));
                     }
                     for (int i = 0, count = parent.getChildCount(); i < count; i++) {
                         View child = parent.getChildAt(i);
@@ -4773,7 +4793,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         contentView.addView(floatingButtonStories, FragmentFloatingButton.createSubButtonLayoutParams());
 
         floatingButton3 = new FragmentFloatingButton(context, resourceProvider);
-        contentView.addView(floatingButton3, FragmentFloatingButton.createDefaultLayoutParams());
+        boolean wantExtFabInit = initialDialogsType != DIALOGS_TYPE_WIDGET && !onlySelect && folderId == 0 && communityId == 0
+                && org.telegram.ui.ActionBar.KiwigramThemeConfig.isPixelExtendedFab();
+        contentView.addView(floatingButton3, wantExtFabInit
+                ? LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 52, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.BOTTOM, 16, 0, 16, 16)
+                : FragmentFloatingButton.createDefaultLayoutParams());
+        if (wantExtFabInit) {
+            floatingButton3.setPixelExtendedLabel("Написать");
+        }
         floatingButton3.setOnClickListener(v -> {
             if (parentLayout != null && parentLayout.isInPreviewMode()) {
                 finishPreviewFragment();
@@ -9048,32 +9075,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             floatingButton3.setImageResource(R.drawable.filled_fab_compose_32);
             floatingButton3.setContentDescription(LocaleController.getString(R.string.NewMessageTitle));
         }
-        updateKiwigramAtAGlanceSubtitle();
-    }
-
-    private void updateKiwigramAtAGlanceSubtitle() {
-        if (actionBar == null || onlySelect || folderId != 0 || communityId != 0) return;
-        if (!org.telegram.ui.ActionBar.KiwigramThemeConfig.isPixelAtAGlance()) {
+        if (actionBar != null && !onlySelect && folderId == 0 && communityId == 0) {
             actionBar.setSubtitle(null);
-            return;
         }
-        try {
-            java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("d MMM", new java.util.Locale("ru"));
-            String dateStr = sdf.format(new java.util.Date()).replace(".", "");
-            int unreadChats = 0;
-            ArrayList<TLRPC.Dialog> dlgs = getMessagesController().getAllDialogs();
-            if (dlgs != null) {
-                for (int i = 0; i < dlgs.size(); i++) {
-                    TLRPC.Dialog d = dlgs.get(i);
-                    if (d != null && d.folder_id == 0 && (d.unread_count > 0 || d.unread_mark)) {
-                        unreadChats++;
-                    }
-                }
-            }
-            String unreadPart = unreadChats > 0 ? (unreadChats + " непроч.") : "Всё прочитано";
-            String ghostPart = org.telegram.messenger.KiwigramFeaturesConfig.isGhostMode() ? " • Призрак" : "";
-            actionBar.setSubtitle(dateStr + " • " + unreadPart + ghostPart);
-        } catch (Throwable ignore) {}
     }
 
     public boolean hasHiddenArchive() {
@@ -14582,7 +14586,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 floatingButton3.setPixelExtendedLabel(wantExt ? "Написать" : null);
                 floatingButton3.updateColors();
             }
-            updateKiwigramAtAGlanceSubtitle();
+            if (actionBar != null && !onlySelect && folderId == 0 && communityId == 0) {
+                actionBar.setSubtitle(null);
+            }
             if (fragmentView != null) {
                 fragmentView.invalidate();
             }

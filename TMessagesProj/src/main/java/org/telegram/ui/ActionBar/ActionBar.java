@@ -2558,14 +2558,14 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 final int left, right;
                 if (chatAvatarContainer != null) {
                     final boolean kiwiCenter = KiwigramThemeConfig.isCenterTitle();
-                    final float restingWidth = Math.min(widthDefault, (int) animatorAvatarContainerWidth.getFactor() + p * 2);
-                    final int width = lerp((int) restingWidth, widthDefault, Math.max(searchFactor, actionModeFactor));
+                    final int restingWidth = Math.min(widthDefault, (int) animatorAvatarContainerWidth.getFactor() + p * 2);
+                    final int width = lerp(restingWidth, widthDefault, Math.max(searchFactor, actionModeFactor));
                     final int restingLeft;
                     if (kiwiCenter) {
-                        int idealLeft = (getWidth() - (int) restingWidth) / 2;
-                        restingLeft = Math.max(leftDefault, Math.min(idealLeft, rightDefault - (int) restingWidth));
+                        int idealLeft = (getWidth() - restingWidth) / 2;
+                        restingLeft = Math.max(leftDefault, Math.min(idealLeft, rightDefault - restingWidth));
                     } else {
-                        restingLeft = (rightDefault + leftDefault - (int) restingWidth) / 2;
+                        restingLeft = (rightDefault + leftDefault - restingWidth) / 2;
                     }
                     if (kiwiCenter && searchFactor <= 0.01f && actionModeFactor <= 0.01f) {
                         left = restingLeft;
@@ -2574,15 +2574,13 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     }
                     right = left + width;
 
-                    // Keep chatAvatarContainer locked to its resting horizontal center during media/message selection (actionMode)
-                    // so the chat header never jumps sideways when selecting media!
-                    final int avatarAnchorLeft = kiwiCenter ? restingLeft : left;
-                    final float translationX = avatarAnchorLeft
+                    final int anchorLeft = kiwiCenter ? restingLeft : left;
+                    final float translationX = anchorLeft
                             - ((MarginLayoutParams)(chatAvatarContainer.getLayoutParams())).leftMargin
                             - chatAvatarContainer.getLeftPadding()
                             + p + dp(3);
                     chatAvatarContainer.setTranslationX(translationX);
-                    chatAvatarContainer.setPivotX((chatAvatarContainer.getMeasuredWidth()) / 2f - translationX );
+                    chatAvatarContainer.setPivotX((chatAvatarContainer.getMeasuredWidth()) / 2f - translationX);
                 } else {
                     left = leftDefault;
                     right = rightDefault;
@@ -2609,42 +2607,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             rectTmp.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
             blurScrimPaint.setColor(actionBarColor);
             blurredBackgroundDrawer.drawBlurRect(canvas, getY(), rectTmp, blurScrimPaint);
-        }
-
-        final int kiwiHeaderBlur = KiwigramThemeConfig.getHeaderBlurMode();
-        if (kiwiHeaderBlur != KiwigramThemeConfig.BLUR_MODE_NONE && !glassMode && getMeasuredWidth() > 0 && getMeasuredHeight() > 0) {
-            final int w = getMeasuredWidth();
-            final int h = getMeasuredHeight();
-            final boolean isDark = Theme.isCurrentThemeDark();
-            final int baseCol = getThemedColor(Theme.key_actionBarDefault);
-            final int accentCol = getThemedColor(Theme.key_featuredStickers_addButton);
-            if (kiwiHeaderBlur == KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS) {
-                int tinted = ColorUtils.blendARGB(baseCol, accentCol, isDark ? 0.14f : 0.08f);
-                Paint lgPaint = Theme.fillingPaint(ColorUtils.setAlphaComponent(tinted, isDark ? 172 : 188));
-                canvas.drawRect(0, 0, w, h, lgPaint);
-                // Liquid Glass top specular sheen
-                Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                sheenPaint.setShader(new android.graphics.LinearGradient(
-                        0, 0, 0, h,
-                        new int[]{
-                                ColorUtils.setAlphaComponent(0xFFFFFFFF, isDark ? 34 : 96),
-                                ColorUtils.setAlphaComponent(accentCol, isDark ? 18 : 14),
-                                0x00000000
-                        },
-                        new float[]{0f, 0.55f, 1f},
-                        android.graphics.Shader.TileMode.CLAMP
-                ));
-                canvas.drawRect(0, 0, w, h, sheenPaint);
-                // Luminous refractive bottom rim
-                Paint rimPaint = Theme.fillingPaint(ColorUtils.setAlphaComponent(isDark ? 0xFFFFFFFF : accentCol, isDark ? 48 : 54));
-                canvas.drawRect(0, h - dp(1f), w, h, rimPaint);
-            } else {
-                // Frosted Blur header
-                Paint frostedPaint = Theme.fillingPaint(ColorUtils.setAlphaComponent(baseCol, isDark ? 204 : 216));
-                canvas.drawRect(0, 0, w, h, frostedPaint);
-                Paint divPaint = Theme.fillingPaint(ColorUtils.setAlphaComponent(isDark ? 0xFFFFFFFF : 0xFF000000, isDark ? 20 : 14));
-                canvas.drawRect(0, h - dp(0.6f), w, h, divPaint);
-            }
         }
 
         isAnimationsAllowed = true;

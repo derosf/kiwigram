@@ -967,15 +967,31 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             canvas.clipRect(0, 0, clipWidth, getHeight());
         }
 
-        // Kiwigram: never draw duplicate Stories title or logo above the stories strip (clean 3-pill header owns the top bar)
-        titleView.setAlpha(0f);
-        titleView.setVisibility(View.GONE);
-        telegramLogoView.setAlpha(0f);
-        telegramLogoView.setVisibility(View.GONE);
-        emojiStatusView.setAlpha(0f);
-        emojiStatusView.setVisibility(View.GONE);
-        subtitleOverlayContainer.setAlpha(0f);
-        subtitleOverlayContainer.setVisibility(View.GONE);
+        if (progress != 0) {
+            final float translationOffset = subtitleOverlayContainer.getTotalVisibility() * -dp(10);
+            final float barOffset = (dp(56) - ActionBar.getCurrentActionBarHeight()) / 2f;
+
+            float offset = (titleView.getMeasuredHeight() - titleView.getTextHeight()) / 2f;
+            titleView.setPivotX(0);
+            titleView.setScaleX(lerp(1f, 0.95f, subtitleOverlayContainer.getTotalVisibility()));
+            titleView.setScaleY(lerp(1f, 0.95f, subtitleOverlayContainer.getTotalVisibility()));
+            titleView.setTranslationY(bottomY - barOffset + dp(14) - offset + dp(FAKE_TOP_PADDING) - dp(6) * subtitleOverlayContainer.getTotalVisibility());
+            int cellWidth = dp(72);
+            lastViewRight += -cellWidth + getAvatarRight(cellWidth, collapsedProgress) + dp(12);
+            float finalTitleX = lastViewRight;
+            float finalLogoX = lastViewRight + dp(1);
+            titleView.setTranslationX(finalTitleX);
+            titleView.getDrawable().setRightPadding(finalTitleX - dp(12) + actionBar.menu.getVisibleItemsMeasuredWidthWithAlpha() * progress);
+
+            telegramLogoView.setTranslationX(finalLogoX);
+            telegramLogoView.setTranslationY(bottomY - barOffset + dp(14 + FAKE_TOP_PADDING + 4.333f) + translationOffset /*titleView.getTranslationY() + dpf2(37.33f)*/);
+
+            emojiStatusView.setTranslationX(finalLogoX - dpf2(3.33f) + telegramLogoView.getMeasuredWidth());
+            emojiStatusView.setTranslationY(bottomY - barOffset + dp(14 - 11 + FAKE_TOP_PADDING + 4.333f) + translationOffset);
+
+            subtitleOverlayContainer.setTranslationX(finalTitleX);
+            subtitleOverlayContainer.setTranslationY(bottomY - barOffset + dp(15 + FAKE_TOP_PADDING + 4.333f + 8));
+        }
 
         super.dispatchDraw(canvas);
         if (currentState >= 0 && currentState != COLLAPSED_STATE) {

@@ -277,13 +277,16 @@ public class PullForegroundDrawable {
         } else {
             float outBackgroundRadius = outRadius + (outRadius * bounceP) + (cell.getWidth() - outRadius) * (1f - outProgress);
 
-            if (!(accentRevalProgress == 1f || accentRevalProgressOut == 1)) {
-                canvas.drawCircle(cX, cY, outBackgroundRadius, backgroundPaint);
-            }
-
             circleClipPath.reset();
             rectF.set(cX - outBackgroundRadius, cY - outBackgroundRadius, cX + outBackgroundRadius, cY + outBackgroundRadius);
-            circleClipPath.addOval(rectF, Path.Direction.CW);
+            if (org.telegram.ui.ActionBar.KiwigramAvatarShape.isCustom()) {
+                org.telegram.ui.ActionBar.KiwigramAvatarShape.buildPath(circleClipPath, rectF, org.telegram.ui.ActionBar.KiwigramAvatarShape.current);
+            } else {
+                circleClipPath.addOval(rectF, Path.Direction.CW);
+            }
+            if (!(accentRevalProgress == 1f || accentRevalProgressOut == 1)) {
+                canvas.drawPath(circleClipPath, backgroundPaint);
+            }
             canvas.clipPath(circleClipPath);
         }
 

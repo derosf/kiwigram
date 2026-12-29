@@ -9,8 +9,11 @@
 package org.telegram.ui.Components;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.view.View;
@@ -18,14 +21,28 @@ import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 
 import androidx.annotation.Keep;
+import androidx.core.content.ContextCompat;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.Theme;
 
 import java.util.HashSet;
 
 public class RadialProgressView extends View implements Theme.Colorable {
+
+    private static Bitmap kiwigramLogoBitmap;
+    private static boolean kiwigramLogoLoaded;
+    private static Path unitFlowerPath;
+
+    private final Path drawFlowerPath = new Path();
+    private final Matrix flowerMatrix = new Matrix();
+    private final Paint flowerBitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint flowerRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF flowerLogoRect = new RectF();
+    private float flowerAngle;
 
     private long lastUpdateTime;
     private float radOffset;
@@ -74,6 +91,92 @@ public class RadialProgressView extends View implements Theme.Colorable {
         progressPaint.setStrokeWidth(AndroidUtilities.dp(3));
         progressPaint.setColor(progressColor);
         themedProgressColor = progressColor;
+
+        flowerRimPaint.setStyle(Paint.Style.STROKE);
+        flowerRimPaint.setStrokeWidth(AndroidUtilities.dpf2(1f));
+        flowerRimPaint.setColor(0x28FFFFFF);
+    }
+
+    private static Bitmap getKiwigramLogoBitmap(Context context) {
+        if (!kiwigramLogoLoaded) {
+            kiwigramLogoLoaded = true;
+            try {
+                Context ctx = context != null ? context.getApplicationContext() : ApplicationLoader.applicationContext;
+                if (ctx != null) {
+                    Drawable d = ContextCompat.getDrawable(ctx, R.mipmap.ic_launcher);
+                    if (d != null) {
+                        int s = AndroidUtilities.dp(64);
+                        if (s < 96) s = 96;
+                        Bitmap bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
+                        Canvas c = new Canvas(bmp);
+                        d.setBounds(0, 0, s, s);
+                        d.draw(c);
+                        kiwigramLogoBitmap = bmp;
+                    }
+                }
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+        }
+        return kiwigramLogoBitmap;
+    }
+
+    private static Path getUnitFlowerPath() {
+        if (unitFlowerPath == null) {
+            Path p = new Path();
+            final int petals = 10;
+            final float amp = 0.095f;
+            final int steps = 180;
+            for (int i = 0; i <= steps; i++) {
+                double t = Math.PI * 2.0 * i / steps;
+                float r = 1.0f - amp + amp * (float) Math.cos(petals * t);
+                float x = (float) Math.cos(t) * r;
+                float y = (float) Math.sin(t) * r;
+                if (i == 0) {
+                    p.moveTo(x, y);
+                } else {
+                    p.lineTo(x, y);
+                }
+            }
+            p.close();
+            unitFlowerPath = p;
+        }
+        return unitFlowerPath;
+    }
+
+    private boolean drawKiwigramFlowerLoader(Canvas canvas, float cx, float cy) {
+        if (!noProgress || toCircle || toCircleProgress != 0f || size < AndroidUtilities.dp(24)) {
+            return false;
+        }
+        Bitmap logo = getKiwigramLogoBitmap(getContext());
+        if (logo == null || logo.isRecycled()) {
+            return false;
+        }
+
+        final float rad = size * 0.56f;
+        final int alpha = useSelfAlpha ? progressPaint.getAlpha() : 255;
+        if (alpha <= 0) {
+            return true;
+        }
+
+        flowerMatrix.reset();
+        flowerMatrix.postScale(rad, rad);
+        flowerMatrix.postRotate(flowerAngle);
+        flowerMatrix.postTranslate(cx, cy);
+        getUnitFlowerPath().transform(flowerMatrix, drawFlowerPath);
+
+        flowerBitmapPaint.setAlpha(alpha);
+        final float drawHalf = rad * 1.04f;
+        flowerLogoRect.set(cx - drawHalf, cy - drawHalf, cx + drawHalf, cy + drawHalf);
+
+        canvas.save();
+        canvas.clipPath(drawFlowerPath);
+        canvas.drawBitmap(logo, null, flowerLogoRect, flowerBitmapPaint);
+        canvas.restore();
+
+        flowerRimPaint.setAlpha((alpha * 40) / 255);
+        canvas.drawPath(drawFlowerPath, flowerRimPaint);
+        return true;
     }
 
     // the key progressColor came from (Theme.key_progressCircle by default, see setProgressColorKey), and the color it gave
@@ -146,6 +249,7 @@ public class RadialProgressView extends View implements Theme.Colorable {
     }
 
     public void sync(RadialProgressView from) {
+        flowerAngle = from.flowerAngle;
         lastUpdateTime = from.lastUpdateTime;
         radOffset = from.radOffset;
         toCircle = from.toCircle;
@@ -173,6 +277,10 @@ public class RadialProgressView extends View implements Theme.Colorable {
     }
 
     private void updateAnimation(long dt) {
+        flowerAngle += dt * 0.065f;
+        if (flowerAngle >= 360f) {
+            flowerAngle -= 360f;
+        }
         radOffset += 360 * dt / rotationTime;
         int count = (int) (radOffset / 360);
         radOffset -= count * 360;
@@ -270,13 +378,17 @@ public class RadialProgressView extends View implements Theme.Colorable {
         int x = (getMeasuredWidth() - size) / 2;
         int y = (getMeasuredHeight() - size) / 2;
         cicleRect.set(x, y, x + size, y + size);
-        canvas.drawArc(cicleRect, radOffset, drawingCircleLenght = currentCircleLength, false, progressPaint);
+        if (!drawKiwigramFlowerLoader(canvas, getMeasuredWidth() / 2f, getMeasuredHeight() / 2f)) {
+            canvas.drawArc(cicleRect, radOffset, drawingCircleLenght = currentCircleLength, false, progressPaint);
+        }
         updateAnimation();
     }
 
     public void draw(Canvas canvas, float cx, float cy) {
         cicleRect.set(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy +  size / 2f);
-        canvas.drawArc(cicleRect, radOffset, drawingCircleLenght = currentCircleLength, false, progressPaint);
+        if (!drawKiwigramFlowerLoader(canvas, cx, cy)) {
+            canvas.drawArc(cicleRect, radOffset, drawingCircleLenght = currentCircleLength, false, progressPaint);
+        }
         updateAnimation();
     }
 

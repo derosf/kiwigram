@@ -22,36 +22,15 @@ public final class KiwigramTranslator {
 
     private KiwigramTranslator() {}
 
-    public static final String[] LANG_CODES = new String[]{"ru", "en", "uk", "de", "es", "fr", "it", "pt", "ja", "zh", "ko", "tr", "pl"};
-    public static final String[] LANG_LABELS = new String[]{
-            "Русский (ru)", "English (en)", "Українська (uk)", "Deutsch (de)",
-            "Español (es)", "Français (fr)", "Italiano (it)", "Português (pt)",
-            "日本語 (ja)", "中文 (zh)", "한국어 (ko)", "Türkçe (tr)", "Polski (pl)"
-    };
-
-    public static boolean isKnownLangCode(String token) {
-        if (TextUtils.isEmpty(token)) return false;
-        String lower = token.trim().toLowerCase(Locale.US);
-        for (String c : LANG_CODES) {
-            if (c.equals(lower)) return true;
-        }
-        return false;
-    }
-
     public static void translateAsync(String text, Callback callback) {
-        String targetLang = Locale.getDefault().getLanguage();
-        if (TextUtils.isEmpty(targetLang)) targetLang = "ru";
-        translateAsync(text, targetLang, callback);
-    }
-
-    public static void translateAsync(String text, String targetLang, Callback callback) {
         if (callback == null) return;
         if (TextUtils.isEmpty(text)) {
             AndroidUtilities.runOnUIThread(() -> callback.onResult(null, "Пустой текст"));
             return;
         }
+        String targetLang = Locale.getDefault().getLanguage();
         if (TextUtils.isEmpty(targetLang)) targetLang = "ru";
-        final String tl = targetLang.trim().toLowerCase(Locale.US);
+        final String tl = targetLang;
         Utilities.globalQueue.postRunnable(() -> {
             HttpURLConnection conn = null;
             try {

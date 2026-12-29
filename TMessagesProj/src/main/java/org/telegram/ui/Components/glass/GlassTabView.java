@@ -79,21 +79,25 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     public GlassTabView(@NonNull Context context) {
         super(context);
+        setClipChildren(false);
+        setClipToPadding(false);
         imageView = new RLottieImageView(context);
         addView(imageView, LayoutHelper.createFrame(44, 44, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, -6, 0, 0));
 
         imageView.setColorFilter(new PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN));
 
         textView = new TextView(context);
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.2f);
+        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
+        textView.setIncludeFontPadding(false);
+        textView.setPadding(dp(2), 0, dp(2), 0);
         textView.setSingleLine();
         textView.setLines(1);
         textView.setEllipsize(TextUtils.TruncateAt.END);
-        textView.setTypeface(AndroidUtilities.bold());
+        textView.setTypeface(resolveTabTypeface(true));
         textView.setGravity(Gravity.CENTER);
 
         defaultTextPaint = new TextPaint(textView.getPaint());
-        addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 34.5f, 0, 0));
+        addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 0, 0, 0, 2.5f));
 
         counter = new AnimatedTextView.AnimatedTextDrawable();
         counter.setTypeface(AndroidUtilities.bold());
@@ -103,12 +107,69 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         counter.setTextSize(dp(10));
     }
 
+    private float requestedTextSizeDp = 11.5f;
+
+    private android.graphics.Typeface resolveTabTypeface(boolean selected) {
+        android.graphics.Typeface tf = org.telegram.messenger.KiwigramFeaturesConfig.getGlobalUiTypeface(selected);
+        if (tf != null) {
+            return tf;
+        }
+        return selected ? AndroidUtilities.bold() : android.graphics.Typeface.DEFAULT;
+    }
+
+    private void syncTabFontMetrics(boolean selected) {
+        android.graphics.Typeface activeTf = resolveTabTypeface(selected);
+        if (textView.getTypeface() != activeTf) {
+            textView.setTypeface(activeTf);
+        }
+        android.graphics.Typeface measureTf = resolveTabTypeface(true);
+        if (defaultTextPaint.getTypeface() != measureTf) {
+            defaultTextPaint.setTypeface(measureTf);
+        }
+        if (scaledTextPaint != null && scaledTextPaint.getTypeface() != measureTf) {
+            scaledTextPaint.setTypeface(measureTf);
+        }
+    }
+
+    private void fitTextToAvailableWidth(int tabWidthPx) {
+        if (selfMeasure || tabWidthPx <= dp(12) || textView.getVisibility() != VISIBLE) {
+            return;
+        }
+        CharSequence cs = textView.getText();
+        if (TextUtils.isEmpty(cs)) {
+            return;
+        }
+        String label = cs.toString();
+        final boolean materialYou = org.telegram.ui.ActionBar.KiwigramThemeConfig.isBottomBarMaterialYou();
+        final float maxSizeDp = Math.min(requestedTextSizeDp, materialYou ? 12.2f : 11.5f);
+        final float minSizeDp = 8.0f;
+        final float avail = tabWidthPx - dp(5);
+
+        TextPaint tp = textView.getPaint();
+        float targetDp = maxSizeDp;
+        tp.setTextSize(dp(targetDp));
+        float w = tp.measureText(label);
+        if (w > avail && w > 0f) {
+            targetDp = Math.max(minSizeDp, targetDp * (avail / w) - 0.15f);
+            tp.setTextSize(dp(targetDp));
+            while (targetDp > minSizeDp && tp.measureText(label) > avail) {
+                targetDp = Math.max(minSizeDp, targetDp - 0.25f);
+                tp.setTextSize(dp(targetDp));
+            }
+        }
+        float targetPx = dp(targetDp);
+        if (Math.abs(textView.getTextSize() - targetPx) > 0.25f) {
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, targetDp);
+        }
+    }
+
     private boolean hasVisualWidth;
     private float visualWidth;
     public void setVisualWidth(float width) {
         hasVisualWidth = true;
         if (visualWidth != width) {
             visualWidth = width;
+            fitTextToAvailableWidth((int) width);
             checkVisualWidth();
             invalidate();
         }
@@ -117,6 +178,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
+        fitTextToAvailableWidth(hasVisualWidth ? (int) visualWidth : w);
         checkVisualWidth();
     }
 
@@ -154,13 +216,13 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         if (selectedFactor > 0 && !skipDrawSelector) {
             final float alpha = AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(selectedFactor);
             final boolean isDark = Theme.isCurrentThemeDark();
-            // Material 3 Navigation Bar active pill indicator (64dp x 32dp behind icon, matching sample #3)
+            final boolean materialYou = org.telegram.ui.ActionBar.KiwigramThemeConfig.isBottomBarMaterialYou();
             paintCounterBackground.setColor(Theme.multAlpha(colorSelected, (isDark ? 0.26f : 0.18f) * alpha));
-            final float pillW = Math.min(viewWidth - dp(4), dp(64));
-            final float pillH = dp(32);
+            final float pillW = Math.min(viewWidth - dp(4), dp(materialYou ? 64 : 58));
+            final float pillH = dp(materialYou ? 32 : 26);
             final float pillLeft = (viewWidth - pillW) / 2f;
             final boolean hideLabels = !selfMeasure && org.telegram.ui.ActionBar.KiwigramThemeConfig.isBottomBarHideLabels();
-            final float pillTop = hideLabels ? Math.max(0f, (getHeight() - pillH) / 2f) : dp(1);
+            final float pillTop = hideLabels ? Math.max(0f, (getHeight() - pillH) / 2f) : dp(materialYou ? 1 : 2);
             tmpRectF.set(pillLeft, pillTop, pillLeft + pillW, pillTop + pillH);
             final float r = pillH / 2f;
             final float sx = lerp(0.45f, 1f, selectedFactor) * MathUtils.clamp(attachScale, 0, 1);
@@ -240,7 +302,11 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         isSelectedAnimator.setValue(selected, animated);
         checkPlayAnimation(animated);
 
-        textView.setTypeface(selected ? AndroidUtilities.bold() : android.graphics.Typeface.DEFAULT);
+        syncTabFontMetrics(selected);
+        int w = hasVisualWidth ? (int) visualWidth : getMeasuredWidth();
+        if (w > 0) {
+            fitTextToAvailableWidth(w);
+        }
     }
 
     public boolean isTabSelected() {
@@ -517,22 +583,45 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         if (selfMeasure) {
             return;
         }
-        boolean hideLabels = org.telegram.ui.ActionBar.KiwigramThemeConfig.isBottomBarHideLabels();
+        final boolean hideLabels = org.telegram.ui.ActionBar.KiwigramThemeConfig.isBottomBarHideLabels();
+        final boolean materialYou = org.telegram.ui.ActionBar.KiwigramThemeConfig.isBottomBarMaterialYou();
+        syncTabFontMetrics(isSelectedAnimator.getValue());
         textView.setVisibility(hideLabels ? GONE : VISIBLE);
+        if (!hideLabels) {
+            if (materialYou) {
+                textView.setLayoutParams(LayoutHelper.createFrame(
+                        LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT,
+                        Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 34.5f, 0, 0
+                ));
+            } else {
+                // Floating capsule tab (~48dp tall): anchor label cleanly near bottom so no font descenders ever clip!
+                textView.setLayoutParams(LayoutHelper.createFrame(
+                        LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT,
+                        Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 0, 0, 0, 2.5f
+                ));
+            }
+        }
+        final int iconSize = materialYou ? 24 : 22;
+        final int iconTop = materialYou ? 5 : 4;
         if (imageView.getVisibility() == VISIBLE) {
             imageView.setLayoutParams(LayoutHelper.createFrame(
-                    24, 24,
+                    iconSize, iconSize,
                     hideLabels ? Gravity.CENTER : (Gravity.CENTER_HORIZONTAL | Gravity.TOP),
-                    0, hideLabels ? 0 : 5, 0, 0
+                    0, hideLabels ? 0 : iconTop, 0, 0
             ));
         }
         if (backupImageView != null) {
             backupImageView.setLayoutParams(LayoutHelper.createFrame(
-                    24, 24,
+                    iconSize, iconSize,
                     hideLabels ? Gravity.CENTER : (Gravity.CENTER_HORIZONTAL | Gravity.TOP),
-                    0, hideLabels ? 0 : 5, 0, 0
+                    0, hideLabels ? 0 : iconTop, 0, 0
             ));
         }
+        int w = hasVisualWidth ? (int) visualWidth : getMeasuredWidth();
+        if (w > 0) {
+            fitTextToAvailableWidth(w);
+        }
+        requestLayout();
         invalidate();
     }
 
@@ -635,12 +724,19 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             final int width = (int) (measureAttachTabWidth()) + additionalWidth;
             super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), heightMeasureSpec);
         } else {
+            syncTabFontMetrics(isSelectedAnimator.getValue());
+            int specW = MeasureSpec.getSize(widthMeasureSpec);
+            int availW = hasVisualWidth && visualWidth > dp(12) ? (int) visualWidth : specW;
+            if (availW > dp(12)) {
+                fitTextToAvailableWidth(availW);
+            }
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         }
     }
 
     @Override
     public float measureTextWidth() {
+        syncTabFontMetrics(isSelectedAnimator.getValue());
         return defaultTextPaint.measureText(textView.getText().toString());
     }
 
@@ -648,19 +744,31 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     @Override
     public float measureTextWidth(float textSizeDp) {
+        syncTabFontMetrics(isSelectedAnimator.getValue());
         if (scaledTextPaint == null) {
             scaledTextPaint = new TextPaint(defaultTextPaint);
         }
+        scaledTextPaint.setTypeface(defaultTextPaint.getTypeface());
         scaledTextPaint.setTextSize(dp(textSizeDp));
         return scaledTextPaint.measureText(textView.getText().toString());
     }
 
     @Override
     public void setTextSizeDp(float textSizeDp) {
+        requestedTextSizeDp = textSizeDp;
         final float px = dp(textSizeDp);
-        if (textView.getTextSize() != px) {
-            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, textSizeDp);
-            defaultTextPaint.setTextSize(px);
+        defaultTextPaint.setTextSize(px);
+        if (selfMeasure) {
+            if (textView.getTextSize() != px) {
+                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, textSizeDp);
+            }
+        } else {
+            int w = hasVisualWidth ? (int) visualWidth : getMeasuredWidth();
+            if (w > dp(12)) {
+                fitTextToAvailableWidth(w);
+            } else if (textView.getTextSize() != px) {
+                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, textSizeDp);
+            }
         }
     }
 

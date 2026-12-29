@@ -129,11 +129,6 @@ public class KiwigramThemeConfig {
     private static final String KEY_UNREAD_BADGE_STYLE = "unread_badge_style";
     private static final String KEY_OUT_BUBBLE_GRADIENT = "out_bubble_gradient_color";
     private static final String KEY_WEATHER_INTENSITY = "weather_intensity";
-    private static final String KEY_PIXEL_EXPRESSIVE_UI = "pixel_expressive_ui";
-    private static final String KEY_PIXEL_AT_A_GLANCE = "pixel_at_a_glance";
-    private static final String KEY_PIXEL_EXTENDED_FAB = "pixel_extended_fab";
-    private static final String KEY_PIXEL_EXPRESSIVE_BUBBLES = "pixel_expressive_bubbles";
-    private static final String KEY_HEADER_BLUR_MODE = "header_blur_mode";
 
     private static int monetTintStrength = 100; // 0..200 percent
     private static int monetPaletteStyle = PALETTE_TONAL;
@@ -146,11 +141,6 @@ public class KiwigramThemeConfig {
     private static boolean hasOutBubbleGradient = false;
     private static int outBubbleGradientColor = 0xFF1976D2;
     private static int weatherIntensity = 100; // 30..180 percent
-    private static boolean pixelExpressiveUi = false;
-    private static boolean pixelAtAGlance = false;
-    private static boolean pixelExtendedFab = false;
-    private static boolean pixelExpressiveBubbles = false;
-    private static int headerBlurMode = BLUR_MODE_NONE;
 
     public static final int DEFAULT_ACCENT = 0xFF4F8A24;
 
@@ -356,11 +346,6 @@ public class KiwigramThemeConfig {
         hasOutBubbleGradient = prefs.contains(KEY_OUT_BUBBLE_GRADIENT);
         outBubbleGradientColor = prefs.getInt(KEY_OUT_BUBBLE_GRADIENT, 0xFF1976D2);
         weatherIntensity = Math.max(30, Math.min(180, prefs.getInt(KEY_WEATHER_INTENSITY, 100)));
-        pixelExpressiveUi = false;
-        pixelAtAGlance = false;
-        pixelExtendedFab = false;
-        pixelExpressiveBubbles = false;
-        headerBlurMode = Math.max(BLUR_MODE_NONE, Math.min(BLUR_MODE_LIQUID_GLASS, prefs.getInt(KEY_HEADER_BLUR_MODE, BLUR_MODE_NONE)));
 
         updateHasAny();
     }
@@ -443,7 +428,7 @@ public class KiwigramThemeConfig {
         final float contrastBoost = monetContrastLevel == CONTRAST_HIGH ? 1.35f : (monetContrastLevel == CONTRAST_MEDIUM ? 1.18f : 1.0f);
 
         Context ctx = ApplicationLoader.applicationContext;
-        if (!hasAccent && useWallpaperColors && monetPaletteStyle == PALETTE_TONAL && monetTintStrength == 100 && monetContrastLevel == CONTRAST_STANDARD
+        if (useWallpaperColors && monetPaletteStyle == PALETTE_TONAL && monetTintStrength == 100 && monetContrastLevel == CONTRAST_STANDARD
                 && ctx != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
                 if (dark) {
@@ -550,7 +535,7 @@ public class KiwigramThemeConfig {
             return dark ? 0xFF2E3138 : 0xFFE2E5EC;
         }
         Context ctx = ApplicationLoader.applicationContext;
-        if (!hasAccent && useWallpaperColors && monetPaletteStyle == PALETTE_TONAL && monetTintStrength == 100 && monetContrastLevel == CONTRAST_STANDARD
+        if (useWallpaperColors && monetPaletteStyle == PALETTE_TONAL && monetTintStrength == 100 && monetContrastLevel == CONTRAST_STANDARD
                 && ctx != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
                 int res = dark ? android.R.color.system_accent1_700 : android.R.color.system_accent1_100;
@@ -2059,89 +2044,9 @@ public class KiwigramThemeConfig {
         sb.append(" radius=\"").append(getMessageBubbleRadiusDp()).append("\"");
         sb.append(" />\n");
         sb.append("  <tail hidden=\"").append(hideMessageTail).append("\" />\n");
-        sb.append("  <pixel expressive=\"").append(pixelExpressiveUi)
-                .append("\" glance=\"").append(pixelAtAGlance)
-                .append("\" fab=\"").append(pixelExtendedFab)
-                .append("\" bubbles=\"").append(pixelExpressiveBubbles)
-                .append("\" header-blur=\"").append(headerBlurMode).append("\" />\n");
-        sb.append("  <chatwp style=\"").append(getChatWallpaperStyle())
-                .append("\" my=\"").append(isMaterialYouMessages()).append("\" />\n");
         sb.append("  <toast text=\"Оформление Kiwigram применено!\" />\n");
         sb.append("</plugin>");
         return sb.toString();
-    }
-
-    public static boolean isPixelExpressiveUi() {
-        ensureLoaded();
-        return pixelExpressiveUi;
-    }
-
-    public static void setPixelExpressiveUi(boolean enabled) {
-        ensureLoaded();
-        pixelExpressiveUi = enabled;
-        SharedPreferences p = getPrefs();
-        if (p != null) p.edit().putBoolean(KEY_PIXEL_EXPRESSIVE_UI, enabled).apply();
-        notifyThemeChanged();
-    }
-
-    public static boolean isPixelAtAGlance() {
-        ensureLoaded();
-        return pixelAtAGlance;
-    }
-
-    public static void setPixelAtAGlance(boolean enabled) {
-        ensureLoaded();
-        pixelAtAGlance = enabled;
-        SharedPreferences p = getPrefs();
-        if (p != null) p.edit().putBoolean(KEY_PIXEL_AT_A_GLANCE, enabled).apply();
-        notifyThemeChanged();
-    }
-
-    public static boolean isPixelExtendedFab() {
-        ensureLoaded();
-        return pixelExtendedFab;
-    }
-
-    public static void setPixelExtendedFab(boolean enabled) {
-        ensureLoaded();
-        pixelExtendedFab = enabled;
-        SharedPreferences p = getPrefs();
-        if (p != null) p.edit().putBoolean(KEY_PIXEL_EXTENDED_FAB, enabled).apply();
-        notifyThemeChanged();
-    }
-
-    public static boolean isPixelExpressiveBubbles() {
-        ensureLoaded();
-        return pixelExpressiveBubbles;
-    }
-
-    public static void setPixelExpressiveBubbles(boolean enabled) {
-        ensureLoaded();
-        pixelExpressiveBubbles = enabled;
-        SharedPreferences p = getPrefs();
-        if (p != null) p.edit().putBoolean(KEY_PIXEL_EXPRESSIVE_BUBBLES, enabled).apply();
-        notifyThemeChanged();
-    }
-
-    public static int getHeaderBlurMode() {
-        ensureLoaded();
-        return headerBlurMode;
-    }
-
-    public static void setHeaderBlurMode(int mode) {
-        ensureLoaded();
-        headerBlurMode = Math.max(BLUR_MODE_NONE, Math.min(BLUR_MODE_LIQUID_GLASS, mode));
-        SharedPreferences p = getPrefs();
-        if (p != null) p.edit().putInt(KEY_HEADER_BLUR_MODE, headerBlurMode).apply();
-        notifyThemeChanged();
-    }
-
-    public static String getHeaderBlurModeName() {
-        switch (getHeaderBlurMode()) {
-            case BLUR_MODE_BLUR: return "Блюр";
-            case BLUR_MODE_LIQUID_GLASS: return "Liquid Glass";
-            default: return "Стандарт";
-        }
     }
 
     public static void notifyThemeChanged() {
@@ -2254,12 +2159,11 @@ public class KiwigramThemeConfig {
             if (isDark) {
                 float[] hsv = new float[3];
                 Color.colorToHSV(effAccent, hsv);
-                if (hsv[2] < 0.48f) {
-                    hsv[2] = Math.min(0.68f, hsv[2] + 0.22f);
-                    effAccent = Color.HSVToColor(0xFF, hsv);
+                if (hsv[2] < 0.62f) {
+                    effAccent = lightenColor(effAccent, 0.24f);
                 }
             }
-            effDark = isDark ? lightenColor(effAccent, 0.12f) : darkenColor(effAccent, 0.85f);
+            effDark = isDark ? lightenColor(effAccent, 0.16f) : darkenColor(effAccent, 0.85f);
             effLight = lightenColor(effAccent, 0.16f);
         } else if (useWallpaperColors && isWallpaperColorsSupported()) {
             effAccent = getSystemWallpaperAccent(isDark);
@@ -2544,54 +2448,8 @@ public class KiwigramThemeConfig {
                     || key == Theme.key_chat_msgIvButtonPrimaryIn
                     || key == Theme.key_chat_msgIvButtonPrimaryInPressed
                     || key == Theme.key_chat_msgIvButtonPrimaryOut
-                    || key == Theme.key_chat_msgIvButtonPrimaryOutPressed
-                    || key == Theme.key_chats_sentCheck
-                    || key == Theme.key_chats_sentReadCheck
-                    || key == Theme.key_chats_sentClock
-                    || key == Theme.key_chats_mentionIcon
-                    || key == Theme.key_chats_onlineCircle
-                    || key == Theme.key_chats_verifiedBackground
-                    || key == Theme.key_profile_verifiedBackground
-                    || key == Theme.key_avatar_backgroundSaved
-                    || key == Theme.key_avatar_background2Saved
-                    || key == Theme.key_chat_emojiPanelIconSelected
-                    || key == Theme.key_chat_inMediaIcon
-                    || key == Theme.key_chat_inFileBackground
-                    || key == Theme.key_chat_inLoader
-                    || key == Theme.key_chat_outLoader
-                    || key == Theme.key_player_buttonActive
-                    || key == Theme.key_inappPlayerPerformer
-                    || key == Theme.key_progressCircle
-                    || key == Theme.key_dialogIcon
-                    || key == Theme.key_dialogLineProgress
-                    || key == Theme.key_switchTrackBlueChecked
-                    || key == Theme.key_switchTrackBlueThumbChecked
-                    || key == Theme.key_chat_messagePanelVoiceLockBackground
-                    || key == Theme.key_chat_recordedVoiceBackground
-                    || key == Theme.key_chat_recordedVoiceProgressInner
-                    || key == Theme.key_actionBarActionModeDefaultIcon
-                    || key == Theme.key_chats_secretIcon
-                    || key == Theme.key_chats_secretName) {
+                    || key == Theme.key_chat_msgIvButtonPrimaryOutPressed) {
                 return effAccent;
-            }
-            if (key == Theme.key_chat_selectedBackground) {
-                return androidx.core.graphics.ColorUtils.setAlphaComponent(effAccent, isDark ? 48 : 34);
-            }
-            if (key == Theme.key_chat_textSelectBackground) {
-                return androidx.core.graphics.ColorUtils.setAlphaComponent(effAccent, isDark ? 80 : 62);
-            }
-            if (key == Theme.key_switchTrackBlue || key == Theme.key_switchTrackBlueThumb) {
-                return androidx.core.graphics.ColorUtils.setAlphaComponent(effAccent, isDark ? 120 : 96);
-            }
-            if (key == Theme.key_chat_inSiteNameText
-                    || key == Theme.key_chat_inViaBotNameText
-                    || key == Theme.key_chat_inForwardedNameText
-                    || key == Theme.key_chat_outSiteNameText
-                    || key == Theme.key_chat_outViaBotNameText
-                    || key == Theme.key_chat_outForwardedNameText
-                    || ((!materialYouMessages || chatWallpaperPreset < 0)
-                        && (key == Theme.key_chat_inReplyLine || key == Theme.key_chat_inReplyNameText))) {
-                return isDark ? effLight : effDark;
             }
             if (key == Theme.key_chat_botKeyboardButtonBackground) {
                 return androidx.core.graphics.ColorUtils.setAlphaComponent(effAccent, isDark ? 128 : 76);

@@ -644,7 +644,8 @@ public class AvatarDrawable extends Drawable {
         canvas.save();
         canvas.translate(bounds.left, bounds.top);
 
-        if (drawAvatarBackground) {
+        boolean skipBaseForFullArchive = avatarType == AVATAR_TYPE_ARCHIVED && archivedAvatarProgress >= 1.0f;
+        if (drawAvatarBackground && !skipBaseForFullArchive) {
             if (rotate45Background) {
                 canvas.save();
                 canvas.rotate(-45, size / 2.0f, size / 2.0f);
@@ -667,15 +668,16 @@ public class AvatarDrawable extends Drawable {
 
         if (avatarType == AVATAR_TYPE_ARCHIVED) {
             if (archivedAvatarProgress != 0) {
+                backgroundPaint.setShader(null);
                 backgroundPaint.setColor(ColorUtils.setAlphaComponent(getThemedColor(Theme.key_avatar_backgroundArchived), alpha));
                 if (KiwigramAvatarShape.isCustom()) {
-                    float half = size / 2.0f * archivedAvatarProgress;
+                    float half = size / 2.0f * Math.min(1.0f, archivedAvatarProgress);
                     float cx = size / 2.0f;
                     AndroidUtilities.rectTmp.set(cx - half, cx - half, cx + half, cx + half);
                     KiwigramAvatarShape.buildPath(kiwigramShapePath, AndroidUtilities.rectTmp, KiwigramAvatarShape.current);
                     canvas.drawPath(kiwigramShapePath, backgroundPaint);
                 } else {
-                    canvas.drawCircle(size / 2.0f, size / 2.0f, size / 2.0f * archivedAvatarProgress, backgroundPaint);
+                    canvas.drawCircle(size / 2.0f, size / 2.0f, size / 2.0f * Math.min(1.0f, archivedAvatarProgress), backgroundPaint);
                 }
                 if (Theme.dialogs_archiveAvatarDrawableRecolored) {
                     Theme.dialogs_archiveAvatarDrawable.beginApplyLayerColors();
@@ -698,6 +700,11 @@ public class AvatarDrawable extends Drawable {
             int x = (size - w) / 2;
             int y = (size - h) / 2;
             canvas.save();
+            if (KiwigramAvatarShape.isCustom()) {
+                AndroidUtilities.rectTmp.set(0, 0, size, size);
+                KiwigramAvatarShape.buildPath(kiwigramShapePath, AndroidUtilities.rectTmp, KiwigramAvatarShape.current);
+                canvas.clipPath(kiwigramShapePath);
+            }
             Theme.dialogs_archiveAvatarDrawable.setBounds(x, y, x + w, y + h);
             Theme.dialogs_archiveAvatarDrawable.draw(canvas);
             canvas.restore();

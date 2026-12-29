@@ -38,7 +38,6 @@ public class KiwigramTransparencyActivity extends BaseFragment {
     private static final int ID_LG_EDGE_THICKNESS = 6;
     private static final int ID_LG_RIM_BRIGHTNESS = 7;
     private static final int ID_LG_RESET = 8;
-    private static final int ID_HEADER_BLUR_MODE = 9;
 
     private UniversalRecyclerView listView;
 
@@ -77,12 +76,10 @@ public class KiwigramTransparencyActivity extends BaseFragment {
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader("Эффект панелей"));
         items.add(UItem.asButton(ID_BLUR_MODE, "Панели и меню", KiwigramThemeConfig.getBlurModeName()));
-        items.add(UItem.asButton(ID_HEADER_BLUR_MODE, "Шапка (список чатов и настройки)", KiwigramThemeConfig.getHeaderBlurModeName()));
         items.add(UItem.asButton(ID_PROFILE_BLUR_MODE, "Верхняя панель профиля", KiwigramThemeConfig.getProfileBlurModeName()));
         items.add(UItem.asShadow(null));
 
         boolean liquidGlassActive = KiwigramThemeConfig.getBlurMode() == KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS
-                || KiwigramThemeConfig.getHeaderBlurMode() == KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS
                 || KiwigramThemeConfig.getProfileBlurMode() == KiwigramThemeConfig.BLUR_MODE_LIQUID_GLASS;
         if (liquidGlassActive) {
             items.add(UItem.asHeader("Настройка liquid glass"));
@@ -105,12 +102,6 @@ public class KiwigramTransparencyActivity extends BaseFragment {
             case ID_BLUR_MODE:
                 showBlurModeDialog("Панели и меню", which -> {
                     KiwigramThemeConfig.setBlurMode(which);
-                    refresh();
-                });
-                break;
-            case ID_HEADER_BLUR_MODE:
-                showBlurModeDialog("Шапка (чаты и настройки)", which -> {
-                    KiwigramThemeConfig.setHeaderBlurMode(which);
                     refresh();
                 });
                 break;

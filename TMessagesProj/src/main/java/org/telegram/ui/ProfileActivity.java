@@ -678,8 +678,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int userInfoRow;
     private int channelInfoRow;
     private int usernameRow;
-    private int kiwigramIdRow;
-    private int kiwigramNoteRow;
     private int notificationsDividerRow;
     private int notificationsRow;
     private int bizHoursRow;
@@ -5012,14 +5010,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 openAddMember();
             } else if (position == usernameRow) {
                 processOnClickOrPress(position, view, x, y);
-            } else if (position == kiwigramIdRow) {
-                long eid = userId != 0 ? userId : chatId;
-                if (eid != 0) {
-                    AndroidUtilities.addToClipboard(String.valueOf(eid));
-                    BulletinFactory.of(ProfileActivity.this).createCopyBulletin("ID скопирован: " + eid).show();
-                }
-            } else if (position == kiwigramNoteRow) {
-                showKiwigramNoteDialog();
             } else if (position == linkedCommunityRow) {
                 if (currentChat != null) {
                     showDialog(new CommunitySheet(this, currentChat.linked_community_id));
@@ -11753,8 +11743,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         noteRow = -1;
         userInfoRow = -1;
         locationRow = -1;
-        kiwigramIdRow = -1;
-        kiwigramNoteRow = -1;
         channelInfoRow = -1;
         usernameRow = -1;
         settingsTimerRow = -1;
@@ -11973,12 +11961,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (isBot && user != null && user.bot_has_main_app) {
                     botAppRow = rowCount++;
                 }
-                if (org.telegram.messenger.KiwigramFeaturesConfig.isShowProfileIdAndRegDate() && userId != 0) {
-                    kiwigramIdRow = rowCount++;
-                }
-                if (userId != 0 && userId != getUserConfig().getClientUserId()) {
-                    kiwigramNoteRow = rowCount++;
-                }
                 infoEndRow = rowCount - 1;
                 infoSectionRow = rowCount++;
 
@@ -12122,12 +12104,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (ChatObject.isPublic(currentChat)) {
                     usernameRow = rowCount++;
                 }
-            }
-            if (org.telegram.messenger.KiwigramFeaturesConfig.isShowProfileIdAndRegDate() && chatId != 0) {
-                kiwigramIdRow = rowCount++;
-            }
-            if (chatId != 0) {
-                kiwigramNoteRow = rowCount++;
             }
             if (emptyRow < 0 && emptyRow2 < 0) {
                 if (hasMusic || hasBalance || peerColor != null || actionsView == null) {
@@ -14670,21 +14646,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             TLRPC.TL_channelLocation location = (TLRPC.TL_channelLocation) chatInfo.location;
                             detailCell.setTextAndValue(location.address, LocaleController.getString(R.string.AttachLocation), false);
                         }
-                    } else if (position == kiwigramIdRow) {
-                        if (userId != 0) {
-                            String reg = org.telegram.messenger.KiwigramSmartTools.estimateRegistrationDate(userId);
-                            detailCell.setTextAndValue(String.valueOf(userId), "ID  •  Регистрация: " + reg, true);
-                        } else if (chatId != 0) {
-                            detailCell.setTextAndValue(String.valueOf(chatId), "ID чата / канала (нажмите, чтобы скопировать)", true);
-                        }
-                    } else if (position == kiwigramNoteRow) {
-                        long eid = userId != 0 ? userId : -chatId;
-                        String saved = org.telegram.messenger.KiwigramUserNotes.getNote(eid);
-                        if (TextUtils.isEmpty(saved)) {
-                            detailCell.setTextAndValue("Добавить заметку...", "Локальная заметка Kiwigram", true);
-                        } else {
-                            detailCell.setTextAndValue(saved, "Локальная заметка Kiwigram (нажмите для изменения)", true);
-                        }
                     } else if (position == numberRow) {
                         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
                         String value;
@@ -15453,7 +15414,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
-            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow || position == kiwigramIdRow || position == kiwigramNoteRow) {
+            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
@@ -18228,46 +18189,5 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         keys.add(Theme.key_profile_title);
         keys.add(Theme.key_chat_lockIcon);
         keys.add(Theme.key_avatar_actionBarSelectorBlue);
-    }
-
-    private void showKiwigramNoteDialog() {
-        Context ctx = getParentActivity();
-        if (ctx == null) return;
-        final long eid = userId != 0 ? userId : -chatId;
-        if (eid == 0) return;
-
-        android.widget.LinearLayout box = new android.widget.LinearLayout(ctx);
-        box.setOrientation(android.widget.LinearLayout.VERTICAL);
-        box.setPadding(dp(20), dp(12), dp(20), dp(6));
-
-        android.widget.EditText et = new android.widget.EditText(ctx);
-        et.setText(org.telegram.messenger.KiwigramUserNotes.getNote(eid));
-        et.setHint("Напишите личную заметку (видна только вам)...");
-        et.setMinLines(3);
-        et.setMaxLines(8);
-        et.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 15);
-        et.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
-        et.setHintTextColor(getThemedColor(Theme.key_windowBackgroundWhiteHintText));
-        box.addView(et, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-        AlertDialog.Builder b = new AlertDialog.Builder(ctx, resourcesProvider);
-        b.setTitle("Заметка Kiwigram");
-        b.setView(box);
-        b.setPositiveButton("Сохранить", (d, w) -> {
-            org.telegram.messenger.KiwigramUserNotes.setNote(eid, et.getText().toString());
-            if (listAdapter != null && kiwigramNoteRow >= 0) {
-                listAdapter.notifyItemChanged(kiwigramNoteRow);
-            }
-        });
-        if (org.telegram.messenger.KiwigramUserNotes.hasNote(eid)) {
-            b.setNeutralButton("Удалить", (d, w) -> {
-                org.telegram.messenger.KiwigramUserNotes.setNote(eid, "");
-                if (listAdapter != null && kiwigramNoteRow >= 0) {
-                    listAdapter.notifyItemChanged(kiwigramNoteRow);
-                }
-            });
-        }
-        b.setNegativeButton("Отмена", null);
-        showDialog(b.create());
     }
 }

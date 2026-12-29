@@ -4443,22 +4443,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 sendMessageParams.sendMessageChatArguments : SendMessageChatArguments.EMPTY;
         String message = sendMessageParams.message;
         String caption = sendMessageParams.caption;
-        if (KiwigramFeaturesConfig.isCleanLinkTrackers()) {
-            if (!TextUtils.isEmpty(message)) {
-                String cleanedMsg = KiwigramSmartTools.cleanLinkTrackersInText(message);
-                if (!cleanedMsg.equals(message)) {
-                    message = cleanedMsg;
-                    sendMessageParams.message = cleanedMsg;
-                }
-            }
-            if (!TextUtils.isEmpty(caption)) {
-                String cleanedCap = KiwigramSmartTools.cleanLinkTrackersInText(caption);
-                if (!cleanedCap.equals(caption)) {
-                    caption = cleanedCap;
-                    sendMessageParams.caption = cleanedCap;
-                }
-            }
-        }
         TLRPC.MessageMedia location = sendMessageParams.location;
         TLRPC.TL_photo photo = sendMessageParams.photo;
         VideoEditedInfo videoEditedInfo = sendMessageParams.videoEditedInfo;

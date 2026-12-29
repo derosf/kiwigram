@@ -725,12 +725,11 @@ public class MessageDrawable extends Drawable {
         if (rad > heightHalf) {
             rad = heightHalf;
         }
-        final boolean kiwiHideTail = KiwigramThemeConfig.isHideMessageTail();
         if (isOut) {
             // LEFT-BOTTOM <- RIGHT-BOTTOM
             if (drawFullBubble || currentType == TYPE_PREVIEW || customPaint || drawFullBottom) {
                 int radToUse = botButtonsBottom ? nearRad : rad;
-                if (currentType == TYPE_MEDIA || kiwiHideTail) {
+                if (currentType == TYPE_MEDIA || KiwigramThemeConfig.isHideMessageTail()) {
                     path.moveTo(bounds.right - dp(8) - radToUse, bounds.bottom - padding);
                 } else {
                     path.moveTo(bounds.right - dp(2.6f), bounds.bottom - padding);
@@ -782,7 +781,7 @@ public class MessageDrawable extends Drawable {
                 }
             } else {
                 if (drawFullBubble || currentType == TYPE_PREVIEW || customPaint || drawFullBottom) {
-                    if (kiwiHideTail) {
+                    if (KiwigramThemeConfig.isHideMessageTail()) {
                         int radToUse = isBottomNear || botButtonsBottom ? nearRad : rad;
                         path.lineTo(bounds.right - dp(8), bounds.bottom - padding - radToUse);
                         rect.set(bounds.right - dp(8) - radToUse * 2, bounds.bottom - padding - radToUse * 2, bounds.right - dp(8), bounds.bottom - padding);
@@ -800,7 +799,7 @@ public class MessageDrawable extends Drawable {
             if (drawFullBubble || currentType == TYPE_PREVIEW || customPaint || drawFullBottom) {
                 int radToUse = botButtonsBottom ? nearRad : rad;
 
-                if (currentType == TYPE_MEDIA || kiwiHideTail) {
+                if (currentType == TYPE_MEDIA || KiwigramThemeConfig.isHideMessageTail()) {
                     path.moveTo(bounds.left + dp(8) + radToUse, bounds.bottom - padding);
                 } else {
                     path.moveTo(bounds.left + dp(2.6f), bounds.bottom - padding);
@@ -846,7 +845,7 @@ public class MessageDrawable extends Drawable {
                 }
             } else {
                 if (drawFullBubble || currentType == TYPE_PREVIEW || customPaint || drawFullBottom) {
-                    if (kiwiHideTail) {
+                    if (KiwigramThemeConfig.isHideMessageTail()) {
                         int radToUse = isBottomNear || botButtonsBottom ? nearRad : rad;
                         path.lineTo(bounds.left + dp(8), bounds.bottom - padding - radToUse);
                         rect.set(bounds.left + dp(8), bounds.bottom - padding - radToUse * 2, bounds.left + dp(8) + radToUse * 2, bounds.bottom - padding);

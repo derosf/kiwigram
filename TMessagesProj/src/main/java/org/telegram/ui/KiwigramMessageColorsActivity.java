@@ -51,7 +51,6 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
     private static final int ID_BUBBLE_RADIUS = 12;
     private static final int ID_OUT_BUBBLE_GRADIENT = 13;
     private static final int ID_MATERIAL_YOU_MESSAGES = 14;
-    private static final int ID_EXPRESSIVE_BUBBLES = 15;
 
     private static final int REQ_IMPORT_IN_FONT = 7401;
     private static final int REQ_IMPORT_OUT_FONT = 7402;
@@ -169,7 +168,12 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
                         ? KiwigramThemeConfig.toHex(KiwigramThemeConfig.getInTextColor())
                         : "По умолчанию"
         ));
-        items.add(UItem.asShadow("Сохранить и загрузить конфиги (.kiwi) теперь можно в «Внешний вид → Галерея пресетов»."));
+        items.add(UItem.asShadow(null));
+
+        items.add(UItem.asHeader("Обмен оформлением"));
+        items.add(UItem.asButton(ID_EXPORT_CONFIG, "Поделиться настройками"));
+        items.add(UItem.asButton(ID_IMPORT_CONFIG, "Загрузить настройки"));
+        items.add(UItem.asShadow(null));
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {
@@ -177,10 +181,6 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
         switch (item.id) {
             case ID_MATERIAL_YOU_MESSAGES:
                 KiwigramThemeConfig.setMaterialYouMessages(!KiwigramThemeConfig.isMaterialYouMessages());
-                refresh();
-                break;
-            case ID_EXPRESSIVE_BUBBLES:
-                KiwigramThemeConfig.setPixelExpressiveBubbles(!KiwigramThemeConfig.isPixelExpressiveBubbles());
                 refresh();
                 break;
             case ID_IN_FONT:

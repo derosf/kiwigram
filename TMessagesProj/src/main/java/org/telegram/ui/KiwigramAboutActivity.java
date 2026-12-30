@@ -81,6 +81,10 @@ public class KiwigramAboutActivity extends BaseFragment {
                     presentFragment(new KiwigramCicada3033Activity());
                 }
             });
+            cardInner.setOnLongClickListener(v -> {
+                presentFragment(new KiwigramKiwiGameActivity());
+                return true;
+            });
         }
 
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, null);

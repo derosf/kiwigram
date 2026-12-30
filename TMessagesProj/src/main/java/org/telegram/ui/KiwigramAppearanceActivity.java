@@ -90,10 +90,14 @@ public class KiwigramAppearanceActivity extends BaseFragment {
     private static final int ID_WEATHER_INTENSITY = 30;
     private static final int ID_CUSTOM_BG_COLOR = 31;
     private static final int ID_CUSTOM_HEADER_COLOR = 32;
+    private static final int ID_PHOTO_PALETTE = 33;
+    private static final int ID_KIWIS_SETTINGS = 34;
+    private static final int ID_TAB_MATERIAL_YOU = 40;
 
     private static final int REQ_IMPORT_GLOBAL_FONT = 7501;
     private static final int REQ_PICK_SETTINGS_BG = 7502;
     private static final int REQ_PICK_KIWI = 7503;
+    private static final int REQ_PICK_PHOTO_PALETTE = 7504;
 
     private static final int[] PRESET_COLORS = new int[]{
             0xFF4F8A24, 0xFF1B5E20, 0xFF00897B, 0xFF1976D2, 0xFF7B1FA2, 0xFFD81B60,
@@ -179,8 +183,8 @@ public class KiwigramAppearanceActivity extends BaseFragment {
         }
 
         items.add(UItem.asHeader("Стиль и цвета"));
+        items.add(UItem.asButton(ID_TAB_MATERIAL_YOU, "Material You дизайн", KiwigramThemeConfig.getMaterialYouSummary()));
         items.add(UItem.asButton(ID_TAB_PRESETS, "Галерея пресетов и обмен стилем", "6 тем • .kiwi"));
-        items.add(UItem.asCheck(ID_WALLPAPER_COLORS, "Цвета под обои").setChecked(KiwigramThemeConfig.isUseWallpaperColors()));
         String accentSummary;
         if (KiwigramThemeConfig.hasCustomAccent()) accentSummary = KiwigramThemeConfig.toHex(KiwigramThemeConfig.getAccentColor());
         else if (KiwigramThemeConfig.isUseWallpaperColors()) accentSummary = "Под обои";
@@ -209,15 +213,9 @@ public class KiwigramAppearanceActivity extends BaseFragment {
             items.add(UItem.asCustomShadow(typingAnimCard, LayoutHelper.WRAP_CONTENT));
         }
 
-        items.add(UItem.asHeader("Прыгающие киви"));
-        items.add(UItem.asCheck(ID_KIWIS, "Прыгающие киви").setChecked(org.telegram.ui.Components.KiwigramJumpingKiwis.isActive()));
-        if (org.telegram.ui.Components.KiwigramJumpingKiwis.isActive()) {
-            items.add(UItem.asButton(ID_KIWIS_COUNT, "Сколько птичек", String.valueOf(org.telegram.ui.Components.KiwigramJumpingKiwis.count())));
-            items.add(UItem.asButton(ID_KIWIS_IMAGE, "Своя картинка", org.telegram.ui.Components.KiwigramJumpingKiwis.hasCustom() ? "Выбрана" : "Киви"));
-            if (org.telegram.ui.Components.KiwigramJumpingKiwis.hasCustom()) {
-                items.add(UItem.asButton(ID_KIWIS_DEFAULT, "Вернуть киви"));
-            }
-        }
+        items.add(UItem.asHeader("Киви и физика"));
+        items.add(UItem.asCheck(ID_KIWIS, "Прыгающие и бегающие киви").setChecked(org.telegram.ui.Components.KiwigramJumpingKiwis.isActive()));
+        items.add(UItem.asButton(ID_KIWIS_SETTINGS, "Настройки киви (1–10 шт., гравитация, бег)", org.telegram.ui.Components.KiwigramJumpingKiwis.getSummary()));
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Эффект поверх экрана"));
@@ -283,6 +281,21 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                     KiwigramThemeConfig.setAccentColor(color);
                     refreshUi();
                 });
+                break;
+            case ID_PHOTO_PALETTE:
+                Intent pickPhoto = new Intent(Intent.ACTION_GET_CONTENT);
+                pickPhoto.setType("image/*");
+                try {
+                    startActivityForResult(pickPhoto, REQ_PICK_PHOTO_PALETTE);
+                } catch (Exception e) {
+                    org.telegram.messenger.FileLog.e(e);
+                }
+                break;
+            case ID_TAB_MATERIAL_YOU:
+                presentFragment(new KiwigramMaterialYouActivity());
+                break;
+            case ID_KIWIS_SETTINGS:
+                presentFragment(new KiwigramKiwisSettingsActivity());
                 break;
             case ID_CUSTOM_BG_COLOR:
                 showSurfaceColorPickerDialog(
@@ -714,6 +727,13 @@ public class KiwigramAppearanceActivity extends BaseFragment {
                 Toast.makeText(ctx, "Шрифт загружен: " + name, Toast.LENGTH_SHORT).show();
             } else {
                 Toast.makeText(ctx, "Выберите корректный .ttf или .otf файл", Toast.LENGTH_SHORT).show();
+            }
+        } else if (requestCode == REQ_PICK_PHOTO_PALETTE) {
+            android.graphics.Bitmap bmp = org.telegram.messenger.ImageLoader.loadBitmap(null, data.getData(), 384, 384, false);
+            if (bmp != null && !bmp.isRecycled()) {
+                showPhotoPaletteDialog(bmp);
+            } else {
+                Toast.makeText(ctx, "Не удалось прочитать изображение", Toast.LENGTH_SHORT).show();
             }
         } else if (requestCode == REQ_PICK_SETTINGS_BG) {
             boolean ok = KiwigramFeaturesConfig.importSettingsBgPhoto(ctx, data.getData());
@@ -1417,5 +1437,98 @@ public class KiwigramAppearanceActivity extends BaseFragment {
 
         parent.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 2));
         return sb;
+    }
+
+    private void showPhotoPaletteDialog(android.graphics.Bitmap bmp) {
+        Context ctx = getParentActivity();
+        if (ctx == null || bmp == null || bmp.isRecycled()) return;
+
+        org.telegram.ui.ActionBar.KiwigramColorExtractor.ExtractedPalette[] palettes =
+                org.telegram.ui.ActionBar.KiwigramColorExtractor.extractFourPalettes(bmp);
+
+        android.widget.ScrollView scroll = new android.widget.ScrollView(ctx);
+        LinearLayout root = new LinearLayout(ctx);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(18), dp(12), dp(18), dp(8));
+        scroll.addView(root);
+
+        // Rounded photo preview banner
+        ImageView previewImg = new ImageView(ctx);
+        previewImg.setImageBitmap(bmp);
+        previewImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        previewImg.setOutlineProvider(org.telegram.messenger.utils.ViewOutlineProviderImpl.boundsWithPaddingRoundRect(0, dp(18)));
+        previewImg.setClipToOutline(true);
+        root.addView(previewImg, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 118, 0, 0, 0, 12));
+
+        boolean isDark = Theme.isCurrentThemeDark();
+        int textPrimary = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
+        int textSecondary = Theme.getColor(Theme.key_windowBackgroundWhiteGrayText);
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(ctx);
+        builder.setTitle("Палитра Material You из фото");
+        builder.setView(scroll);
+        builder.setNegativeButton("Закрыть", null);
+        AlertDialog dialog = builder.create();
+
+        for (org.telegram.ui.ActionBar.KiwigramColorExtractor.ExtractedPalette p : palettes) {
+            LinearLayout card = new LinearLayout(ctx);
+            card.setOrientation(LinearLayout.HORIZONTAL);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding(dp(14), dp(11), dp(14), dp(11));
+
+            GradientDrawable cardBg = new GradientDrawable();
+            cardBg.setCornerRadius(dp(18));
+            cardBg.setColor(ColorUtils.blendARGB(
+                    isDark ? 0xFF1A1F28 : 0xFFF3F6FC,
+                    p.accentColor,
+                    isDark ? 0.22f : 0.14f));
+            card.setBackground(cardBg);
+
+            LinearLayout textCol = new LinearLayout(ctx);
+            textCol.setOrientation(LinearLayout.VERTICAL);
+            TextView titleTv = new TextView(ctx);
+            titleTv.setText(p.title);
+            titleTv.setTypeface(AndroidUtilities.bold());
+            titleTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
+            titleTv.setTextColor(textPrimary);
+            textCol.addView(titleTv);
+
+            TextView subTv = new TextView(ctx);
+            subTv.setText(p.subtitle + " • " + KiwigramThemeConfig.toHex(p.accentColor));
+            subTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f);
+            subTv.setTextColor(textSecondary);
+            textCol.addView(subTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+
+            card.addView(textCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 10, 0));
+
+            // 4 Material 3 swatch circles (accent, container, light surface, dark surface)
+            LinearLayout dots = new LinearLayout(ctx);
+            dots.setOrientation(LinearLayout.HORIZONTAL);
+            dots.setGravity(Gravity.CENTER_VERTICAL);
+            for (int c : p.swatches) {
+                View dot = new View(ctx);
+                GradientDrawable dBg = new GradientDrawable();
+                dBg.setShape(GradientDrawable.OVAL);
+                dBg.setColor(c);
+                dBg.setStroke(dp(1), isDark ? 0x38FFFFFF : 0x24000000);
+                dot.setBackground(dBg);
+                LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(20), dp(20));
+                dlp.leftMargin = dp(4);
+                dots.addView(dot, dlp);
+            }
+            card.addView(dots, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+
+            card.setOnClickListener(v -> {
+                KiwigramThemeConfig.setMonetPaletteStyle(p.paletteStyle);
+                KiwigramThemeConfig.setAccentColor(p.accentColor);
+                refreshUi();
+                dialog.dismiss();
+                Toast.makeText(ctx, "Применена палитра: " + p.title, Toast.LENGTH_SHORT).show();
+            });
+
+            root.addView(card, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+        }
+
+        showDialog(dialog);
     }
 }

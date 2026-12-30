@@ -4367,6 +4367,18 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (org.telegram.messenger.KiwigramSmartTools.shouldMaskMessage(currentMessageObject)) {
+            if (computeKiwigramBubbleRect(kiwigramVeilRect) && kiwigramVeilRect.contains(event.getX(), event.getY())) {
+                if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+                    org.telegram.messenger.KiwigramSmartTools.revealMessage(currentMessageObject);
+                    try {
+                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    } catch (Throwable ignored) {}
+                    invalidate();
+                }
+                return true;
+            }
+        }
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) lastTouchDownTime = event.getDownTime();
         if (currentMessageObject == null || delegate != null && !delegate.canPerformActions() || animationRunning) {
             if (currentMessageObject != null && currentMessageObject.richLayout != null
@@ -13175,6 +13187,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 } else {
                     canvas.translate(seekBarX, seekBarY + yoffset);
                     seekBar.setAlpha(isRoundVideo ? CubicBezierInterpolator.EASE_IN.getInterpolation(getVideoTranscriptionProgress()) : 1f);
+                    boolean playingThisAudio = currentMessageObject != null
+                            && MediaController.getInstance().isPlayingMessage(currentMessageObject)
+                            && !MediaController.getInstance().isMessagePaused();
+                    seekBar.setSquigglyPlaying(playingThisAudio);
                     seekBar.draw(canvas);
                 }
             }
@@ -17542,10 +17558,105 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         return right;
     }
 
+    private Paint kiwigramVeilBgPaint;
+    private Paint kiwigramVeilPillPaint;
+    private TextPaint kiwigramVeilTextPaint;
+    private final RectF kiwigramVeilRect = new RectF();
+    private final Path kiwigramVeilClipPath = new Path();
+    private SpoilerEffect kiwigramFilterSpoiler;
+
+    private boolean computeKiwigramBubbleRect(RectF out) {
+        if (backgroundDrawableRight > backgroundDrawableLeft && backgroundDrawableBottom > backgroundDrawableTop) {
+            boolean isOut = currentMessageObject != null && currentMessageObject.isOutOwner();
+            float insetL = isOut ? dp(2) : dp(8);
+            float insetR = isOut ? dp(8) : dp(2);
+            float l = backgroundDrawableLeft + insetL;
+            float r = backgroundDrawableRight - insetR;
+            float t = backgroundDrawableTop + dp(1);
+            float b = backgroundDrawableBottom - dp(1);
+            if (r - l > dp(24) && b - t > dp(16)) {
+                out.set(l, t, r, b);
+                return true;
+            }
+        }
+        if (photoImage != null && photoImage.getImageWidth() > dp(24) && photoImage.getImageHeight() > dp(16)) {
+            out.set(photoImage.getImageX(), photoImage.getImageY(), photoImage.getImageX2(), photoImage.getImageY2());
+            return true;
+        }
+        return false;
+    }
+
     @SuppressLint("WrongCall")
     @Override
     protected void onDraw(Canvas canvas) {
         drawInternal(canvas);
+        if (org.telegram.messenger.KiwigramSmartTools.shouldMaskMessage(currentMessageObject)) {
+            drawKiwigramFilterVeil(canvas);
+        }
+    }
+
+    private void drawKiwigramFilterVeil(Canvas canvas) {
+        if (!computeKiwigramBubbleRect(kiwigramVeilRect)) return;
+        float bw = kiwigramVeilRect.width();
+        float bh = kiwigramVeilRect.height();
+        if (bw <= dp(24) || bh <= dp(16)) return;
+
+        if (kiwigramVeilBgPaint == null) {
+            kiwigramVeilBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            kiwigramVeilPillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            kiwigramVeilTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+            kiwigramVeilTextPaint.setTypeface(AndroidUtilities.bold());
+            kiwigramVeilTextPaint.setTextSize(dp(12.5f));
+            kiwigramVeilTextPaint.setTextAlign(Paint.Align.CENTER);
+        }
+        if (kiwigramFilterSpoiler == null) {
+            kiwigramFilterSpoiler = new SpoilerEffect();
+            kiwigramFilterSpoiler.setParentView(this);
+        }
+
+        boolean isOut = currentMessageObject != null && currentMessageObject.isOutOwner();
+        int bubbleColor = getThemedColor(isOut ? Theme.key_chat_outBubble : Theme.key_chat_inBubble);
+        int particleColor = getThemedColor(isOut ? Theme.key_chat_messageTextOut : Theme.key_chat_messageTextIn);
+        float cornerR = Math.min(dp(org.telegram.ui.ActionBar.KiwigramThemeConfig.getMessageBubbleRadiusDp()), Math.min(bw, bh) * 0.45f);
+
+        // Clip strictly to the message bubble area
+        canvas.save();
+        kiwigramVeilClipPath.rewind();
+        kiwigramVeilClipPath.addRoundRect(kiwigramVeilRect, cornerR, cornerR, Path.Direction.CW);
+        canvas.clipPath(kiwigramVeilClipPath);
+
+        // Smooth opaque-frosted cover matching the exact bubble color so hidden text/media can't bleed through
+        kiwigramVeilBgPaint.setColor(ColorUtils.setAlphaComponent(bubbleColor, 248));
+        canvas.drawRect(kiwigramVeilRect, kiwigramVeilBgPaint);
+
+        // Native Telegram SpoilerEffect animated twinkling dust across ONLY the bubble zone
+        int areaParticles = Math.max(32, Math.min(SpoilerEffect.MAX_PARTICLES_PER_ENTITY, (int) ((bw * bh) / (dp(18) * dp(18)))));
+        kiwigramFilterSpoiler.setMaxParticlesCount(areaParticles);
+        kiwigramFilterSpoiler.setColor(ColorUtils.setAlphaComponent(particleColor, 215));
+        kiwigramFilterSpoiler.setBounds(
+                (int) kiwigramVeilRect.left,
+                (int) kiwigramVeilRect.top,
+                (int) kiwigramVeilRect.right,
+                (int) kiwigramVeilRect.bottom
+        );
+        kiwigramFilterSpoiler.draw(canvas);
+
+        // Compact pill hint inside bubble (only if enough space)
+        if (bw >= dp(126) && bh >= dp(40)) {
+            String label = "Скрыто фильтром";
+            float tw = kiwigramVeilTextPaint.measureText(label);
+            float pw = Math.min(bw - dp(24), tw + dp(22));
+            float ph = dp(28);
+            float cx = kiwigramVeilRect.centerX();
+            float cy = kiwigramVeilRect.centerY();
+            kiwigramVeilPillPaint.setColor(ColorUtils.setAlphaComponent(bubbleColor, 218));
+            canvas.drawRoundRect(cx - pw * 0.5f, cy - ph * 0.5f, cx + pw * 0.5f, cy + ph * 0.5f, ph * 0.5f, ph * 0.5f, kiwigramVeilPillPaint);
+            kiwigramVeilTextPaint.setColor(ColorUtils.setAlphaComponent(particleColor, 230));
+            float baseY = cy - (kiwigramVeilTextPaint.ascent() + kiwigramVeilTextPaint.descent()) * 0.5f;
+            canvas.drawText(label, cx, baseY, kiwigramVeilTextPaint);
+        }
+
+        canvas.restore();
     }
     public void drawInternal(Canvas canvas) {
         if (currentMessageObject == null) {

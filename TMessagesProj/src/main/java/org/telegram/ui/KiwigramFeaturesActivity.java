@@ -45,6 +45,10 @@ public class KiwigramFeaturesActivity extends BaseFragment {
     private static final int ID_DISABLE_VOICE_AUTOPLAY = 7;
     private static final int ID_VIDEO_SEEK = 8;
     private static final int ID_LOCAL_PREMIUM = 9;
+    private static final int ID_LINK_CLEANER = 10;
+    private static final int ID_CHANNEL_FILTER = 11;
+    private static final int ID_CHANNEL_FILTER_WORDS = 12;
+    private static final int ID_MOTION_CUES = 13;
 
     private UniversalRecyclerView listView;
 
@@ -91,6 +95,16 @@ public class KiwigramFeaturesActivity extends BaseFragment {
             items.add(UItem.asSpace(dp(72)));
         }
 
+        items.add(UItem.asHeader("Умные инструменты Kiwigram"));
+        items.add(UItem.asCheck(ID_MOTION_CUES, "Антиукачивание в транспорте").setChecked(KiwigramThemeConfig.isMotionCuesEnabled()));
+        items.add(UItem.asCheck(ID_LINK_CLEANER, "Очистка ссылок от трекинга").setChecked(org.telegram.messenger.KiwigramSmartTools.isLinkCleanerEnabled()));
+        items.add(UItem.asCheck(ID_CHANNEL_FILTER, "Фильтр рекламы и спойлеров в каналах").setChecked(org.telegram.messenger.KiwigramSmartTools.isChannelFilterEnabled()));
+        if (org.telegram.messenger.KiwigramSmartTools.isChannelFilterEnabled()) {
+            String rawW = org.telegram.messenger.KiwigramSmartTools.getFilterKeywordsRaw();
+            items.add(UItem.asButton(ID_CHANNEL_FILTER_WORDS, "Стоп-слова фильтра", rawW.length() > 26 ? rawW.substring(0, 26) + "…" : rawW));
+        }
+        items.add(UItem.asShadow("Антиукачивание показывает мягкие точки по краям экрана, реагирующие на движение транспорта. Команды в чатах: .fix текст, .coin, .roll, .8ball. Личная заметка — в меню ⋮ чата."));
+
         items.add(UItem.asHeader("Сеть и файлы"));
         items.add(UItem.asButton(ID_SPEED_BOOST, "Ускорение загрузки и выгрузки", KiwigramFeaturesConfig.getSpeedBoostName()));
         items.add(UItem.asShadow("Увеличивает размер чанков и число одновременных потоков при скачивании и отправке медиафайлов."));
@@ -120,6 +134,23 @@ public class KiwigramFeaturesActivity extends BaseFragment {
         if (item == null) return;
         Context ctx = getParentActivity();
         switch (item.id) {
+            case ID_MOTION_CUES:
+                boolean mc = !KiwigramThemeConfig.isMotionCuesEnabled();
+                KiwigramThemeConfig.setMotionCuesEnabled(mc);
+                refresh();
+                if (ctx != null) Toast.makeText(ctx, mc ? "Антиукачивание включено" : "Антиукачивание выключено", Toast.LENGTH_SHORT).show();
+                break;
+            case ID_LINK_CLEANER:
+                org.telegram.messenger.KiwigramSmartTools.setLinkCleanerEnabled(!org.telegram.messenger.KiwigramSmartTools.isLinkCleanerEnabled());
+                refresh();
+                break;
+            case ID_CHANNEL_FILTER:
+                org.telegram.messenger.KiwigramSmartTools.setChannelFilterEnabled(!org.telegram.messenger.KiwigramSmartTools.isChannelFilterEnabled());
+                refresh();
+                break;
+            case ID_CHANNEL_FILTER_WORDS:
+                showChannelFilterWordsDialog();
+                break;
             case ID_SPEED_BOOST:
                 showSpeedBoostPicker();
                 break;
@@ -230,6 +261,39 @@ public class KiwigramFeaturesActivity extends BaseFragment {
         b.setTitle("Перемотка двойным тапом");
         b.setItems(labels, (d, which) -> {
             KiwigramFeaturesConfig.setVideoSeekSeconds(secs[which]);
+            refresh();
+        });
+        b.setNegativeButton("Отмена", null);
+        showDialog(b.create());
+    }
+
+    private void showChannelFilterWordsDialog() {
+        Context ctx = getParentActivity();
+        if (ctx == null) return;
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(12), dp(20), dp(8));
+
+        EditText et = new EditText(ctx);
+        et.setText(org.telegram.messenger.KiwigramSmartTools.getFilterKeywordsRaw());
+        et.setHint("Слова через запятую: erid, реклама, промокод");
+        et.setMinLines(2);
+        et.setMaxLines(5);
+        et.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        et.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        et.setHintTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText));
+        box.addView(et, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        AlertDialog.Builder b = new AlertDialog.Builder(ctx);
+        b.setTitle("Стоп-слова фильтра каналов");
+        b.setView(box);
+        b.setPositiveButton("Сохранить", (d, w) -> {
+            org.telegram.messenger.KiwigramSmartTools.setFilterKeywordsRaw(et.getText().toString());
+            refresh();
+            Toast.makeText(ctx, "Список стоп-слов обновлён", Toast.LENGTH_SHORT).show();
+        });
+        b.setNeutralButton("Стандарт", (d, w) -> {
+            org.telegram.messenger.KiwigramSmartTools.setFilterKeywordsRaw("erid, реклама, промокод, #реклама");
             refresh();
         });
         b.setNegativeButton("Отмена", null);

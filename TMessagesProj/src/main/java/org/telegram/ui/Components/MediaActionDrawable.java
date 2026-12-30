@@ -586,7 +586,10 @@ public class MediaActionDrawable extends Drawable {
                 float rad = Math.max(4, 360 * animatedDownloadProgress);
                 int diff = AndroidUtilities.dp(isMini ? 2 : 4);
                 rect.set(bounds.left + diff, bounds.top + diff, bounds.right - diff, bounds.bottom - diff);
-                canvas.drawArc(rect, downloadRadOffset, rad, false, paint);
+                if (isMini || currentIcon == ICON_CANCEL_PERCENT
+                        || !RadialProgressView.drawKiwigramFlower(canvas, rect.centerX(), rect.centerY(), Math.min(rect.width(), rect.height()) * 0.52f, (int) (alpha * overrideAlpha))) {
+                    canvas.drawArc(rect, downloadRadOffset, rad, false, paint);
+                }
             }
         }
 

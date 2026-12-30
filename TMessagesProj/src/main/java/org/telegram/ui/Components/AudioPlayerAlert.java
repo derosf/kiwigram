@@ -148,6 +148,98 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
     private TextView emptySubtitleTextView;
 
     private FrameLayout playerLayout;
+    private FrameLayout bottomView;
+    private boolean m3FullScreenEnabled;
+    private boolean m3QueueShown = false;
+    private FrameLayout m3TopBar;
+    private ImageView m3CollapseBtn;
+    private TextView m3HeaderTitle;
+    private ImageView m3QueueBtn;
+    private android.graphics.drawable.GradientDrawable m3TopBtnBg1;
+    private android.graphics.drawable.GradientDrawable m3TopBtnBg2;
+    private android.graphics.drawable.GradientDrawable m3ArtPlaceholderBg;
+    private ImageView m3ArtPlaceholderIcon;
+    private final Paint m3ArtShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint m3ScrimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private int m3ScrimHeight = -1;
+    private boolean m3ScrimDark = false;
+    private int m3ScrimSeed = 0;
+
+    private boolean isM3FullScreenActive() {
+        return m3FullScreenEnabled && !m3QueueShown && !searching && !keyboardVisible;
+    }
+
+    private void setM3QueueShown(boolean showQueue) {
+        if (m3QueueShown == showQueue) return;
+        m3QueueShown = showQueue;
+        boolean fs = isM3FullScreenActive();
+        if (listView != null) {
+            listView.setVisibility(fs ? View.GONE : (playlist != null && playlist.size() > 1 ? View.VISIBLE : View.GONE));
+        }
+        if (coverContainer != null) {
+            coverContainer.setRoundRadius(dp(fs ? 26 : 14));
+            coverContainer.setScaleX(1f);
+            coverContainer.setScaleY(1f);
+        }
+        updateM3TitleTextSize();
+        if (fs) {
+            setCustomPaddingRight(0, false);
+            animateCoverPlayState(!MediaController.getInstance().isMessagePaused(), false);
+        } else {
+            boolean hasArt = coverContainer != null && coverContainer.getImageReceiver() != null
+                    && (coverContainer.getImageReceiver().hasBitmapImage() || coverContainer.getImageReceiver().hasImageLoaded());
+            setCustomPaddingRight(hasArt ? dp(72) : 0, false);
+        }
+        if (playerLayout != null) {
+            playerLayout.requestLayout();
+            playerLayout.invalidate();
+        }
+        if (containerView != null) {
+            containerView.requestLayout();
+            containerView.invalidate();
+        }
+    }
+
+    private void animateCoverPlayState(boolean isPlaying, boolean animated) {
+        if (coverContainer == null || !isM3FullScreenActive()) return;
+        float target = isPlaying ? 1.0f : 0.90f;
+        if (!animated) {
+            coverContainer.animate().cancel();
+            coverContainer.setScaleX(target);
+            coverContainer.setScaleY(target);
+            if (playerLayout != null) playerLayout.invalidate();
+        } else {
+            coverContainer.animate()
+                    .scaleX(target)
+                    .scaleY(target)
+                    .setDuration(280)
+                    .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
+                    .setUpdateListener(a -> {
+                        if (playerLayout != null) playerLayout.invalidate();
+                    })
+                    .start();
+        }
+    }
+
+    private void updateM3TitleTextSize() {
+        boolean fs = isM3FullScreenActive();
+        if (titleTextView != null) {
+            for (int i = 0; i < titleTextView.getChildCount(); i++) {
+                View ch = titleTextView.getChildAt(i);
+                if (ch instanceof TextView) {
+                    ((TextView) ch).setTextSize(TypedValue.COMPLEX_UNIT_DIP, fs ? 21 : 17);
+                }
+            }
+        }
+        if (authorTextView != null) {
+            for (int i = 0; i < authorTextView.getChildCount(); i++) {
+                View ch = authorTextView.getChildAt(i);
+                if (ch instanceof TextView) {
+                    ((TextView) ch).setTextSize(TypedValue.COMPLEX_UNIT_DIP, fs ? 15 : 13);
+                }
+            }
+        }
+    }
     private ButtonWithCounterView saveToProfileButton;
     private ButtonWithCounterView unsaveFromProfileButton;
     private ItemTouchHelper itemTouchHelper;
@@ -176,6 +268,22 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
     private ActionBarMenuSubItem shuffleListItem;
     private ActionBarMenuSubItem reverseOrderItem;
     private ImageView playButton;
+    private android.graphics.drawable.GradientDrawable playButtonBg;
+    private android.graphics.drawable.GradientDrawable prevButtonBg;
+    private android.graphics.drawable.GradientDrawable nextButtonBg;
+    private android.graphics.drawable.GradientDrawable playerBgDrawable;
+    private Bitmap m3CoverBlurBitmap;
+    private final Paint m3CoverBlurPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final android.graphics.Path m3PlayerClipPath = new android.graphics.Path();
+    private final RectF m3PlayerRect = new RectF();
+    private final float[] m3PlayerRadii = new float[8];
+    private android.animation.ValueAnimator m3PaletteAnimator;
+    private android.animation.ValueAnimator playMorphAnimator;
+    private float playButtonCornerPx;
+    private boolean playButtonLastPlaying = false;
+    private int m3CurrentAccent = 0;
+    private int m3TargetAccent = 0;
+    private int m3LastCoverIdentity = 0;
     private PlayPauseDrawable playPauseDrawable;
     private FrameLayout blurredView;
     private BackupImageView bigAlbumConver;
@@ -284,8 +392,24 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
 
     public AudioPlayerAlert(final Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context, true, resourcesProvider);
-        doNotOverlayNavigationBar = true;
-        fixNavigationBar();
+        m3FullScreenEnabled = org.telegram.ui.ActionBar.KiwigramThemeConfig.isMaterialYouPlayer();
+        if (m3FullScreenEnabled) {
+            isFullscreen = false;
+            fullWidth = true;
+            occupyNavigationBar = true;
+            useBackgroundTopPadding = false;
+            drawNavigationBar = false;
+            drawDoubleNavigationBar = false;
+            doNotOverlayNavigationBar = true;
+            navBarColorKey = -1;
+            navBarColor = Color.TRANSPARENT;
+            behindKeyboardColorKey = -1;
+            behindKeyboardColor = Color.TRANSPARENT;
+            applyM3EdgeToEdgeSystemBars();
+        } else {
+            doNotOverlayNavigationBar = true;
+            fixNavigationBar();
+        }
 
         MessageObject messageObject = MediaController.getInstance().getPlayingMessageObject();
         if (messageObject != null) {
@@ -334,6 +458,39 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 ignoreLayout = true;
                 playerLayout.setVisibility(searchWas || keyboardVisible ? INVISIBLE : VISIBLE);
                 playerShadow.setVisibility(playerLayout.getVisibility());
+                final boolean m3Fs = isM3FullScreenActive();
+                if (playerLayout != null) {
+                    LayoutParams plp = (LayoutParams) playerLayout.getLayoutParams();
+                    int compactNavPad = m3FullScreenEnabled ? getBottomInset() : 0;
+                    int targetH = m3Fs ? LayoutHelper.MATCH_PARENT : dp(179 + (!isMyList() && !noforwards ? 52 : 0)) + compactNavPad;
+                    if (plp.height != targetH) {
+                        plp.height = targetH;
+                        playerLayout.setLayoutParams(plp);
+                    }
+                    int targetPadBot = m3Fs ? 0 : compactNavPad;
+                    if (playerLayout.getPaddingBottom() != targetPadBot) {
+                        playerLayout.setPadding(0, 0, 0, targetPadBot);
+                    }
+                }
+                if (listView != null) {
+                    if (m3Fs) {
+                        listView.setVisibility(GONE);
+                    } else if (playlist != null && playlist.size() > 1) {
+                        listView.setVisibility(VISIBLE);
+                    }
+                }
+                if (m3TopBar != null) {
+                    m3TopBar.setVisibility(m3Fs ? VISIBLE : GONE);
+                }
+                if (m3QueueBtn != null) {
+                    m3QueueBtn.setVisibility(m3Fs && playlist != null && playlist.size() > 1 ? VISIBLE : GONE);
+                }
+                if (actionBar != null) {
+                    actionBar.setVisibility(m3Fs ? GONE : VISIBLE);
+                }
+                if (actionBarShadow != null) {
+                    actionBarShadow.setVisibility(m3Fs ? GONE : VISIBLE);
+                }
                 int availableHeight = totalHeight - getPaddingTop();
 
                 LayoutParams layoutParams = (LayoutParams) listView.getLayoutParams();
@@ -384,7 +541,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
 
             @Override
             public boolean onInterceptTouchEvent(MotionEvent ev) {
-                if (ev.getAction() == MotionEvent.ACTION_DOWN && scrollOffsetY != 0 && actionBar.getAlpha() == 0.0f) {
+                if (!isM3FullScreenActive() && ev.getAction() == MotionEvent.ACTION_DOWN && scrollOffsetY != 0 && actionBar.getAlpha() == 0.0f) {
                     boolean dismiss;
                     if (listAdapter.getItemCount() > 0) {
                         dismiss = ev.getY() < scrollOffsetY + dp(12);
@@ -409,6 +566,9 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
 
             @Override
             protected void onDraw(Canvas canvas) {
+                if (isM3FullScreenActive()) {
+                    return;
+                }
                 if (playlist.size() <= 1) {
                     shadowDrawable.setBounds(0, getMeasuredHeight() - playerLayout.getMeasuredHeight() - backgroundPaddingTop, getMeasuredWidth(), getMeasuredHeight());
                     shadowDrawable.draw(canvas);
@@ -536,15 +696,257 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
 
         playerShadow = new View(context);
         ThemeBind.backgroundColor(playerShadow, Theme.key_dialogShadowLine, resourcesProvider);
-        
+        playerShadow.setAlpha(0f);
+
         playerLayout = new FrameLayout(context) {
+            {
+                setWillNotDraw(false);
+            }
+
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                if (!isM3FullScreenActive()) {
+                    super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+                    return;
+                }
+                int w = MeasureSpec.getSize(widthMeasureSpec);
+                int h = MeasureSpec.getSize(heightMeasureSpec);
+                super.onMeasure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
+
+                boolean hasSaveBtn = (!isMyList() && !noforwards)
+                        && ((saveToProfileButton != null && saveToProfileButton.getVisibility() == VISIBLE)
+                        || (unsaveFromProfileButton != null && unsaveFromProfileButton.getVisibility() == VISIBLE));
+                int topBarH = dp(56);
+                int topY = AndroidUtilities.statusBarHeight + dp(10);
+                int navBottom = Math.max(getBottomInset(), Math.max(AndroidUtilities.navigationBarHeight, dp(16)));
+                int bottomSafe = navBottom + dp(20) + (hasSaveBtn ? dp(56) : 0);
+                int controlsBlockH = dp(82) + dp(28) + dp(46) + dp(26) + dp(38) + dp(28);
+                int heroAvailH = Math.max(dp(150), h - topY - topBarH - bottomSafe - controlsBlockH - dp(24));
+                int artSize = Math.max(dp(150), Math.min((int) (w * 0.80f), Math.min(heroAvailH, dp(336))));
+
+                if (coverContainer != null) {
+                    coverContainer.measure(MeasureSpec.makeMeasureSpec(artSize, MeasureSpec.EXACTLY),
+                            MeasureSpec.makeMeasureSpec(artSize, MeasureSpec.EXACTLY));
+                }
+                if (m3TopBar != null) {
+                    m3TopBar.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                            MeasureSpec.makeMeasureSpec(topBarH, MeasureSpec.EXACTLY));
+                }
+                int textW = Math.max(dp(100), w - dp(56));
+                if (titleTextView != null) {
+                    titleTextView.measure(MeasureSpec.makeMeasureSpec(textW, MeasureSpec.EXACTLY),
+                            MeasureSpec.makeMeasureSpec(dp(38), MeasureSpec.AT_MOST));
+                }
+                if (authorTextView != null) {
+                    authorTextView.measure(MeasureSpec.makeMeasureSpec(textW, MeasureSpec.EXACTLY),
+                            MeasureSpec.makeMeasureSpec(dp(26), MeasureSpec.AT_MOST));
+                }
+                if (seekBarView != null) {
+                    seekBarView.measure(MeasureSpec.makeMeasureSpec(Math.max(dp(100), w - dp(20)), MeasureSpec.EXACTLY),
+                            MeasureSpec.makeMeasureSpec(dp(46), MeasureSpec.EXACTLY));
+                }
+                if (bottomView != null) {
+                    bottomView.measure(MeasureSpec.makeMeasureSpec(Math.max(dp(200), w - dp(16)), MeasureSpec.EXACTLY),
+                            MeasureSpec.makeMeasureSpec(dp(82), MeasureSpec.EXACTLY));
+                }
+            }
+
             @Override
             protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-                super.onLayout(changed, left, top, right, bottom);
-                if (playbackSpeedButton != null && durationTextView != null) {
-                    int x = durationTextView.getLeft() - dp(4) - playbackSpeedButton.getMeasuredWidth();
-                    playbackSpeedButton.layout(x, playbackSpeedButton.getTop(), x + playbackSpeedButton.getMeasuredWidth(), playbackSpeedButton.getBottom());
+                if (!isM3FullScreenActive()) {
+                    super.onLayout(changed, left, top, right, bottom);
+                    if (playbackSpeedButton != null && durationTextView != null) {
+                        int x = durationTextView.getLeft() - dp(4) - playbackSpeedButton.getMeasuredWidth();
+                        playbackSpeedButton.layout(x, playbackSpeedButton.getTop(), x + playbackSpeedButton.getMeasuredWidth(), playbackSpeedButton.getBottom());
+                    }
+                    return;
                 }
+                super.onLayout(changed, left, top, right, bottom);
+                int w = right - left;
+                int h = bottom - top;
+
+                int topY = AndroidUtilities.statusBarHeight + dp(10);
+                int topBarBottom = topY;
+                if (m3TopBar != null && m3TopBar.getVisibility() == VISIBLE) {
+                    int tbh = m3TopBar.getMeasuredHeight();
+                    m3TopBar.layout(0, topY, w, topY + tbh);
+                    topBarBottom = topY + tbh;
+                }
+
+                boolean hasSaveBtn = (!isMyList() && !noforwards)
+                        && ((saveToProfileButton != null && saveToProfileButton.getVisibility() == VISIBLE)
+                        || (unsaveFromProfileButton != null && unsaveFromProfileButton.getVisibility() == VISIBLE));
+                int navBottom = Math.max(getBottomInset(), Math.max(AndroidUtilities.navigationBarHeight, dp(16)));
+                int cursorY = h - navBottom - dp(20);
+                if (hasSaveBtn) {
+                    int btnH = dp(44);
+                    int btnTop = cursorY - btnH;
+                    if (saveToProfileButton != null) {
+                        saveToProfileButton.layout(dp(28), btnTop, w - dp(28), cursorY);
+                    }
+                    if (unsaveFromProfileButton != null) {
+                        unsaveFromProfileButton.layout(dp(28), btnTop, w - dp(28), cursorY);
+                    }
+                    cursorY = btnTop - dp(12);
+                }
+
+                // Controls row (Repeat / Prev / Play 68dp / Next / Options)
+                if (bottomView != null) {
+                    int bvh = bottomView.getMeasuredHeight();
+                    int bvTop = cursorY - bvh;
+                    bottomView.layout(dp(8), bvTop, w - dp(8), cursorY);
+                    cursorY = bvTop - dp(10);
+                }
+
+                // Timestamps + speed button
+                int timeRowTop = cursorY - dp(22);
+                if (timeTextView != null) {
+                    timeTextView.layout(dp(28), timeRowTop, dp(28) + timeTextView.getMeasuredWidth(), timeRowTop + timeTextView.getMeasuredHeight());
+                }
+                if (durationTextView != null) {
+                    int dw = durationTextView.getMeasuredWidth();
+                    durationTextView.layout(w - dp(28) - dw, timeRowTop - dp(1), w - dp(28), timeRowTop - dp(1) + durationTextView.getMeasuredHeight());
+                }
+                if (playbackSpeedButton != null && durationTextView != null) {
+                    int sw = playbackSpeedButton.getMeasuredWidth();
+                    int sh = playbackSpeedButton.getMeasuredHeight();
+                    int sx = durationTextView.getLeft() - dp(4) - sw;
+                    int sy = timeRowTop + dp(7) - sh / 2;
+                    playbackSpeedButton.layout(sx, sy, sx + sw, sy + sh);
+                }
+                cursorY = timeRowTop - dp(2);
+
+                // Squiggly SeekBar
+                if (seekBarView != null) {
+                    int sbh = seekBarView.getMeasuredHeight();
+                    int sbTop = cursorY - sbh;
+                    seekBarView.layout(dp(10), sbTop, w - dp(10), cursorY);
+                    if (progressView != null) {
+                        int py = sbTop + sbh / 2 - dp(1);
+                        progressView.layout(dp(26), py, w - dp(26), py + dp(2));
+                    }
+                    cursorY = sbTop - dp(14);
+                }
+
+                // Artist subtitle
+                if (authorTextView != null) {
+                    int ah = authorTextView.getMeasuredHeight();
+                    int aTop = cursorY - ah;
+                    authorTextView.layout(dp(28), aTop, w - dp(28), cursorY);
+                    cursorY = aTop - dp(4);
+                }
+
+                // Track title
+                if (titleTextView != null) {
+                    int th = titleTextView.getMeasuredHeight();
+                    int tTop = cursorY - th;
+                    titleTextView.layout(dp(28), tTop, w - dp(28), cursorY);
+                    cursorY = tTop - dp(24);
+                }
+
+                // Giant Centered Hero Album Cover
+                if (coverContainer != null) {
+                    int cw = coverContainer.getMeasuredWidth();
+                    int ch = coverContainer.getMeasuredHeight();
+                    int cx = (w - cw) / 2;
+                    int heroTop = topBarBottom + dp(10);
+                    int cy = heroTop + Math.max(0, (cursorY - heroTop - ch) / 2);
+                    coverContainer.layout(cx, cy, cx + cw, cy + ch);
+                }
+            }
+
+            @Override
+            protected void onDraw(Canvas canvas) {
+                int w = getWidth();
+                int h = getHeight();
+                if (w > 0 && h > 0) {
+                    boolean fs = isM3FullScreenActive();
+                    float r = fs ? 0f : dp(24);
+                    m3PlayerRadii[0] = m3PlayerRadii[1] = m3PlayerRadii[2] = m3PlayerRadii[3] = r;
+                    m3PlayerRadii[4] = m3PlayerRadii[5] = m3PlayerRadii[6] = m3PlayerRadii[7] = 0f;
+                    m3PlayerRect.set(0f, 0f, w, h);
+                    canvas.save();
+                    if (!fs) {
+                        m3PlayerClipPath.rewind();
+                        m3PlayerClipPath.addRoundRect(m3PlayerRect, m3PlayerRadii, android.graphics.Path.Direction.CW);
+                        canvas.clipPath(m3PlayerClipPath);
+                    }
+                    if (playerBgDrawable != null) {
+                        playerBgDrawable.setBounds(0, 0, w, h);
+                        playerBgDrawable.draw(canvas);
+                    } else {
+                        canvas.drawColor(Theme.isCurrentThemeDark() ? 0xFF101412 : 0xFFF4F7FB);
+                    }
+                    if (m3CoverBlurBitmap != null && !m3CoverBlurBitmap.isRecycled()) {
+                        // Proper CENTER_CROP scaling so the blurred album art fills full-screen without distortion!
+                        float bw = m3CoverBlurBitmap.getWidth();
+                        float bh = m3CoverBlurBitmap.getHeight();
+                        float sc = Math.max(w / Math.max(1f, bw), h / Math.max(1f, bh));
+                        float dw = bw * sc;
+                        float dh = bh * sc;
+                        m3PlayerRect.set((w - dw) * 0.5f, (h - dh) * 0.5f, (w + dw) * 0.5f, (h + dh) * 0.5f);
+                        m3CoverBlurPaint.setAlpha(Theme.isCurrentThemeDark() ? (fs ? 118 : 68) : (fs ? 64 : 42));
+                        canvas.drawBitmap(m3CoverBlurBitmap, null, m3PlayerRect, m3CoverBlurPaint);
+                        m3PlayerRect.set(0f, 0f, w, h);
+                        if (fs) {
+                            boolean isDark = Theme.isCurrentThemeDark();
+                            if (m3ScrimHeight != h || m3ScrimDark != isDark || m3ScrimSeed != m3CurrentAccent) {
+                                m3ScrimHeight = h;
+                                m3ScrimDark = isDark;
+                                m3ScrimSeed = m3CurrentAccent;
+                                int base = isDark ? 0xFF0A0E0C : 0xFFF4F7FB;
+                                int cTop = androidx.core.graphics.ColorUtils.setAlphaComponent(
+                                        androidx.core.graphics.ColorUtils.blendARGB(base, m3CurrentAccent, isDark ? 0.28f : 0.14f), isDark ? 102 : 128);
+                                int cMid = androidx.core.graphics.ColorUtils.setAlphaComponent(
+                                        androidx.core.graphics.ColorUtils.blendARGB(base, m3CurrentAccent, isDark ? 0.22f : 0.10f), isDark ? 148 : 164);
+                                int cBot = androidx.core.graphics.ColorUtils.setAlphaComponent(
+                                        androidx.core.graphics.ColorUtils.blendARGB(base, m3CurrentAccent, isDark ? 0.18f : 0.10f), isDark ? 218 : 210);
+                                m3ScrimPaint.setShader(new android.graphics.LinearGradient(
+                                        0, 0, 0, h,
+                                        new int[]{cTop, cMid, cBot},
+                                        new float[]{0f, 0.50f, 1f},
+                                        android.graphics.Shader.TileMode.CLAMP));
+                            }
+                            canvas.drawRect(m3PlayerRect, m3ScrimPaint);
+                        }
+                    }
+                    // Soft multi-layer ambient shadow locked 1:1 to cover scale, position, tilt, alpha and lift
+                    if (fs && coverContainer != null && coverContainer.getVisibility() == VISIBLE && coverContainer.getWidth() > dp(80) && coverContainer.getAlpha() > 0.02f) {
+                        float sx = coverContainer.getScaleX();
+                        float sy = coverContainer.getScaleY();
+                        float cx = coverContainer.getLeft() + coverContainer.getWidth() * 0.5f + coverContainer.getTranslationX();
+                        float cy = coverContainer.getTop() + coverContainer.getHeight() * 0.5f + coverContainer.getTranslationY();
+                        float hw = coverContainer.getWidth() * 0.5f * sx;
+                        float hh = coverContainer.getHeight() * 0.5f * sy;
+                        float lift = Utilities.clamp((sx - 0.90f) / 0.10f, 1f, 0f);
+                        float dropY = dp(4) + dp(6) * lift;
+                        float cAlpha = coverContainer.getAlpha();
+                        float rot = coverContainer.getRotation();
+                        boolean dark = Theme.isCurrentThemeDark();
+                        float baseRad = dp(26) * Math.min(sx, sy);
+                        final float[] spreads = new float[]{dp(10), dp(6), dp(3), dp(1), -dp(1)};
+                        final float[] yFactors = new float[]{1.0f, 0.85f, 0.70f, 0.55f, 0.40f};
+                        final int[] alphas = dark
+                                ? new int[]{14, 22, 30, 36, 30}
+                                : new int[]{7, 11, 15, 18, 14};
+                        canvas.save();
+                        if (Math.abs(rot) > 0.01f) {
+                            canvas.rotate(rot, cx, cy);
+                        }
+                        for (int i = 0; i < spreads.length; i++) {
+                            float sp = spreads[i] * sx;
+                            float dy = dropY * yFactors[i];
+                            float rad = baseRad + Math.max(0f, sp * 0.45f);
+                            m3ArtShadowPaint.setColor(ColorUtils.setAlphaComponent(0xFF000000, Math.round(alphas[i] * cAlpha)));
+                            m3PlayerRect.set(cx - hw - sp, cy - hh - sp * 0.45f + dy, cx + hw + sp, cy + hh + sp * 0.55f + dy);
+                            canvas.drawRoundRect(m3PlayerRect, rad, rad, m3ArtShadowPaint);
+                        }
+                        canvas.restore();
+                    }
+                    canvas.restore();
+                }
+                super.onDraw(canvas);
             }
 
             @Override
@@ -553,13 +955,167 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             }
         };
 
+        // Top Bar for Full-Screen Material 3 / exteraGram Player (Collapse + Title + Playlist Queue Toggle)
+        m3TopBar = new FrameLayout(context);
+        m3CollapseBtn = new ImageView(context);
+        m3CollapseBtn.setScaleType(ImageView.ScaleType.CENTER);
+        m3CollapseBtn.setImageResource(R.drawable.ic_ab_back);
+        m3CollapseBtn.setRotation(-90f);
+        m3TopBtnBg1 = new android.graphics.drawable.GradientDrawable();
+        m3TopBtnBg1.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        m3CollapseBtn.setBackground(m3TopBtnBg1);
+        ScaleStateListAnimator.apply(m3CollapseBtn, 0.08f, 1.4f);
+        m3CollapseBtn.setOnClickListener(v -> dismiss());
+        m3TopBar.addView(m3CollapseBtn, LayoutHelper.createFrame(42, 42, Gravity.LEFT | Gravity.CENTER_VERTICAL, 18, 0, 0, 0));
+
+        m3HeaderTitle = new TextView(context);
+        m3HeaderTitle.setText("Плеер Kiwigram");
+        m3HeaderTitle.setTypeface(AndroidUtilities.bold());
+        m3HeaderTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        m3HeaderTitle.setGravity(Gravity.CENTER);
+        m3HeaderTitle.setSingleLine(true);
+        m3TopBar.addView(m3HeaderTitle, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
+
+        m3QueueBtn = new ImageView(context);
+        m3QueueBtn.setScaleType(ImageView.ScaleType.CENTER);
+        m3QueueBtn.setImageResource(R.drawable.player_new_order);
+        m3TopBtnBg2 = new android.graphics.drawable.GradientDrawable();
+        m3TopBtnBg2.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        m3QueueBtn.setBackground(m3TopBtnBg2);
+        ScaleStateListAnimator.apply(m3QueueBtn, 0.08f, 1.4f);
+        m3QueueBtn.setOnClickListener(v -> setM3QueueShown(true));
+        m3TopBar.addView(m3QueueBtn, LayoutHelper.createFrame(42, 42, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 0, 0, 18, 0));
+        m3TopBar.setVisibility(m3FullScreenEnabled ? View.VISIBLE : View.GONE);
+        playerLayout.addView(m3TopBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 52, Gravity.TOP | Gravity.LEFT));
+
         coverContainer = new CoverContainer(context) {
 
             private long pressTime;
+            private float swipeDownX, swipeDownY;
+            private int swipeMode; // 0 = none, 1 = horizontal track switch, 2 = vertical dismiss
+            private final int swipeSlop = ViewConfiguration.get(context).getScaledTouchSlop();
 
             @Override
             public boolean onTouchEvent(MotionEvent event) {
                 int action = event.getAction();
+                if (m3FullScreenEnabled && m3QueueShown) {
+                    if (action == MotionEvent.ACTION_UP) {
+                        setM3QueueShown(false);
+                    }
+                    return true;
+                }
+                if (isM3FullScreenActive()) {
+                    switch (action) {
+                        case MotionEvent.ACTION_DOWN:
+                            swipeDownX = event.getRawX();
+                            swipeDownY = event.getRawY();
+                            swipeMode = 0;
+                            animate().cancel();
+                            return true;
+                        case MotionEvent.ACTION_MOVE: {
+                            float dx = event.getRawX() - swipeDownX;
+                            float dy = event.getRawY() - swipeDownY;
+                            if (swipeMode == 0) {
+                                if (Math.abs(dx) > swipeSlop || Math.abs(dy) > swipeSlop) {
+                                    if (Math.abs(dx) >= Math.abs(dy) * 0.9f) {
+                                        swipeMode = 1;
+                                        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                                    } else if (dy > 0) {
+                                        swipeMode = 2;
+                                        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                                    }
+                                }
+                            }
+                            if (swipeMode == 1) {
+                                boolean canSwitch = playlist != null && playlist.size() > 1;
+                                float factor = canSwitch ? 0.72f : 0.24f;
+                                float tx = dx * factor;
+                                setTranslationX(tx);
+                                setRotation(Utilities.clamp(tx / Math.max(1f, dp(340)) * 7.5f, 8f, -8f));
+                                if (canSwitch) {
+                                    setAlpha(1f - Math.min(0.32f, Math.abs(tx) / Math.max(1f, dp(300)) * 0.32f));
+                                }
+                                if (playerLayout != null) playerLayout.invalidate();
+                            } else if (swipeMode == 2) {
+                                if (containerView != null) {
+                                    containerView.setTranslationY(Math.max(0f, dy * 0.85f));
+                                }
+                            }
+                            return true;
+                        }
+                        case MotionEvent.ACTION_UP:
+                        case MotionEvent.ACTION_CANCEL: {
+                            float dx = event.getRawX() - swipeDownX;
+                            float dy = event.getRawY() - swipeDownY;
+                            if (swipeMode == 1) {
+                                boolean canSwitch = playlist != null && playlist.size() > 1;
+                                if (action == MotionEvent.ACTION_UP && canSwitch && Math.abs(dx) > dp(72)) {
+                                    final boolean goNext = dx < 0;
+                                    try {
+                                        performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+                                    } catch (Throwable ignored) {}
+                                    float outX = goNext ? -dp(130) : dp(130);
+                                    float outRot = goNext ? -6f : 6f;
+                                    animate()
+                                            .translationX(outX)
+                                            .rotation(outRot)
+                                            .alpha(0f)
+                                            .setDuration(115)
+                                            .setInterpolator(CubicBezierInterpolator.EASE_IN)
+                                            .setUpdateListener(a -> {
+                                                if (playerLayout != null) playerLayout.invalidate();
+                                            })
+                                            .withEndAction(() -> {
+                                                if (goNext) {
+                                                    MediaController.getInstance().playNextMessage();
+                                                } else {
+                                                    MediaController.getInstance().playPreviousMessage();
+                                                }
+                                                setTranslationX(goNext ? dp(90) : -dp(90));
+                                                setRotation(goNext ? 4f : -4f);
+                                                setAlpha(0f);
+                                                if (playerLayout != null) playerLayout.invalidate();
+                                                animate()
+                                                        .translationX(0f)
+                                                        .rotation(0f)
+                                                        .alpha(1f)
+                                                        .setDuration(280)
+                                                        .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
+                                                        .setUpdateListener(a2 -> {
+                                                            if (playerLayout != null) playerLayout.invalidate();
+                                                        })
+                                                        .start();
+                                            })
+                                            .start();
+                                } else {
+                                    animate()
+                                            .translationX(0f)
+                                            .rotation(0f)
+                                            .alpha(1f)
+                                            .setDuration(260)
+                                            .setInterpolator(new android.view.animation.OvershootInterpolator(1.1f))
+                                            .setUpdateListener(a -> {
+                                                if (playerLayout != null) playerLayout.invalidate();
+                                            })
+                                            .start();
+                                }
+                            } else if (swipeMode == 2) {
+                                if (action == MotionEvent.ACTION_UP && dy > dp(110)) {
+                                    dismiss();
+                                } else if (containerView != null) {
+                                    containerView.animate()
+                                            .translationY(0f)
+                                            .setDuration(240)
+                                            .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
+                                            .start();
+                                }
+                            }
+                            swipeMode = 0;
+                            return true;
+                        }
+                    }
+                    return true;
+                }
                 if (action == MotionEvent.ACTION_DOWN) {
                     if (getImageReceiver().hasBitmapImage()) {
                         showAlbumCover(true, true);
@@ -576,14 +1132,27 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             @Override
             protected void onImageUpdated(ImageReceiver imageReceiver) {
                 final Bitmap b = imageReceiver.getBitmap();
-                final int padding = (b != null && imageReceiver.hasImageLoaded() || imageReceiver.hasBitmapImage()) ? AndroidUtilities.dp(64) : 0;
+                final boolean hasArt = (b != null && imageReceiver.hasImageLoaded() || imageReceiver.hasBitmapImage());
+                final int padding = (!isM3FullScreenActive() && hasArt) ? AndroidUtilities.dp(72) : 0;
                 setCustomPaddingRight(padding, true);
+                if (m3ArtPlaceholderIcon != null) {
+                    m3ArtPlaceholderIcon.setVisibility(hasArt ? GONE : VISIBLE);
+                }
                 if (blurredView.getTag() != null) {
                     bigAlbumConver.setImageBitmap(b);
                 }
+                updateMaterialYouPlayerFromCover(b, true);
             }
         };
-        playerLayout.addView(coverContainer, LayoutHelper.createFrame(44, 44, Gravity.TOP | Gravity.RIGHT, 0, 20, 20, 0));
+        m3ArtPlaceholderBg = new android.graphics.drawable.GradientDrawable();
+        m3ArtPlaceholderBg.setCornerRadius(dp(m3FullScreenEnabled ? 28 : 14));
+        coverContainer.setBackground(m3ArtPlaceholderBg);
+        coverContainer.setRoundRadius(dp(m3FullScreenEnabled ? 28 : 14));
+        m3ArtPlaceholderIcon = new ImageView(context);
+        m3ArtPlaceholderIcon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        m3ArtPlaceholderIcon.setImageResource(R.drawable.music_empty);
+        coverContainer.addView(m3ArtPlaceholderIcon, 0, LayoutHelper.createFrame(72, 72, Gravity.CENTER));
+        playerLayout.addView(coverContainer, LayoutHelper.createFrame(52, 52, Gravity.TOP | Gravity.RIGHT, 0, 16, 18, 0));
 
         titleTextView = new ClippingTextViewSwitcher(context) {
             @Override
@@ -645,6 +1214,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             }
         };
         seekBarView.setLineWidth(4);
+        seekBarView.setSquigglyEnabled(true);
         seekBarView.setDelegate(new SeekBarView.SeekBarViewDelegate() {
             @Override
             public void onSeekBarDrag(boolean stop, float progress) {
@@ -761,14 +1331,17 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         });
         updatePlaybackButton(false);
 
-        FrameLayout bottomView = new FrameLayout(context) {
+        bottomView = new FrameLayout(context) {
             @Override
             protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
                 int dist = ((right - left) - dp(8 + 48 * 5)) / 4;
+                int bhTotal = bottom - top;
                 for (int a = 0; a < 5; a++) {
-                    int l = dp(4 + 48 * a) + dist * a;
-                    int t = dp(9);
-                    buttons[a].layout(l, t, l + buttons[a].getMeasuredWidth(), t + buttons[a].getMeasuredHeight());
+                    int bw = buttons[a].getMeasuredWidth();
+                    int bh = buttons[a].getMeasuredHeight();
+                    int l = dp(4 + 48 * a) + dist * a + (dp(48) - bw) / 2;
+                    int t = (bhTotal - bh) / 2;
+                    buttons[a].layout(l, t, l + bw, t + bh);
                 }
             }
         };
@@ -964,17 +1537,26 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         prevButton.setLayerColor("Triangle 3", iconColor);
         prevButton.setLayerColor("Triangle 4", iconColor);
         prevButton.setLayerColor("Rectangle 4", iconColor);
-        ThemeBind.selectorBackground(prevButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), 1, dp(22)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
+        prevButtonBg = new android.graphics.drawable.GradientDrawable();
+        prevButtonBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        prevButton.setBackground(prevButtonBg);
         bottomView.addView(prevButton, LayoutHelper.createFrame(48, 48, Gravity.LEFT | Gravity.TOP));
         prevButton.setContentDescription(LocaleController.getString(R.string.AccDescrPrevious));
 
         buttons[2] = playButton = new ImageView(context);
         playButton.setScaleType(ImageView.ScaleType.CENTER);
-        playButton.setImageDrawable(playPauseDrawable = new PlayPauseDrawable(28));
-        playPauseDrawable.setPause(!MediaController.getInstance().isMessagePaused(), false);
-        ThemeBind.colorFilter(playButton, Theme.key_player_button, resourcesProvider, PorterDuff.Mode.MULTIPLY);
-        ThemeBind.selectorBackground(playButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), 1, dp(24)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
-        bottomView.addView(playButton, LayoutHelper.createFrame(48, 48, Gravity.LEFT | Gravity.TOP));
+        playButton.setImageDrawable(playPauseDrawable = new PlayPauseDrawable(26));
+        boolean initPlaying = !MediaController.getInstance().isMessagePaused();
+        playPauseDrawable.setPause(initPlaying, false);
+        playButtonLastPlaying = initPlaying;
+        int playBtnSize = m3FullScreenEnabled ? 68 : 58;
+        playButtonCornerPx = dp(initPlaying ? (m3FullScreenEnabled ? 20 : 17) : (playBtnSize / 2));
+        playButtonBg = new android.graphics.drawable.GradientDrawable();
+        playButtonBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        playButtonBg.setCornerRadius(playButtonCornerPx);
+        playButton.setBackground(playButtonBg);
+        ScaleStateListAnimator.apply(playButton, 0.06f, 1.4f);
+        bottomView.addView(playButton, LayoutHelper.createFrame(playBtnSize, playBtnSize, Gravity.LEFT | Gravity.TOP));
         playButton.setOnClickListener(v -> {
             if (MediaController.getInstance().isDownloadingCurrentMessage()) {
                 return;
@@ -1084,7 +1666,9 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         nextButton.setLayerColor("Triangle 4", iconColor);
         nextButton.setLayerColor("Rectangle 4", iconColor);
         nextButton.setRotation(180f);
-        ThemeBind.selectorBackground(nextButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), 1, dp(22)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
+        nextButtonBg = new android.graphics.drawable.GradientDrawable();
+        nextButtonBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        nextButton.setBackground(nextButtonBg);
         bottomView.addView(nextButton, LayoutHelper.createFrame(48, 48, Gravity.LEFT | Gravity.TOP));
         nextButton.setContentDescription(LocaleController.getString(R.string.Next));
 
@@ -1451,14 +2035,20 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             itemTouchHelper.attachToRecyclerView(listView);
         }
 
-        containerView.addView(playerLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 179 + (!isMyList() && !noforwards ? 52 : 0), Gravity.LEFT | Gravity.BOTTOM));
+        int initPlayerH = m3FullScreenEnabled ? LayoutHelper.MATCH_PARENT : (179 + (!isMyList() && !noforwards ? 52 : 0));
+        containerView.addView(playerLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, initPlayerH, Gravity.LEFT | Gravity.BOTTOM));
         containerView.addView(playerShadow, new FrameLayout.LayoutParams(LayoutHelper.MATCH_PARENT, AndroidUtilities.getShadowHeight(), Gravity.LEFT | Gravity.BOTTOM));
         FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) playerLayout.getLayoutParams();
-        layoutParams.height = dp(179 + (!isMyList() && !noforwards ? 52 : 0));
+        layoutParams.height = m3FullScreenEnabled ? LayoutHelper.MATCH_PARENT : dp(179 + (!isMyList() && !noforwards ? 52 : 0));
         layoutParams = (FrameLayout.LayoutParams) playerShadow.getLayoutParams();
         layoutParams.bottomMargin = dp(179 + (!isMyList() && !noforwards ? 52 : 0));
         containerView.addView(actionBarShadow, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 3));
         containerView.addView(actionBar);
+        if (m3FullScreenEnabled) {
+            listView.setVisibility(View.GONE);
+            actionBar.setVisibility(View.GONE);
+            actionBarShadow.setVisibility(View.GONE);
+        }
 
         blurredView = new FrameLayout(context) {
             @Override
@@ -2028,7 +2618,9 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         }
 
         lastStatusBarRad = rad;
-        boolean light = rad <= 0.5f && ColorUtils.calculateLuminance(getThemedColor(Theme.key_dialogBackground)) > 0.7f;
+        boolean light = isM3FullScreenActive()
+                ? !Theme.isCurrentThemeDark()
+                : (rad <= 0.5f && ColorUtils.calculateLuminance(getThemedColor(Theme.key_dialogBackground)) > 0.7f);
         if (light != wasLight) {
             AndroidUtilities.setLightStatusBar(this, wasLight = light);
         }
@@ -2068,6 +2660,18 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
 
     @Override
     public void dismiss() {
+        if (m3PaletteAnimator != null) {
+            m3PaletteAnimator.cancel();
+            m3PaletteAnimator = null;
+        }
+        if (playMorphAnimator != null) {
+            playMorphAnimator.cancel();
+            playMorphAnimator = null;
+        }
+        if (m3CoverBlurBitmap != null && !m3CoverBlurBitmap.isRecycled()) {
+            m3CoverBlurBitmap.recycle();
+            m3CoverBlurBitmap = null;
+        }
         super.dismiss();
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.messagePlayingDidReset);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.messagePlayingPlayStateChanged);
@@ -2093,6 +2697,10 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         }
         if (blurredView.getTag() != null) {
             showAlbumCover(false, true);
+            return;
+        }
+        if (m3FullScreenEnabled && m3QueueShown) {
+            setM3QueueShown(false);
             return;
         }
         super.onBackPressed();
@@ -2272,7 +2880,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 this.noforwards = noforwards;
 
                 FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) playerLayout.getLayoutParams();
-                layoutParams.height = dp(179 + (!noforwards && !isMyList() ? 52 : 0));
+                layoutParams.height = isM3FullScreenActive() ? LayoutHelper.MATCH_PARENT : dp(179 + (!noforwards && !isMyList() ? 52 : 0));
                 playerLayout.setLayoutParams(layoutParams);
 
                 layoutParams = (FrameLayout.LayoutParams) playerShadow.getLayoutParams();
@@ -2298,11 +2906,26 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
 
             if (MediaController.getInstance().isMessagePaused()) {
                 playPauseDrawable.setPause(false);
+                animatePlayButtonMorph(false);
+                animateCoverPlayState(false, true);
                 playButton.setContentDescription(LocaleController.getString(R.string.AccActionPlay));
             } else {
                 playPauseDrawable.setPause(true);
+                animatePlayButtonMorph(true);
+                animateCoverPlayState(true, true);
                 playButton.setContentDescription(LocaleController.getString(R.string.AccActionPause));
             }
+            if (m3HeaderTitle != null) {
+                if (playlist != null && playlist.size() > 1) {
+                    int idx = MediaController.getInstance().getPlayingMessageObjectNum();
+                    m3HeaderTitle.setText("Сейчас играет  •  " + (idx + 1) + "/" + playlist.size());
+                } else {
+                    m3HeaderTitle.setText("Плеер Kiwigram");
+                }
+            }
+            Bitmap curCover = coverContainer != null && coverContainer.getImageReceiver() != null
+                    ? coverContainer.getImageReceiver().getBitmap() : null;
+            updateMaterialYouPlayerFromCover(curCover, !sameMessageObject);
             String title = messageObject.getMusicTitle();
             String author = messageObject.getMusicAuthor();
             titleTextView.setText(title);
@@ -2340,6 +2963,9 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             imageView.setImageBitmap(audioInfo.getCover());
             currentFile = null;
             currentAudioFinishedLoading = true;
+            if (m3ArtPlaceholderIcon != null) m3ArtPlaceholderIcon.setVisibility(View.GONE);
+            setCustomPaddingRight(isM3FullScreenActive() ? 0 : AndroidUtilities.dp(72), animated);
+            updateMaterialYouPlayerFromCover(audioInfo.getCover(), animated);
         } else {
             TLRPC.Document document = messageObject.getDocument();
             currentFile = FileLoader.getAttachFileName(document);
@@ -2352,6 +2978,8 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 imageView.setImage(null, null, thumbImageLocation, null, null, 0, 1, messageObject);
             } else {
                 imageView.setImageDrawable(null);
+                if (m3ArtPlaceholderIcon != null) m3ArtPlaceholderIcon.setVisibility(View.VISIBLE);
+                updateMaterialYouPlayerFromCover(null, animated);
             }
             imageView.invalidate();
         }
@@ -2463,14 +3091,21 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                         .start();
                 }
             }
-            if (playlist.size() > 1) {
-                ThemeBind.backgroundColor(playerLayout, Theme.key_player_background, AudioPlayerAlert.this.resourcesProvider);
-                playerShadow.setVisibility(View.VISIBLE);
-                listView.setPadding(0, listView.getPaddingTop(), 0, dp(179 + 52));
+            if (!m3FullScreenEnabled) {
+                if (playlist.size() > 1) {
+                    ThemeBind.backgroundColor(playerLayout, Theme.key_player_background, AudioPlayerAlert.this.resourcesProvider);
+                    playerShadow.setVisibility(View.VISIBLE);
+                    listView.setPadding(0, listView.getPaddingTop(), 0, dp(179 + 52));
+                } else {
+                    ThemeBind.backgroundColor(playerLayout, Theme.key_player_background, AudioPlayerAlert.this.resourcesProvider);
+                    playerShadow.setVisibility(View.VISIBLE);
+                    listView.setPadding(0, listView.getPaddingTop(), 0, 0);
+                }
             } else {
-                ThemeBind.backgroundColor(playerLayout, Theme.key_player_background, AudioPlayerAlert.this.resourcesProvider);
-                playerShadow.setVisibility(View.VISIBLE);
-                listView.setPadding(0, listView.getPaddingTop(), 0, 0);
+                listView.setPadding(0, listView.getPaddingTop(), 0, playlist.size() > 1 ? dp(179 + 52) : 0);
+                if (isM3FullScreenActive()) {
+                    listView.setVisibility(View.GONE);
+                }
             }
             updateEmptyView();
         }
@@ -3076,9 +3711,46 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         }
     }
 
+    private void applyM3EdgeToEdgeSystemBars() {
+        if (!m3FullScreenEnabled) return;
+        android.view.Window window = getWindow();
+        if (window != null) {
+            AndroidUtilities.enableEdgeToEdge(window);
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
+                    | android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            window.setNavigationBarColor(Color.TRANSPARENT);
+            window.setStatusBarColor(Color.TRANSPARENT);
+            if (Build.VERSION.SDK_INT >= 29) {
+                window.setNavigationBarContrastEnforced(false);
+                window.setStatusBarContrastEnforced(false);
+            }
+        }
+        if (container != null) {
+            container.setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+        boolean isLight = !Theme.isCurrentThemeDark();
+        AndroidUtilities.setLightStatusBar(this, wasLight = isLight);
+        AndroidUtilities.setLightNavigationBar(this, isLight);
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (m3FullScreenEnabled) {
+            applyM3EdgeToEdgeSystemBars();
+        }
+    }
+
     @Override
     public void show() {
         super.show();
+        if (m3FullScreenEnabled) {
+            applyM3EdgeToEdgeSystemBars();
+        }
         instance = this;
     }
 
@@ -3218,11 +3890,22 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                         onImageUpdated(imageReceiver);
                     }
                 });
-                imageViews[i].setRoundRadius(dp(4));
+                imageViews[i].setRoundRadius(dp(14));
                 if (i == 1) {
                     imageViews[i].setVisibility(GONE);
                 }
                 addView(imageViews[i], LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+            }
+        }
+
+        public void setRoundRadius(int radiusPx) {
+            for (BackupImageView iv : imageViews) {
+                if (iv != null) {
+                    iv.setRoundRadius(radiusPx);
+                }
+            }
+            if (getBackground() instanceof android.graphics.drawable.GradientDrawable) {
+                ((android.graphics.drawable.GradientDrawable) getBackground()).setCornerRadius(radiusPx);
             }
         }
 
@@ -3592,7 +4275,9 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             FileLog.e(e);
         }
         try {
-            if (lastStatusBarRad >= 0) {
+            if (m3FullScreenEnabled) {
+                applyM3EdgeToEdgeSystemBars();
+            } else if (lastStatusBarRad >= 0) {
                 final boolean light = lastStatusBarRad <= 0.5f && ColorUtils.calculateLuminance(getThemedColor(Theme.key_dialogBackground)) > 0.7f;
                 if (light != wasLight) {
                     AndroidUtilities.setLightStatusBar(this, wasLight = light);
@@ -3611,19 +4296,23 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             lastSheetBackgroundColor = sheetBackground;
             setBackgroundColor(sheetBackground);
         }
-        final int iconColor = getThemedColor(Theme.key_player_button);
-        if (prevButton != null) {
-            prevButton.setLayerColor("Triangle 3", iconColor);
-            prevButton.setLayerColor("Triangle 4", iconColor);
-            prevButton.setLayerColor("Rectangle 4", iconColor);
-        }
-        if (nextButton != null) {
-            nextButton.setLayerColor("Triangle 3", iconColor);
-            nextButton.setLayerColor("Triangle 4", iconColor);
-            nextButton.setLayerColor("Rectangle 4", iconColor);
-        }
-        if (seekBarView != null) {
-            seekBarView.setOuterColor(getThemedColor(Theme.key_player_progress));
+        if (m3FullScreenEnabled && m3CurrentAccent != 0) {
+            applyMaterialYouPlayerColors(m3CurrentAccent);
+        } else {
+            final int iconColor = getThemedColor(Theme.key_player_button);
+            if (prevButton != null) {
+                prevButton.setLayerColor("Triangle 3", iconColor);
+                prevButton.setLayerColor("Triangle 4", iconColor);
+                prevButton.setLayerColor("Rectangle 4", iconColor);
+            }
+            if (nextButton != null) {
+                nextButton.setLayerColor("Triangle 3", iconColor);
+                nextButton.setLayerColor("Triangle 4", iconColor);
+                nextButton.setLayerColor("Rectangle 4", iconColor);
+            }
+            if (seekBarView != null) {
+                seekBarView.setOuterColor(getThemedColor(Theme.key_player_progress));
+            }
         }
         if (playbackSpeedButton != null) {
             final float currentPlaybackSpeed = MediaController.getInstance().getPlaybackSpeed(true);
@@ -3693,5 +4382,229 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         keys.add(Theme.key_chat_inLoaderSelected);
         keys.add(Theme.key_chat_outLoader);
         keys.add(Theme.key_chat_inLoader);
+    }
+
+    private void animatePlayButtonMorph(boolean isPlaying) {
+        if (playButtonBg == null) return;
+        if (playButtonLastPlaying == isPlaying) return;
+        playButtonLastPlaying = isPlaying;
+        float target = dp(isPlaying ? (m3FullScreenEnabled ? 20 : 17) : (m3FullScreenEnabled ? 34 : 29));
+        if (playMorphAnimator != null) {
+            playMorphAnimator.cancel();
+        }
+        playMorphAnimator = android.animation.ValueAnimator.ofFloat(playButtonCornerPx, target);
+        playMorphAnimator.setDuration(240);
+        playMorphAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+        playMorphAnimator.addUpdateListener(anim -> {
+            playButtonCornerPx = (float) anim.getAnimatedValue();
+            if (playButtonBg != null) {
+                playButtonBg.setCornerRadius(playButtonCornerPx);
+                playButtonBg.invalidateSelf();
+            }
+        });
+        playMorphAnimator.start();
+    }
+
+    private static Bitmap buildSoftBlurCover(Bitmap src) {
+        if (src == null || src.isRecycled() || src.getWidth() <= 0 || src.getHeight() <= 0) {
+            return null;
+        }
+        try {
+            // Downscaling to 24x24 software bitmap + bilinear draw produces a silky exteraGram-style ambient blur
+            Bitmap tiny = Bitmap.createBitmap(24, 24, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(tiny);
+            Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+            c.drawBitmap(src, new android.graphics.Rect(0, 0, src.getWidth(), src.getHeight()),
+                    new android.graphics.Rect(0, 0, 24, 24), p);
+            return tiny;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private void updateMaterialYouPlayerFromCover(Bitmap cover, boolean animated) {
+        if (!org.telegram.ui.ActionBar.KiwigramThemeConfig.isMaterialYouPlayer()) {
+            if (m3CoverBlurBitmap != null && !m3CoverBlurBitmap.isRecycled()) {
+                m3CoverBlurBitmap.recycle();
+                m3CoverBlurBitmap = null;
+            }
+            int defAccent = getThemedColor(Theme.key_player_progress) | 0xFF000000;
+            if (playButtonBg != null) playButtonBg.setColor(defAccent);
+            if (playButton != null) playButton.setColorFilter(org.telegram.ui.ActionBar.KiwigramThemeConfig.getOnAccentColor(defAccent), PorterDuff.Mode.SRC_IN);
+            if (prevButtonBg != null) prevButtonBg.setColor(0);
+            if (nextButtonBg != null) nextButtonBg.setColor(0);
+            if (playerLayout != null) playerLayout.invalidate();
+            return;
+        }
+        int coverId = (cover != null && !cover.isRecycled()) ? System.identityHashCode(cover) : 0;
+        if (m3CurrentAccent != 0 && coverId == m3LastCoverIdentity) {
+            return;
+        }
+        m3LastCoverIdentity = coverId;
+
+        if (m3CoverBlurBitmap != null && !m3CoverBlurBitmap.isRecycled()) {
+            m3CoverBlurBitmap.recycle();
+        }
+        m3CoverBlurBitmap = buildSoftBlurCover(cover);
+
+        Integer extracted = (cover != null && !cover.isRecycled())
+                ? org.telegram.ui.ActionBar.KiwigramColorExtractor.extractDominantVibrantColor(cover)
+                : null;
+        int target = (extracted != null) ? (extracted | 0xFF000000) : (getThemedColor(Theme.key_player_progress) | 0xFF000000);
+
+        if (m3CurrentAccent == 0 || !animated) {
+            if (m3PaletteAnimator != null) {
+                m3PaletteAnimator.cancel();
+            }
+            m3CurrentAccent = m3TargetAccent = target;
+            applyMaterialYouPlayerColors(target);
+            return;
+        }
+        if (target == m3TargetAccent) {
+            if (playerLayout != null) playerLayout.invalidate();
+            return;
+        }
+        m3TargetAccent = target;
+        final int startColor = m3CurrentAccent;
+        if (m3PaletteAnimator != null) {
+            m3PaletteAnimator.cancel();
+        }
+        m3PaletteAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        m3PaletteAnimator.setDuration(380);
+        m3PaletteAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+        m3PaletteAnimator.addUpdateListener(anim -> {
+            float f = (float) anim.getAnimatedValue();
+            m3CurrentAccent = androidx.core.graphics.ColorUtils.blendARGB(startColor, target, f);
+            applyMaterialYouPlayerColors(m3CurrentAccent);
+        });
+        m3PaletteAnimator.start();
+    }
+
+    private void applyMaterialYouPlayerColors(int seedAccent) {
+        final boolean isDark = Theme.isCurrentThemeDark();
+        int accent = seedAccent | 0xFF000000;
+        float[] hsv = new float[3];
+        Color.colorToHSV(accent, hsv);
+        if (isDark) {
+            hsv[1] = Math.max(0.38f, Math.min(0.84f, hsv[1] * 1.05f));
+            hsv[2] = Math.max(0.88f, hsv[2]);
+            accent = Color.HSVToColor(0xFF, hsv);
+        } else {
+            hsv[1] = Math.max(0.46f, Math.min(0.92f, hsv[1] * 1.05f));
+            hsv[2] = Math.min(0.58f, Math.max(0.38f, hsv[2]));
+            accent = Color.HSVToColor(0xFF, hsv);
+        }
+
+        final int onAccent = org.telegram.ui.ActionBar.KiwigramThemeConfig.getOnAccentColor(accent);
+        final int sheetBg = isDark
+                ? androidx.core.graphics.ColorUtils.blendARGB(0xFF111513, seedAccent, 0.28f)
+                : androidx.core.graphics.ColorUtils.blendARGB(0xFFF6F8FC, seedAccent, 0.14f);
+        final int playerTop = isDark
+                ? androidx.core.graphics.ColorUtils.blendARGB(0xFF171E1A, seedAccent, 0.36f)
+                : androidx.core.graphics.ColorUtils.blendARGB(0xFFFFFFFF, seedAccent, 0.20f);
+        final int playerBot = isDark
+                ? androidx.core.graphics.ColorUtils.blendARGB(0xFF0F1311, seedAccent, 0.24f)
+                : androidx.core.graphics.ColorUtils.blendARGB(0xFFF0F4FA, seedAccent, 0.13f);
+        final int containerBg = isDark
+                ? androidx.core.graphics.ColorUtils.blendARGB(0xFF222C26, seedAccent, 0.38f)
+                : androidx.core.graphics.ColorUtils.blendARGB(0xFFE4ECF7, seedAccent, 0.24f);
+        final int onContainer = isDark
+                ? androidx.core.graphics.ColorUtils.blendARGB(0xFFF2F6F4, accent, 0.16f)
+                : androidx.core.graphics.ColorUtils.blendARGB(0xFF18201B, seedAccent, 0.28f);
+        final int trackInactive = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, isDark ? 76 : 62);
+        final int titleColor = isDark ? 0xFFF4F7F5 : 0xFF121614;
+        final int subTextColor = isDark
+                ? androidx.core.graphics.ColorUtils.blendARGB(0xFFB8C4BC, accent, 0.24f)
+                : androidx.core.graphics.ColorUtils.blendARGB(0xFF525D56, seedAccent, 0.26f);
+
+        if (shadowDrawable != null) {
+            shadowDrawable.setColorFilter(new PorterDuffColorFilter(sheetBg, PorterDuff.Mode.MULTIPLY));
+        }
+        if (actionBar != null) {
+            actionBar.setBackgroundColor(sheetBg);
+        }
+        if (listView != null) {
+            listView.setBackgroundColor(sheetBg);
+        }
+        if (playerBgDrawable == null) {
+            playerBgDrawable = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{playerTop, playerBot});
+        } else {
+            playerBgDrawable.setColors(new int[]{playerTop, playerBot});
+        }
+        if (playerLayout != null) {
+            playerLayout.invalidate();
+        }
+        if (titleTextView != null) {
+            for (int i = 0; i < titleTextView.getChildCount(); i++) {
+                View ch = titleTextView.getChildAt(i);
+                if (ch instanceof TextView) ((TextView) ch).setTextColor(titleColor);
+            }
+        }
+        if (authorTextView != null) {
+            for (int i = 0; i < authorTextView.getChildCount(); i++) {
+                View ch = authorTextView.getChildAt(i);
+                if (ch instanceof TextView) ((TextView) ch).setTextColor(subTextColor);
+            }
+        }
+        if (seekBarView != null) {
+            seekBarView.setColors(trackInactive, accent);
+        }
+        if (progressView != null) {
+            progressView.setProgressColor(accent);
+        }
+        if (playButtonBg != null) {
+            playButtonBg.setColor(accent);
+        }
+        if (playButton != null) {
+            playButton.setColorFilter(onAccent, PorterDuff.Mode.SRC_IN);
+        }
+        if (prevButtonBg != null) {
+            prevButtonBg.setColor(containerBg);
+        }
+        if (nextButtonBg != null) {
+            nextButtonBg.setColor(containerBg);
+        }
+        if (prevButton != null) {
+            prevButton.setLayerColor("Triangle 3", onContainer);
+            prevButton.setLayerColor("Triangle 4", onContainer);
+            prevButton.setLayerColor("Rectangle 4", onContainer);
+        }
+        if (nextButton != null) {
+            nextButton.setLayerColor("Triangle 3", onContainer);
+            nextButton.setLayerColor("Triangle 4", onContainer);
+            nextButton.setLayerColor("Rectangle 4", onContainer);
+        }
+        if (optionsButton != null) {
+            optionsButton.setIconColor(subTextColor);
+        }
+        if (repeatButton != null) {
+            repeatButton.setIconColor(SharedConfig.repeatMode != 0 || SharedConfig.shuffleMusic ? accent : subTextColor);
+        }
+        if (playbackSpeedButton != null) {
+            playbackSpeedButton.setIconColor(subTextColor);
+        }
+        if (timeTextView != null) {
+            timeTextView.setTextColor(subTextColor);
+        }
+        if (durationTextView != null) {
+            durationTextView.setTextColor(subTextColor);
+        }
+        if (m3TopBtnBg1 != null) m3TopBtnBg1.setColor(containerBg);
+        if (m3TopBtnBg2 != null) m3TopBtnBg2.setColor(containerBg);
+        if (m3CollapseBtn != null) m3CollapseBtn.setColorFilter(onContainer, PorterDuff.Mode.SRC_IN);
+        if (m3QueueBtn != null) m3QueueBtn.setColorFilter(onContainer, PorterDuff.Mode.SRC_IN);
+        if (m3HeaderTitle != null) m3HeaderTitle.setTextColor(titleColor);
+        if (m3ArtPlaceholderBg != null) {
+            m3ArtPlaceholderBg.setColor(containerBg);
+        }
+        if (m3ArtPlaceholderIcon != null) {
+            m3ArtPlaceholderIcon.setColorFilter(accent, PorterDuff.Mode.SRC_IN);
+        }
+        updateM3TitleTextSize();
+        if (containerView != null) {
+            containerView.invalidate();
+        }
     }
 }

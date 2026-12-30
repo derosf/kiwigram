@@ -131,6 +131,13 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
     private final CapsuleBlobDrawable capsuleBlobDrawable = new CapsuleBlobDrawable();
     private ImageView playButton;
     private PlayPauseDrawable playPauseDrawable;
+    private BackupImageView m3MiniCoverView;
+    private GradientDrawable m3MiniBgDrawable;
+    private android.animation.ValueAnimator m3MiniPaletteAnim;
+    private int m3MiniCurrentAccent = 0;
+    private int m3MiniTargetAccent = 0;
+    private int m3MiniLastCoverId = 0;
+    private boolean m3MiniActive = false;
     private AudioPlayerAlert.ClippingTextViewSwitcher titleTextView;
     private AudioPlayerAlert.ClippingTextViewSwitcher subtitleTextView;
     private AnimatorSet animatorSet;
@@ -423,6 +430,23 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                 }
             }
         });
+
+        m3MiniCoverView = new BackupImageView(context);
+        m3MiniCoverView.setRoundRadius(dp(7));
+        m3MiniCoverView.setVisibility(GONE);
+        m3MiniCoverView.getImageReceiver().setDelegate((imageReceiver, set, thumb, memCache) -> {
+            if (currentStyle == STYLE_AUDIO_PLAYER && isMusic && org.telegram.ui.ActionBar.KiwigramThemeConfig.isMaterialYouPlayer()) {
+                android.graphics.Bitmap b = imageReceiver.getBitmap();
+                if (b != null && !b.isRecycled()) {
+                    if (m3MiniCoverView.getVisibility() != VISIBLE) {
+                        m3MiniCoverView.setVisibility(VISIBLE);
+                        updateM3MiniTitleMargins(true);
+                    }
+                    updateM3MiniPlayerPalette(b, true);
+                }
+            }
+        });
+        addView(m3MiniCoverView, LayoutHelper.createFrame(26, 26, Gravity.TOP | Gravity.LEFT, 39, 5, 0, 0));
 
         importingImageView = new RLottieImageView(context);
         importingImageView.setScaleType(ImageView.ScaleType.CENTER);
@@ -1195,6 +1219,9 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
             }
         }
         currentStyle = style;
+        if (style != STYLE_AUDIO_PLAYER) {
+            clearM3MiniPlayerStyle();
+        }
         frameLayout.setWillNotDraw(currentStyle != STYLE_INACTIVE_GROUP_CALL);
         if (style != STYLE_INACTIVE_GROUP_CALL) {
             notifyButtonEnabled = false;
@@ -1410,6 +1437,10 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
         if (animatorSet != null) {
             animatorSet.cancel();
             animatorSet = null;
+        }
+        if (m3MiniPaletteAnim != null) {
+            m3MiniPaletteAnim.cancel();
+            m3MiniPaletteAnim = null;
         }
         if (scheduleRunnableScheduled) {
             AndroidUtilities.cancelRunOnUIThread(updateScheduleTimeRunnable);
@@ -2032,6 +2063,15 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                 TypefaceSpan span = new TypefaceSpan(AndroidUtilities.bold(), 0, getThemedColor(Theme.key_inappPlayerPerformer));
                 stringBuilder.setSpan(span, 0, messageObject.getMusicAuthor().length(), Spanned.SPAN_INCLUSIVE_INCLUSIVE);
                 titleTextView.setText(stringBuilder, !create && wasVisible && isMusic);
+                if (isMusic && org.telegram.ui.ActionBar.KiwigramThemeConfig.isMaterialYouPlayer()) {
+                    updateM3MiniPlayerCover(messageObject, !create && wasVisible);
+                } else {
+                    clearM3MiniPlayerStyle();
+                }
+            } else if (isMusic && org.telegram.ui.ActionBar.KiwigramThemeConfig.isMaterialYouPlayer()) {
+                updateM3MiniPlayerCover(messageObject, false);
+            } else if (m3MiniActive) {
+                clearM3MiniPlayerStyle();
             }
         }
     }
@@ -2690,10 +2730,17 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                 final float right = getMeasuredWidth() + dpf2(1);
                 final float p = lerp(left, right, playingMessageObject.audioProgress);
                 final float bottom = getMeasuredHeight();
-                final float top = bottom - dpf2(2);
+                final boolean useM3Bar = m3MiniActive && m3MiniCurrentAccent != 0;
+                final float top = bottom - dpf2(useM3Bar ? 2.4f : 2.0f);
 
-                progressPaint.setColor(getThemedColor(Theme.key_telegram_color));
-                canvas.drawRoundRect(left, top, p, bottom, dpf2(1), dpf2(1), progressPaint);
+                if (useM3Bar) {
+                    progressPaint.setColor(ColorUtils.setAlphaComponent(m3MiniCurrentAccent, 56));
+                    canvas.drawRoundRect(left, top, right, bottom, dpf2(1.2f), dpf2(1.2f), progressPaint);
+                    progressPaint.setColor(m3MiniCurrentAccent);
+                } else {
+                    progressPaint.setColor(getThemedColor(Theme.key_telegram_color));
+                }
+                canvas.drawRoundRect(left, top, p, bottom, dpf2(1.2f), dpf2(1.2f), progressPaint);
             }
         }
         wasDraw = true;
@@ -2835,6 +2882,9 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
             if (playButton != null) {
                 playButton.setTranslationX(leftMargin);
             }
+            if (m3MiniCoverView != null) {
+                m3MiniCoverView.setTranslationX(leftMargin);
+            }
             if (importingImageView != null) {
                 importingImageView.setTranslationX(leftMargin);
             }
@@ -2917,5 +2967,181 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                 callMessagesAnimator.replace(null, true);
             }
         }
+    }
+
+    private void updateM3MiniTitleMargins(boolean withCover) {
+        if (titleTextView == null || currentStyle != STYLE_AUDIO_PLAYER) return;
+        int leftDp = withCover ? 72 : 37;
+        LayoutParams lp = (LayoutParams) titleTextView.getLayoutParams();
+        if (lp != null && lp.leftMargin != dp(leftDp)) {
+            lp.leftMargin = dp(leftDp);
+            titleTextView.setLayoutParams(lp);
+        }
+    }
+
+    private void updateM3MiniPlayerCover(MessageObject messageObject, boolean animated) {
+        if (messageObject == null || m3MiniCoverView == null) return;
+        org.telegram.messenger.audioinfo.AudioInfo audioInfo = MediaController.getInstance().getAudioInfo();
+        android.graphics.Bitmap directCover = audioInfo != null ? audioInfo.getCover() : null;
+        if (directCover != null && !directCover.isRecycled()) {
+            m3MiniCoverView.setImageBitmap(directCover);
+            m3MiniCoverView.setVisibility(VISIBLE);
+            updateM3MiniTitleMargins(true);
+            updateM3MiniPlayerPalette(directCover, animated);
+            return;
+        }
+        TLRPC.Document document = messageObject.getDocument();
+        TLRPC.PhotoSize thumb = document != null
+                ? org.telegram.messenger.FileLoader.getClosestPhotoSizeWithSize(document.thumbs, 160) : null;
+        if (!(thumb instanceof TLRPC.TL_photoSize) && !(thumb instanceof TLRPC.TL_photoSizeProgressive)) {
+            thumb = null;
+        }
+        org.telegram.messenger.ImageLocation thumbLoc = thumb != null
+                ? org.telegram.messenger.ImageLocation.getForDocument(thumb, document) : null;
+        String artUrl = messageObject.getArtworkUrl(true);
+        if (!TextUtils.isEmpty(artUrl)) {
+            m3MiniCoverView.setImage(org.telegram.messenger.ImageLocation.getForPath(artUrl), "26_26", thumbLoc, "26_26", null, 0, 1, messageObject);
+            m3MiniCoverView.setVisibility(VISIBLE);
+            updateM3MiniTitleMargins(true);
+            android.graphics.Bitmap loaded = m3MiniCoverView.getImageReceiver().getBitmap();
+            updateM3MiniPlayerPalette(loaded, animated);
+        } else if (thumbLoc != null) {
+            m3MiniCoverView.setImage(null, null, thumbLoc, "26_26", null, 0, 1, messageObject);
+            m3MiniCoverView.setVisibility(VISIBLE);
+            updateM3MiniTitleMargins(true);
+            android.graphics.Bitmap loaded = m3MiniCoverView.getImageReceiver().getBitmap();
+            updateM3MiniPlayerPalette(loaded, animated);
+        } else {
+            m3MiniCoverView.setImageDrawable(null);
+            m3MiniCoverView.setVisibility(GONE);
+            updateM3MiniTitleMargins(false);
+            updateM3MiniPlayerPalette(null, animated);
+        }
+    }
+
+    private void updateM3MiniPlayerPalette(android.graphics.Bitmap cover, boolean animated) {
+        if (!org.telegram.ui.ActionBar.KiwigramThemeConfig.isMaterialYouPlayer() || currentStyle != STYLE_AUDIO_PLAYER || !isMusic) {
+            clearM3MiniPlayerStyle();
+            return;
+        }
+        int coverId = (cover != null && !cover.isRecycled()) ? System.identityHashCode(cover) : 0;
+        if (m3MiniActive && m3MiniCurrentAccent != 0 && coverId == m3MiniLastCoverId) {
+            return;
+        }
+        m3MiniLastCoverId = coverId;
+        Integer extracted = (cover != null && !cover.isRecycled())
+                ? org.telegram.ui.ActionBar.KiwigramColorExtractor.extractDominantVibrantColor(cover) : null;
+        int target = (extracted != null)
+                ? (extracted | 0xFF000000)
+                : (org.telegram.ui.ActionBar.KiwigramThemeConfig.getAccentColor() | 0xFF000000);
+        m3MiniActive = true;
+        if (m3MiniCurrentAccent == 0 || !animated) {
+            if (m3MiniPaletteAnim != null) {
+                m3MiniPaletteAnim.cancel();
+            }
+            m3MiniCurrentAccent = m3MiniTargetAccent = target;
+            applyM3MiniPlayerColors(target);
+            return;
+        }
+        if (target == m3MiniTargetAccent) {
+            applyM3MiniPlayerColors(m3MiniCurrentAccent);
+            return;
+        }
+        m3MiniTargetAccent = target;
+        final int start = m3MiniCurrentAccent;
+        if (m3MiniPaletteAnim != null) {
+            m3MiniPaletteAnim.cancel();
+        }
+        m3MiniPaletteAnim = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        m3MiniPaletteAnim.setDuration(320);
+        m3MiniPaletteAnim.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+        m3MiniPaletteAnim.addUpdateListener(a -> {
+            float f = (float) a.getAnimatedValue();
+            m3MiniCurrentAccent = ColorUtils.blendARGB(start, target, f);
+            applyM3MiniPlayerColors(m3MiniCurrentAccent);
+        });
+        m3MiniPaletteAnim.start();
+    }
+
+    private void applyM3MiniPlayerColors(int seedAccent) {
+        if (!m3MiniActive || currentStyle != STYLE_AUDIO_PLAYER) return;
+        boolean dark = Theme.isCurrentThemeDark();
+        int accent = seedAccent | 0xFF000000;
+        float[] hsv = new float[3];
+        Color.colorToHSV(accent, hsv);
+        if (dark) {
+            hsv[1] = Math.max(0.38f, Math.min(0.84f, hsv[1] * 1.04f));
+            hsv[2] = Math.max(0.88f, hsv[2]);
+            accent = Color.HSVToColor(0xFF, hsv);
+        } else {
+            hsv[1] = Math.max(0.45f, Math.min(0.90f, hsv[1] * 1.04f));
+            hsv[2] = Math.min(0.56f, Math.max(0.36f, hsv[2]));
+            accent = Color.HSVToColor(0xFF, hsv);
+        }
+        m3MiniCurrentAccent = accent;
+
+        int bgLeft = dark
+                ? ColorUtils.blendARGB(0xFF141816, seedAccent, 0.36f)
+                : ColorUtils.blendARGB(0xFFF3F6FC, seedAccent, 0.22f);
+        int bgRight = dark
+                ? ColorUtils.blendARGB(0xFF111513, seedAccent, 0.22f)
+                : ColorUtils.blendARGB(0xFFF7F9FD, seedAccent, 0.13f);
+        int titleColor = dark
+                ? ColorUtils.blendARGB(0xFFF2F6F4, accent, 0.10f)
+                : ColorUtils.blendARGB(0xFF161B18, seedAccent, 0.18f);
+        int subColor = dark
+                ? ColorUtils.blendARGB(0xFFB7C4BC, accent, 0.26f)
+                : ColorUtils.blendARGB(0xFF4F5A54, seedAccent, 0.28f);
+
+        if (m3MiniBgDrawable == null) {
+            m3MiniBgDrawable = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{bgLeft, bgRight});
+        } else {
+            m3MiniBgDrawable.setColors(new int[]{bgLeft, bgRight});
+        }
+        if (frameLayout != null) {
+            frameLayout.setBackground(m3MiniBgDrawable);
+        }
+        if (playButton != null) {
+            playButton.setColorFilter(new PorterDuffColorFilter(accent, PorterDuff.Mode.SRC_IN));
+        }
+        if (closeButton != null) {
+            closeButton.setColorFilter(new PorterDuffColorFilter(subColor, PorterDuff.Mode.SRC_IN));
+        }
+        if (titleTextView != null) {
+            for (int i = 0; i < 2; i++) {
+                TextView tv = i == 0 ? titleTextView.getTextView() : titleTextView.getNextTextView();
+                if (tv != null) {
+                    tv.setTextColor(titleColor);
+                }
+            }
+        }
+        invalidate();
+    }
+
+    private void clearM3MiniPlayerStyle() {
+        if (m3MiniPaletteAnim != null) {
+            m3MiniPaletteAnim.cancel();
+            m3MiniPaletteAnim = null;
+        }
+        m3MiniActive = false;
+        m3MiniCurrentAccent = 0;
+        m3MiniTargetAccent = 0;
+        m3MiniLastCoverId = 0;
+        if (m3MiniCoverView != null) {
+            m3MiniCoverView.setVisibility(GONE);
+        }
+        if (frameLayout != null && currentStyle == STYLE_AUDIO_PLAYER) {
+            frameLayout.setBackgroundColor(0);
+        }
+        if (playButton != null) {
+            playButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_inappPlayerPlayPause), PorterDuff.Mode.MULTIPLY));
+        }
+        if (closeButton != null) {
+            closeButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_inappPlayerClose), PorterDuff.Mode.MULTIPLY));
+        }
+        if (currentStyle == STYLE_AUDIO_PLAYER) {
+            updateM3MiniTitleMargins(false);
+        }
+        invalidate();
     }
 }

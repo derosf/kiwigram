@@ -223,10 +223,14 @@ public class TextCheckCell extends FrameLayout {
 
     @Override
     public void setPressed(boolean pressed) {
+        boolean changed = isPressed() != pressed;
         if (drawCheckRipple) {
             checkBox.setDrawRipple(pressed);
         }
         super.setPressed(pressed);
+        if (changed) {
+            org.telegram.ui.Components.KiwigramSpringHelper.applyPressSpring(this, pressed, 0.980f);
+        }
     }
 
     public TextView getValueTextView() { // [AI-ALWAYS]

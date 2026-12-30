@@ -12276,6 +12276,16 @@ public class ChatActivityEnterView extends FrameLayout implements
         boolean supportsNewEntities = supportsSendingNewEntities();
         int maxLength = accountInstance.getMessagesController().getMaxMessageLength();
         if (text.length() != 0) {
+            KiwigramJumpingKiwis.triggerSendCelebration();
+            CharSequence layoutFixed = org.telegram.messenger.KiwigramSmartTools.tryFixLayoutCommand(text);
+            if (layoutFixed != null) {
+                text = layoutFixed;
+            }
+            CharSequence funExpanded = org.telegram.messenger.KiwigramFunCommands.tryExpand(text);
+            if (funExpanded != null) {
+                text = funExpanded;
+            }
+            text = org.telegram.messenger.KiwigramSmartTools.cleanTrackingUrls(text);
             if (delegate != null && parentFragment != null && (scheduleDate != 0) == parentFragment.isInScheduleMode()) {
                 delegate.prepareMessageSending();
             }

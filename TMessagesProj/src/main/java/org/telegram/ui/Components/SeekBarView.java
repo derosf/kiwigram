@@ -58,7 +58,7 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
     @Override
     public void updateColors() {
         try {
-            if (outerPaint1 != null && outerPaint1.getColor() == themedOuterColor) {
+            if (!customOuterColor && outerPaint1 != null && outerPaint1.getColor() == themedOuterColor) {
                 final int color = getThemedColor(Theme.key_player_progress);
                 if (color != themedOuterColor) {
                     themedOuterColor = color;
@@ -75,6 +75,10 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
 
     private Paint innerPaint1;
     private Paint outerPaint1;
+    private boolean customInnerColor = false;
+    private int customInnerColorValue;
+    private boolean customOuterColor = false;
+    private int customOuterColorValue;
     private int thumbSize;
     private int selectorWidth;
     private int thumbX;
@@ -94,6 +98,22 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
     private int transitionThumbX;
     private int separatorsCount;
     private int lineWidthDp = 3;
+
+    // Material 3 Expressive Squiggly Progress Bar (Pixel-style animated sine wave for music playback)
+    private boolean squigglyEnabled = false;
+    private float squigglyPhase = 0f;
+    private float squigglyAmplitude = 0f;
+    private long squigglyLastFrameMs = 0L;
+    private final Path squigglyPath = new Path();
+    private final Paint squigglyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    public void setSquigglyEnabled(boolean enabled) {
+        if (squigglyEnabled != enabled) {
+            squigglyEnabled = enabled;
+            squigglyLastFrameMs = 0L;
+            invalidate();
+        }
+    }
 
     private boolean twoSided;
     private final Theme.ResourcesProvider resourcesProvider;
@@ -193,11 +213,16 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
     }
 
     public void setColors(int inner, int outer) {
+        customInnerColor = true;
+        customInnerColorValue = inner;
+        customOuterColor = true;
+        customOuterColorValue = outer;
         innerPaint1.setColor(inner);
         outerPaint1.setColor(outer);
         if (hoverDrawable != null) {
             Theme.setSelectorDrawableColor(hoverDrawable, ColorUtils.setAlphaComponent(outer, 40), true);
         }
+        invalidate();
     }
 
     public void setTwoSided(boolean value) {
@@ -464,7 +489,10 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
             thumbX = (int) (Math.round((thumbX) / step) * step);
         }
         int y = (getMeasuredHeight() - thumbSize) / 2;
-        innerPaint1.setColor(getThemedColor(Theme.key_player_progressBackground));
+        innerPaint1.setColor(customInnerColor ? customInnerColorValue : getThemedColor(Theme.key_player_progressBackground));
+        if (customOuterColor) {
+            outerPaint1.setColor(customOuterColorValue);
+        }
 
         float centerY = getMeasuredHeight() / 2f;
         float left = selectorWidth / 2f, right = getMeasuredWidth() - selectorWidth / 2;
@@ -481,7 +509,9 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
                 drawProgressBar(canvas, rect, innerPaint1);
             }
             if (bufferedProgress > 0) {
-                innerPaint1.setColor(getThemedColor(Theme.key_player_progressCachedBackground));
+                innerPaint1.setColor(customInnerColor
+                        ? ColorUtils.setAlphaComponent(customOuterColor ? customOuterColorValue : outerPaint1.getColor(), 96)
+                        : getThemedColor(Theme.key_player_progressCachedBackground));
                 float bufRight = selectorWidth / 2f + bufferedProgress * (getMeasuredWidth() - selectorWidth);
                 if (bufRight > inactiveLeft) {
                     rect.set(inactiveLeft, top, bufRight, bottom);
@@ -489,8 +519,35 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
                 }
             }
             float activeRight = Math.max(left, handleCx - gap);
+            boolean squigglyNeedInvalidate = false;
+            boolean useSquiggly = squigglyEnabled && org.telegram.ui.ActionBar.KiwigramThemeConfig.isSquigglyProgressBar() && minProgress < 0;
+            if (useSquiggly) {
+                boolean isPlaying = !pressed
+                        && org.telegram.messenger.MediaController.getInstance().getPlayingMessageObject() != null
+                        && !org.telegram.messenger.MediaController.getInstance().isMessagePaused();
+                long nowSq = SystemClock.uptimeMillis();
+                float dtSq = squigglyLastFrameMs == 0L ? 0.016f : Math.min(0.05f, Math.max(0.001f, (nowSq - squigglyLastFrameMs) / 1000f));
+                squigglyLastFrameMs = nowSq;
+                float targetAmp = isPlaying ? 1f : 0f;
+                if (squigglyAmplitude < targetAmp) {
+                    squigglyAmplitude = Math.min(targetAmp, squigglyAmplitude + dtSq * 4.0f);
+                } else if (squigglyAmplitude > targetAmp) {
+                    squigglyAmplitude = Math.max(targetAmp, squigglyAmplitude - dtSq * 4.0f);
+                }
+                if (squigglyAmplitude > 0.005f) {
+                    squigglyPhase = (squigglyPhase + dtSq * 5.2f) % ((float) (Math.PI * 2.0));
+                    squigglyNeedInvalidate = true;
+                } else {
+                    squigglyLastFrameMs = 0L;
+                }
+            } else {
+                squigglyAmplitude = 0f;
+                squigglyLastFrameMs = 0L;
+            }
             if (activeRight > left) {
-                if (minProgress >= 0) {
+                if (useSquiggly && squigglyAmplitude > 0.01f && (activeRight - left) > AndroidUtilities.dp(10)) {
+                    drawSquigglyTrack(canvas, left, activeRight, centerY, squigglyAmplitude, outerPaint1.getColor(), outerPaint1.getAlpha());
+                } else if (minProgress >= 0) {
                     float minX = Math.min(activeRight, left + minProgress * (right - left));
                     if (activeRight > minX) {
                         rect.set(minX, top, activeRight, bottom);
@@ -507,6 +564,9 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
                     rect.set(left, top, activeRight, bottom);
                     drawProgressBar(canvas, rect, outerPaint1);
                 }
+            }
+            if (squigglyNeedInvalidate) {
+                postInvalidateOnAnimation();
             }
         } else {
             rect.set(left, top, right, bottom);
@@ -604,6 +664,43 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         if (needInvalidate) {
             postInvalidateOnAnimation();
         }
+    }
+
+    private void drawSquigglyTrack(Canvas canvas, float startX, float endX, float centerY, float ampFactor, int color, int alpha) {
+        final float span = endX - startX;
+        if (span <= 1f) return;
+        squigglyPaint.setStyle(Paint.Style.STROKE);
+        squigglyPaint.setStrokeCap(Paint.Cap.ROUND);
+        squigglyPaint.setStrokeJoin(Paint.Join.ROUND);
+        squigglyPaint.setStrokeWidth(AndroidUtilities.dpf2(3.2f));
+        squigglyPaint.setColor(color);
+        squigglyPaint.setAlpha(alpha);
+
+        // Authentic Pixel Android 13-16 SquigglyProgress proportions (wide calm wave, gentle amplitude)
+        final float waveLen = AndroidUtilities.dpf2(36f);
+        final float maxAmp = AndroidUtilities.dpf2(2.4f) * ampFactor;
+        final float fadeLen = Math.min(AndroidUtilities.dpf2(14f), span * 0.35f);
+        final float step = Math.max(2f, AndroidUtilities.dpf2(2.2f));
+        final float twoPiOverLen = (float) (Math.PI * 2.0 / waveLen);
+
+        squigglyPath.rewind();
+        boolean first = true;
+        for (float x = startX; ; x += step) {
+            boolean last = x >= endX;
+            if (last) x = endX;
+            float distEdge = Math.min(x - startX, endX - x);
+            float t = fadeLen > 0.01f ? Math.min(1f, distEdge / fadeLen) : 1f;
+            float env = t * t * (3f - 2f * t);
+            float y = centerY + (float) Math.sin((x - startX) * twoPiOverLen - squigglyPhase) * maxAmp * env;
+            if (first) {
+                squigglyPath.moveTo(x, y);
+                first = false;
+            } else {
+                squigglyPath.lineTo(x, y);
+            }
+            if (last) break;
+        }
+        canvas.drawPath(squigglyPath, squigglyPaint);
     }
 
     private ArrayList<Pair<Float, CharSequence>> timestamps;

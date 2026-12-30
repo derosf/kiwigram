@@ -48,6 +48,8 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
     private final Theme.ResourcesProvider resourcesProvider;
     private ArrayList<View> additionalContentViews;
     private final boolean isSubButton;
+    private float fabCornerRadiusPx;
+    private android.animation.ValueAnimator fabMorphAnimator;
 
     public FragmentFloatingButton(@NonNull Context context, Theme.ResourcesProvider resourcesProvider) {
         this(context, resourcesProvider, false);
@@ -71,8 +73,14 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
 
         ScaleStateListAnimator.apply(this);
         if (!isSubButton) {
-            // Material 3 Expressive Rounded-Square FAB (Google Messages style)
-            setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(0, dp(18)));
+            // Material 3 Expressive Rounded-Square FAB with tactile corner-radius morphing on press
+            fabCornerRadiusPx = dp(18);
+            setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, android.graphics.Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), fabCornerRadiusPx);
+                }
+            });
             setClipToOutline(true);
             setTranslationZ(dpf2(1.5f));
         }
@@ -248,6 +256,28 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
             super.setTranslationY(internalTranslationY + translationY);
             setTranslationInternal = false;
             additionalTranslationY = translationY;
+        }
+    }
+
+    @Override
+    public void setPressed(boolean pressed) {
+        boolean wasPressed = isPressed();
+        super.setPressed(pressed);
+        if (!isSubButton && wasPressed != pressed && org.telegram.ui.ActionBar.KiwigramThemeConfig.isM3ExpressiveMorph()) {
+            float target = pressed ? dp(28) : dp(18);
+            if (fabMorphAnimator != null) {
+                fabMorphAnimator.cancel();
+            }
+            fabMorphAnimator = android.animation.ValueAnimator.ofFloat(fabCornerRadiusPx, target);
+            fabMorphAnimator.setDuration(pressed ? 170 : 280);
+            fabMorphAnimator.setInterpolator(pressed
+                    ? CubicBezierInterpolator.EASE_OUT_QUINT
+                    : new android.view.animation.OvershootInterpolator(1.35f));
+            fabMorphAnimator.addUpdateListener(anim -> {
+                fabCornerRadiusPx = (float) anim.getAnimatedValue();
+                invalidateOutline();
+            });
+            fabMorphAnimator.start();
         }
     }
 

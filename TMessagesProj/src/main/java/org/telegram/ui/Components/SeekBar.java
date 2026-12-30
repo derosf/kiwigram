@@ -74,6 +74,18 @@ public class SeekBar {
     private View parentView;
     private float alpha = 1f;
 
+    // Material 3 Expressive Squiggly Progress Bar for inline audio messages
+    private boolean squigglyPlaying = false;
+    private float squigglyAmplitude = 0f;
+    private float squigglyPhase = 0f;
+    private long squigglyLastMs = 0L;
+    private Path squigglyPath;
+    private Paint squigglyPaint;
+
+    public void setSquigglyPlaying(boolean playing) {
+        squigglyPlaying = playing;
+    }
+
     public SeekBar(View parent) {
         if (paint == null) {
             paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -208,9 +220,74 @@ public class SeekBar {
             rect.set(thumbWidth / 2, height / 2 - lineHeight / 2, thumbWidth / 2 + bufferedProgress * (width - thumbWidth), height / 2 + lineHeight / 2);
             drawProgressBar(canvas, rect, paint);
         }
-        rect.set(thumbWidth / 2, height / 2 - lineHeight / 2, thumbWidth / 2 + (pressed ? draggingThumbX : thumbX), height / 2 + lineHeight / 2);
-        paint.setColor(progressColor);
-        drawProgressBar(canvas, rect, paint);
+        float activeStart = thumbWidth / 2f;
+        float activeEnd = activeStart + (pressed ? draggingThumbX : thumbX);
+        boolean allowSquiggly = !pressed
+                && (timestamps == null || timestamps.isEmpty())
+                && org.telegram.ui.ActionBar.KiwigramThemeConfig.isSquigglyProgressBar();
+        if (allowSquiggly && (squigglyPlaying || squigglyAmplitude > 0.005f)) {
+            long nowSq = SystemClock.uptimeMillis();
+            float dtSq = squigglyLastMs == 0L ? 0.016f : Math.min(0.05f, Math.max(0.001f, (nowSq - squigglyLastMs) / 1000f));
+            squigglyLastMs = nowSq;
+            float targetAmp = squigglyPlaying ? 1f : 0f;
+            if (squigglyAmplitude < targetAmp) {
+                squigglyAmplitude = Math.min(targetAmp, squigglyAmplitude + dtSq * 4.2f);
+            } else if (squigglyAmplitude > targetAmp) {
+                squigglyAmplitude = Math.max(targetAmp, squigglyAmplitude - dtSq * 4.2f);
+            }
+            if (squigglyAmplitude > 0.005f) {
+                squigglyPhase = (squigglyPhase + dtSq * 5.2f) % ((float) (Math.PI * 2.0));
+                if (parentView != null) {
+                    parentView.postInvalidateOnAnimation();
+                }
+            } else {
+                squigglyLastMs = 0L;
+            }
+        } else {
+            squigglyAmplitude = 0f;
+            squigglyLastMs = 0L;
+        }
+
+        if (allowSquiggly && squigglyAmplitude > 0.01f && (activeEnd - activeStart) > AndroidUtilities.dp(10)) {
+            if (squigglyPath == null) squigglyPath = new Path();
+            if (squigglyPaint == null) {
+                squigglyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                squigglyPaint.setStyle(Paint.Style.STROKE);
+                squigglyPaint.setStrokeCap(Paint.Cap.ROUND);
+                squigglyPaint.setStrokeJoin(Paint.Join.ROUND);
+            }
+            squigglyPaint.setColor(progressColor);
+            squigglyPaint.setStrokeWidth(Math.max(AndroidUtilities.dpf2(2.4f), lineHeight * 1.15f));
+            float span = activeEnd - activeStart;
+            float waveLen = AndroidUtilities.dpf2(30f);
+            float maxAmp = AndroidUtilities.dpf2(2.0f) * squigglyAmplitude;
+            float fadeLen = Math.min(AndroidUtilities.dpf2(11f), span * 0.35f);
+            float step = Math.max(2f, AndroidUtilities.dpf2(2.0f));
+            float twoPiOverLen = (float) (Math.PI * 2.0 / waveLen);
+            float cy = height / 2f;
+            squigglyPath.rewind();
+            boolean first = true;
+            for (float x = activeStart; ; x += step) {
+                boolean last = x >= activeEnd;
+                if (last) x = activeEnd;
+                float distEdge = Math.min(x - activeStart, activeEnd - x);
+                float t = fadeLen > 0.01f ? Math.min(1f, distEdge / fadeLen) : 1f;
+                float env = t * t * (3f - 2f * t);
+                float y = cy + (float) Math.sin((x - activeStart) * twoPiOverLen - squigglyPhase) * maxAmp * env;
+                if (first) {
+                    squigglyPath.moveTo(x, y);
+                    first = false;
+                } else {
+                    squigglyPath.lineTo(x, y);
+                }
+                if (last) break;
+            }
+            canvas.drawPath(squigglyPath, squigglyPaint);
+        } else {
+            rect.set(thumbWidth / 2, height / 2 - lineHeight / 2, thumbWidth / 2 + (pressed ? draggingThumbX : thumbX), height / 2 + lineHeight / 2);
+            paint.setColor(progressColor);
+            drawProgressBar(canvas, rect, paint);
+        }
         paint.setColor(circleColor);
 
         int newRad = AndroidUtilities.dp(pressed ? 8 : 6);

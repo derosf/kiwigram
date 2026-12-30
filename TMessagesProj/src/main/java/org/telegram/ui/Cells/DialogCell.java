@@ -6704,29 +6704,12 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         }
     }
 
-    private ValueAnimator kiwigramPressAnimator;
-
     @Override
     public void setPressed(boolean pressed) {
         boolean changed = isPressed() != pressed;
         super.setPressed(pressed);
         if (changed && isDialogCell) {
-            if (kiwigramPressAnimator != null) {
-                kiwigramPressAnimator.cancel();
-            }
-            float target = pressed ? 0.978f : 1.0f;
-            kiwigramPressAnimator = ValueAnimator.ofFloat(getScaleX(), target);
-            kiwigramPressAnimator.setDuration(pressed ? 150 : 300);
-            kiwigramPressAnimator.setInterpolator(new CubicBezierInterpolator(0.20f, 0.90f, 0.20f, 1.0f));
-            kiwigramPressAnimator.addUpdateListener(anim -> {
-                float s = (float) anim.getAnimatedValue();
-                setScaleX(s);
-                setScaleY(s);
-                if (getParent() instanceof View) {
-                    ((View) getParent()).invalidate();
-                }
-            });
-            kiwigramPressAnimator.start();
+            org.telegram.ui.Components.KiwigramSpringHelper.applyPressSpring(this, pressed, 0.972f);
         }
     }
 }

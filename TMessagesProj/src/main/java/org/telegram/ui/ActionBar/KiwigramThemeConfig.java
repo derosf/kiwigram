@@ -107,6 +107,7 @@ public class KiwigramThemeConfig {
     public static final int CHAT_WP_STYLE_ORBS = 2;
     public static final int CHAT_WP_STYLE_WAVES = 3;
     public static final int CHAT_WP_STYLE_ORIGINAL = 4;
+    public static final int CHAT_WP_STYLE_M3_SHAPES = 5;
 
     public static final String[] GOOGLE_CHAT_PRESET_NAMES = new String[]{
             "Небо", "Киви", "Лаванда", "Сакура", "Закат",
@@ -129,6 +130,13 @@ public class KiwigramThemeConfig {
     private static final String KEY_UNREAD_BADGE_STYLE = "unread_badge_style";
     private static final String KEY_OUT_BUBBLE_GRADIENT = "out_bubble_gradient_color";
     private static final String KEY_WEATHER_INTENSITY = "weather_intensity";
+    private static final String KEY_SQUIGGLY_PROGRESS = "m3_squiggly_progress";
+    private static final String KEY_M3_EXPRESSIVE_MORPH = "m3_expressive_morph";
+    private static final String KEY_M3_SPRING_ANIMS = "m3_spring_animations";
+    private static final String KEY_M3_SMOOTH_TRANSITIONS = "m3_smooth_transitions";
+    private static final String KEY_MOTION_CUES = "kiwigram_motion_cues";
+    private static final String KEY_M3_MASTER = "m3_master_enabled";
+    private static final String KEY_M3_PLAYER = "m3_player_enabled";
 
     private static int monetTintStrength = 100; // 0..200 percent
     private static int monetPaletteStyle = PALETTE_TONAL;
@@ -141,6 +149,13 @@ public class KiwigramThemeConfig {
     private static boolean hasOutBubbleGradient = false;
     private static int outBubbleGradientColor = 0xFF1976D2;
     private static int weatherIntensity = 100; // 30..180 percent
+    private static boolean materialYouMaster = true;
+    private static boolean materialYouPlayer = true;
+    private static boolean squigglyProgressBar = true;
+    private static boolean m3ExpressiveMorph = true;
+    private static boolean m3SpringAnimations = true;
+    private static boolean m3SmoothTransitions = true;
+    private static boolean motionCuesEnabled = false;
 
     public static final int DEFAULT_ACCENT = 0xFF4F8A24;
 
@@ -309,7 +324,7 @@ public class KiwigramThemeConfig {
         hasCustomHeaderColor = prefs.contains(KEY_CUSTOM_HEADER_COLOR);
         customHeaderColor = prefs.getInt(KEY_CUSTOM_HEADER_COLOR, 0xFF1A202C);
         materialYouMessages = prefs.getBoolean(KEY_MATERIAL_YOU_MESSAGES, true);
-        chatWallpaperStyle = Math.max(CHAT_WP_STYLE_GRADIENT, Math.min(CHAT_WP_STYLE_ORIGINAL, prefs.getInt(KEY_CHAT_WALLPAPER_STYLE, CHAT_WP_STYLE_GRADIENT)));
+        chatWallpaperStyle = Math.max(CHAT_WP_STYLE_GRADIENT, Math.min(CHAT_WP_STYLE_M3_SHAPES, prefs.getInt(KEY_CHAT_WALLPAPER_STYLE, CHAT_WP_STYLE_GRADIENT)));
         chatWallpaperPreset = Math.max(-1, Math.min(GOOGLE_CHAT_PRESET_COLORS.length - 1, prefs.getInt(KEY_CHAT_WALLPAPER_PRESET, -1)));
         avatarShape = KiwigramAvatarShape.sanitize(prefs.getInt(KEY_AVATAR_SHAPE + "_" + getCurrentAccountTag(), KiwigramAvatarShape.CIRCLE));
         KiwigramAvatarShape.current = avatarShape;
@@ -335,7 +350,7 @@ public class KiwigramThemeConfig {
         profileBannerShowOnOthers = prefs.getBoolean(KEY_PROFILE_BANNER_OTHERS, true);
 
         monetTintStrength = 100;
-        monetPaletteStyle = PALETTE_TONAL;
+        monetPaletteStyle = Math.max(PALETTE_TONAL, Math.min(PALETTE_MONOCHROME, prefs.getInt(KEY_MONET_PALETTE_STYLE, PALETTE_TONAL)));
         monetContrastLevel = CONTRAST_STANDARD;
         chatListStyle = Math.max(CHAT_LIST_PIXEL_TILES, Math.min(CHAT_LIST_CLASSIC, prefs.getInt(KEY_CHAT_LIST_STYLE, CHAT_LIST_PIXEL_TILES)));
         customChatHeaderTitle = prefs.getString(KEY_CUSTOM_HEADER_TITLE, "");
@@ -346,6 +361,13 @@ public class KiwigramThemeConfig {
         hasOutBubbleGradient = prefs.contains(KEY_OUT_BUBBLE_GRADIENT);
         outBubbleGradientColor = prefs.getInt(KEY_OUT_BUBBLE_GRADIENT, 0xFF1976D2);
         weatherIntensity = Math.max(30, Math.min(180, prefs.getInt(KEY_WEATHER_INTENSITY, 100)));
+        materialYouMaster = prefs.getBoolean(KEY_M3_MASTER, true);
+        materialYouPlayer = prefs.getBoolean(KEY_M3_PLAYER, true);
+        squigglyProgressBar = prefs.getBoolean(KEY_SQUIGGLY_PROGRESS, true);
+        m3ExpressiveMorph = prefs.getBoolean(KEY_M3_EXPRESSIVE_MORPH, true);
+        m3SpringAnimations = prefs.getBoolean(KEY_M3_SPRING_ANIMS, true);
+        m3SmoothTransitions = prefs.getBoolean(KEY_M3_SMOOTH_TRANSITIONS, true);
+        motionCuesEnabled = prefs.getBoolean(KEY_MOTION_CUES, false);
 
         updateHasAny();
     }
@@ -871,7 +893,7 @@ public class KiwigramThemeConfig {
 
     public static boolean isMaterialYouMessages() {
         ensureLoaded();
-        return materialYouMessages;
+        return materialYouMaster && materialYouMessages;
     }
 
     public static void setMaterialYouMessages(boolean enabled) {
@@ -889,7 +911,7 @@ public class KiwigramThemeConfig {
 
     public static void setChatWallpaperStyle(int style) {
         ensureLoaded();
-        chatWallpaperStyle = Math.max(CHAT_WP_STYLE_GRADIENT, Math.min(CHAT_WP_STYLE_ORIGINAL, style));
+        chatWallpaperStyle = Math.max(CHAT_WP_STYLE_GRADIENT, Math.min(CHAT_WP_STYLE_M3_SHAPES, style));
         SharedPreferences prefs = getPrefs();
         if (prefs != null) prefs.edit().putInt(KEY_CHAT_WALLPAPER_STYLE, chatWallpaperStyle).apply();
         notifyThemeChanged();
@@ -900,6 +922,7 @@ public class KiwigramThemeConfig {
             case CHAT_WP_STYLE_SOLID: return "Монотон";
             case CHAT_WP_STYLE_ORBS: return "Сферы";
             case CHAT_WP_STYLE_WAVES: return "Волны";
+            case CHAT_WP_STYLE_M3_SHAPES: return "Фигуры M3";
             case CHAT_WP_STYLE_ORIGINAL: return "Оригинал ТГ";
             case CHAT_WP_STYLE_GRADIENT:
             default: return "Градиент";
@@ -954,6 +977,130 @@ public class KiwigramThemeConfig {
             cachedMaterialWallpaper = new KiwigramMaterialWallpaperDrawable();
         }
         return cachedMaterialWallpaper;
+    }
+
+    public static boolean isMaterialYouEnabled() {
+        ensureLoaded();
+        return materialYouMaster;
+    }
+
+    public static void setMaterialYouEnabled(boolean enabled) {
+        ensureLoaded();
+        materialYouMaster = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) prefs.edit().putBoolean(KEY_M3_MASTER, enabled).apply();
+        notifyThemeChanged();
+    }
+
+    public static boolean isMaterialYouPlayer() {
+        ensureLoaded();
+        return materialYouMaster && materialYouPlayer;
+    }
+
+    public static boolean isMaterialYouPlayerRaw() {
+        ensureLoaded();
+        return materialYouPlayer;
+    }
+
+    public static void setMaterialYouPlayer(boolean enabled) {
+        ensureLoaded();
+        materialYouPlayer = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) prefs.edit().putBoolean(KEY_M3_PLAYER, enabled).apply();
+    }
+
+    public static String getMaterialYouSummary() {
+        ensureLoaded();
+        if (!materialYouMaster) return "Выкл";
+        int active = 0;
+        if (materialYouMessages) active++;
+        if (bottomBarMaterialYou) active++;
+        if (materialYouPlayer) active++;
+        if (squigglyProgressBar) active++;
+        if (m3ExpressiveMorph) active++;
+        if (m3SpringAnimations) active++;
+        return "Вкл • " + active + " из 6";
+    }
+
+    public static boolean isSquigglyProgressBar() {
+        ensureLoaded();
+        return materialYouMaster && squigglyProgressBar;
+    }
+
+    public static boolean isSquigglyProgressBarRaw() {
+        ensureLoaded();
+        return squigglyProgressBar;
+    }
+
+    public static void setSquigglyProgressBar(boolean enabled) {
+        ensureLoaded();
+        squigglyProgressBar = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) prefs.edit().putBoolean(KEY_SQUIGGLY_PROGRESS, enabled).apply();
+    }
+
+    public static boolean isM3ExpressiveMorph() {
+        ensureLoaded();
+        return materialYouMaster && m3ExpressiveMorph;
+    }
+
+    public static boolean isM3ExpressiveMorphRaw() {
+        ensureLoaded();
+        return m3ExpressiveMorph;
+    }
+
+    public static void setM3ExpressiveMorph(boolean enabled) {
+        ensureLoaded();
+        m3ExpressiveMorph = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) prefs.edit().putBoolean(KEY_M3_EXPRESSIVE_MORPH, enabled).apply();
+    }
+
+    public static boolean isM3SpringAnimations() {
+        ensureLoaded();
+        return materialYouMaster && m3SpringAnimations;
+    }
+
+    public static boolean isM3SpringAnimationsRaw() {
+        ensureLoaded();
+        return m3SpringAnimations;
+    }
+
+    public static void setM3SpringAnimations(boolean enabled) {
+        ensureLoaded();
+        m3SpringAnimations = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) prefs.edit().putBoolean(KEY_M3_SPRING_ANIMS, enabled).apply();
+    }
+
+    public static boolean isSmoothTransitions() {
+        ensureLoaded();
+        return materialYouMaster && m3SmoothTransitions;
+    }
+
+    public static boolean isSmoothTransitionsRaw() {
+        ensureLoaded();
+        return m3SmoothTransitions;
+    }
+
+    public static void setSmoothTransitions(boolean enabled) {
+        ensureLoaded();
+        m3SmoothTransitions = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) prefs.edit().putBoolean(KEY_M3_SMOOTH_TRANSITIONS, enabled).apply();
+    }
+
+    public static boolean isMotionCuesEnabled() {
+        ensureLoaded();
+        return motionCuesEnabled;
+    }
+
+    public static void setMotionCuesEnabled(boolean enabled) {
+        ensureLoaded();
+        motionCuesEnabled = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) prefs.edit().putBoolean(KEY_MOTION_CUES, enabled).apply();
+        org.telegram.ui.Components.KiwigramMotionCuesOverlay.syncActiveInstance();
     }
 
     public static int getActiveChatAccentColor(boolean isDark) {
@@ -1742,7 +1889,7 @@ public class KiwigramThemeConfig {
 
     public static boolean isBottomBarMaterialYou() {
         ensureLoaded();
-        return bottomBarMaterialYou;
+        return materialYouMaster && bottomBarMaterialYou;
     }
 
     public static void setBottomBarMaterialYou(boolean materialYou) {
@@ -1997,6 +2144,11 @@ public class KiwigramThemeConfig {
         hasOutBubbleGradient = false;
         outBubbleGradientColor = 0xFF1976D2;
         weatherIntensity = 100;
+        materialYouMaster = true;
+        materialYouPlayer = true;
+        squigglyProgressBar = true;
+        m3ExpressiveMorph = true;
+        m3SpringAnimations = true;
         hasAnyOverride = true;
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {

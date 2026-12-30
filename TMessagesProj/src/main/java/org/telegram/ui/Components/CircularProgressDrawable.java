@@ -64,13 +64,16 @@ public class CircularProgressDrawable extends Drawable {
             start = SystemClock.elapsedRealtime();
         }
         updateSegment();
-        canvas.drawArc(
-            bounds,
-            angleOffset + segment[0],
-            segment[1] - segment[0],
-            false,
-            paint
-        );
+        float rad = Math.max(size, bounds.width()) * 0.56f;
+        if (!RadialProgressView.drawKiwigramFlower(canvas, bounds.centerX(), bounds.centerY(), rad, paint.getAlpha())) {
+            canvas.drawArc(
+                bounds,
+                angleOffset + segment[0],
+                segment[1] - segment[0],
+                false,
+                paint
+            );
+        }
         invalidateSelf();
     }
 

@@ -35,14 +35,19 @@ public class RadialProgressView extends View implements Theme.Colorable {
 
     private static Bitmap kiwigramLogoBitmap;
     private static boolean kiwigramLogoLoaded;
-    private static Path unitFlowerPath;
+    private static final int MORPH_STEPS = 144;
+    private static float[] morphCos;
+    private static float[] morphSin;
+    private static float[][] morphShapeRadii; // 4 Material 3 Expressive shapes
 
+    private final Path unitMorphPath = new Path();
     private final Path drawFlowerPath = new Path();
     private final Matrix flowerMatrix = new Matrix();
     private final Paint flowerBitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint flowerRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF flowerLogoRect = new RectF();
     private float flowerAngle;
+    private float morphPhase;
 
     private long lastUpdateTime;
     private float radOffset;
@@ -103,12 +108,29 @@ public class RadialProgressView extends View implements Theme.Colorable {
             try {
                 Context ctx = context != null ? context.getApplicationContext() : ApplicationLoader.applicationContext;
                 if (ctx != null) {
+                    int s = AndroidUtilities.dp(64);
+                    if (s < 96) s = 96;
+                    Bitmap bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
+                    Canvas c = new Canvas(bmp);
                     Drawable d = ContextCompat.getDrawable(ctx, R.mipmap.ic_launcher);
-                    if (d != null) {
-                        int s = AndroidUtilities.dp(64);
-                        if (s < 96) s = 96;
-                        Bitmap bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
-                        Canvas c = new Canvas(bmp);
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O
+                            && d instanceof android.graphics.drawable.AdaptiveIconDrawable) {
+                        // Draw background & foreground UNCLIPPED (bypassing system circle/square mask)
+                        // so the kiwi logo fills every Material You flower petal 100% edge-to-edge!
+                        android.graphics.drawable.AdaptiveIconDrawable aid = (android.graphics.drawable.AdaptiveIconDrawable) d;
+                        int pad = (int) (s * 0.18f);
+                        Drawable bg = aid.getBackground();
+                        if (bg != null) {
+                            bg.setBounds(-pad, -pad, s + pad, s + pad);
+                            bg.draw(c);
+                        }
+                        Drawable fg = aid.getForeground();
+                        if (fg != null) {
+                            fg.setBounds(-pad, -pad, s + pad, s + pad);
+                            fg.draw(c);
+                        }
+                        kiwigramLogoBitmap = bmp;
+                    } else if (d != null) {
                         d.setBounds(0, 0, s, s);
                         d.draw(c);
                         kiwigramLogoBitmap = bmp;
@@ -121,31 +143,157 @@ public class RadialProgressView extends View implements Theme.Colorable {
         return kiwigramLogoBitmap;
     }
 
-    private static Path getUnitFlowerPath() {
-        if (unitFlowerPath == null) {
-            Path p = new Path();
-            final int petals = 10;
-            final float amp = 0.095f;
-            final int steps = 180;
-            for (int i = 0; i <= steps; i++) {
-                double t = Math.PI * 2.0 * i / steps;
-                float r = 1.0f - amp + amp * (float) Math.cos(petals * t);
-                float x = (float) Math.cos(t) * r;
-                float y = (float) Math.sin(t) * r;
-                if (i == 0) {
-                    p.moveTo(x, y);
-                } else {
-                    p.lineTo(x, y);
-                }
-            }
-            p.close();
-            unitFlowerPath = p;
+    private static final Path sharedUnitMorphPath = new Path();
+    private static final Path sharedDrawFlowerPath = new Path();
+    private static final Matrix sharedFlowerMatrix = new Matrix();
+    private static final Paint sharedFlowerBitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private static final Paint sharedFlowerRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final RectF sharedFlowerLogoRect = new RectF();
+    static {
+        sharedFlowerRimPaint.setStyle(Paint.Style.STROKE);
+        sharedFlowerRimPaint.setStrokeWidth(AndroidUtilities.dpf2(1f));
+        sharedFlowerRimPaint.setColor(0x28FFFFFF);
+    }
+
+    /**
+     * Shared global Kiwigram rotating Material You flower loader (used by CircularProgressDrawable,
+     * ContextProgressView, and indeterminate MediaActionDrawable spinners across the entire app).
+     */
+    public static boolean drawKiwigramFlower(Canvas canvas, float cx, float cy, float radius, int alpha) {
+        if (alpha <= 0 || radius < AndroidUtilities.dp(6)) {
+            return false;
         }
-        return unitFlowerPath;
+        Bitmap logo = getKiwigramLogoBitmap(ApplicationLoader.applicationContext);
+        if (logo == null || logo.isRecycled()) {
+            return false;
+        }
+        ensureMorphTables();
+        long now = android.os.SystemClock.uptimeMillis();
+        float angle = (now * 0.065f) % 360f;
+        float phase = ((now / 1750f) % 4f);
+        buildUnitMorphPathInto(sharedUnitMorphPath, phase);
+
+        sharedFlowerMatrix.reset();
+        sharedFlowerMatrix.postScale(radius, radius);
+        sharedFlowerMatrix.postRotate(angle);
+        sharedFlowerMatrix.postTranslate(cx, cy);
+        sharedUnitMorphPath.transform(sharedFlowerMatrix, sharedDrawFlowerPath);
+
+        sharedFlowerBitmapPaint.setAlpha(alpha);
+        final float drawHalf = radius * 1.04f;
+        sharedFlowerLogoRect.set(cx - drawHalf, cy - drawHalf, cx + drawHalf, cy + drawHalf);
+
+        canvas.save();
+        canvas.clipPath(sharedDrawFlowerPath);
+        canvas.drawBitmap(logo, null, sharedFlowerLogoRect, sharedFlowerBitmapPaint);
+        canvas.restore();
+
+        sharedFlowerRimPaint.setAlpha((alpha * 40) / 255);
+        canvas.drawPath(sharedDrawFlowerPath, sharedFlowerRimPaint);
+        return true;
+    }
+
+    private static void buildUnitMorphPathInto(Path outPath, float phaseRaw) {
+        ensureMorphTables();
+        outPath.rewind();
+        final boolean morphEnabled = org.telegram.ui.ActionBar.KiwigramThemeConfig.isM3ExpressiveMorph();
+        if (!morphEnabled) {
+            final float[] r0 = morphShapeRadii[0];
+            for (int i = 0; i < MORPH_STEPS; i++) {
+                float x = morphCos[i] * r0[i];
+                float y = morphSin[i] * r0[i];
+                if (i == 0) outPath.moveTo(x, y);
+                else outPath.lineTo(x, y);
+            }
+            outPath.close();
+            return;
+        }
+        float phase = phaseRaw % 4f;
+        if (phase < 0f) phase += 4f;
+        int idxA = (int) phase;
+        int idxB = (idxA + 1) & 3;
+        float local = phase - idxA;
+        float u = local <= 0.38f ? 0f : (local - 0.38f) / 0.62f;
+        float blend = u * u * (3f - 2f * u);
+        float invBlend = 1f - blend;
+        final float[] rA = morphShapeRadii[idxA];
+        final float[] rB = morphShapeRadii[idxB];
+        for (int i = 0; i < MORPH_STEPS; i++) {
+            float r = rA[i] * invBlend + rB[i] * blend;
+            float x = morphCos[i] * r;
+            float y = morphSin[i] * r;
+            if (i == 0) outPath.moveTo(x, y);
+            else outPath.lineTo(x, y);
+        }
+        outPath.close();
+    }
+
+    private static void ensureMorphTables() {
+        if (morphShapeRadii != null) {
+            return;
+        }
+        morphCos = new float[MORPH_STEPS];
+        morphSin = new float[MORPH_STEPS];
+        float[][] shapes = new float[4][MORPH_STEPS];
+        for (int i = 0; i < MORPH_STEPS; i++) {
+            double t = Math.PI * 2.0 * i / MORPH_STEPS;
+            double c = Math.cos(t);
+            double s = Math.sin(t);
+            morphCos[i] = (float) c;
+            morphSin[i] = (float) s;
+            // Shape 0: 10-petal Material You Flower
+            shapes[0][i] = 1.0f - 0.095f + 0.095f * (float) Math.cos(10.0 * t);
+            // Shape 1: 4-leaf Material 3 Expressive Clover
+            shapes[1][i] = 1.0f - 0.135f + 0.135f * (float) Math.cos(4.0 * t);
+            // Shape 2: 8-lobe Soft Scallop Cookie
+            shapes[2][i] = 1.0f - 0.105f + 0.105f * (float) Math.cos(8.0 * t);
+            // Shape 3: Soft Squircle / Rounded Diamond
+            double superEllipse = Math.pow(Math.abs(c), 3.6) + Math.pow(Math.abs(s), 3.6);
+            float sq = (float) Math.pow(Math.max(0.25, superEllipse), -0.22);
+            shapes[3][i] = Math.min(1.0f, sq * 0.90f);
+        }
+        morphShapeRadii = shapes;
+    }
+
+    private void buildMorphedUnitPath() {
+        ensureMorphTables();
+        unitMorphPath.rewind();
+        final boolean morphEnabled = org.telegram.ui.ActionBar.KiwigramThemeConfig.isM3ExpressiveMorph();
+        if (!morphEnabled) {
+            final float[] r0 = morphShapeRadii[0];
+            for (int i = 0; i < MORPH_STEPS; i++) {
+                float x = morphCos[i] * r0[i];
+                float y = morphSin[i] * r0[i];
+                if (i == 0) unitMorphPath.moveTo(x, y);
+                else unitMorphPath.lineTo(x, y);
+            }
+            unitMorphPath.close();
+            return;
+        }
+        // Hold briefly on each recognizable shape, then smoothly morph with cubic smoothstep
+        float phase = morphPhase % 4f;
+        if (phase < 0f) phase += 4f;
+        int idxA = (int) phase;
+        int idxB = (idxA + 1) & 3;
+        float local = phase - idxA;
+        // 0.00..0.38 hold shape A, 0.38..1.00 fluidly morph to shape B
+        float u = local <= 0.38f ? 0f : (local - 0.38f) / 0.62f;
+        float blend = u * u * (3f - 2f * u);
+        float invBlend = 1f - blend;
+        final float[] rA = morphShapeRadii[idxA];
+        final float[] rB = morphShapeRadii[idxB];
+        for (int i = 0; i < MORPH_STEPS; i++) {
+            float r = rA[i] * invBlend + rB[i] * blend;
+            float x = morphCos[i] * r;
+            float y = morphSin[i] * r;
+            if (i == 0) unitMorphPath.moveTo(x, y);
+            else unitMorphPath.lineTo(x, y);
+        }
+        unitMorphPath.close();
     }
 
     private boolean drawKiwigramFlowerLoader(Canvas canvas, float cx, float cy) {
-        if (!noProgress || toCircle || toCircleProgress != 0f || size < AndroidUtilities.dp(24)) {
+        if (!noProgress || toCircle || toCircleProgress != 0f || size < AndroidUtilities.dp(14)) {
             return false;
         }
         Bitmap logo = getKiwigramLogoBitmap(getContext());
@@ -159,11 +307,12 @@ public class RadialProgressView extends View implements Theme.Colorable {
             return true;
         }
 
+        buildMorphedUnitPath();
         flowerMatrix.reset();
         flowerMatrix.postScale(rad, rad);
         flowerMatrix.postRotate(flowerAngle);
         flowerMatrix.postTranslate(cx, cy);
-        getUnitFlowerPath().transform(flowerMatrix, drawFlowerPath);
+        unitMorphPath.transform(flowerMatrix, drawFlowerPath);
 
         flowerBitmapPaint.setAlpha(alpha);
         final float drawHalf = rad * 1.04f;
@@ -250,6 +399,7 @@ public class RadialProgressView extends View implements Theme.Colorable {
 
     public void sync(RadialProgressView from) {
         flowerAngle = from.flowerAngle;
+        morphPhase = from.morphPhase;
         lastUpdateTime = from.lastUpdateTime;
         radOffset = from.radOffset;
         toCircle = from.toCircle;
@@ -280,6 +430,10 @@ public class RadialProgressView extends View implements Theme.Colorable {
         flowerAngle += dt * 0.065f;
         if (flowerAngle >= 360f) {
             flowerAngle -= 360f;
+        }
+        morphPhase += dt / 1750f;
+        if (morphPhase >= 4f) {
+            morphPhase -= 4f;
         }
         radOffset += 360 * dt / rotationTime;
         int count = (int) (radOffset / 360);

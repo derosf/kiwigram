@@ -1736,6 +1736,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int kiwigram_first_message = 176;
     private final static int kiwigram_quick_replies = 177;
     private final static int kiwigram_chat_stats = 178;
+    private final static int kiwigram_chat_note = 179;
     private int lastKiwiAnimatedMsgId;
 
     private final static int id_chat_compose_panel = 1000;
@@ -4095,6 +4096,8 @@ public class ChatActivity extends BaseFragment implements
                     showKiwigramQuickRepliesDialog();
                 } else if (id == kiwigram_chat_stats) {
                     showKiwigramChatStatsDialog();
+                } else if (id == kiwigram_chat_note) {
+                    showKiwigramChatNoteDialog();
                 } else if (id == translate) {
                     getMessagesController().getTranslateController().setHideTranslateDialog(getDialogId(), false, true);
                     if (!getMessagesController().getTranslateController().toggleTranslatingDialog(getDialogId(), true)) {
@@ -4530,6 +4533,8 @@ public class ChatActivity extends BaseFragment implements
                 headerItem.lazilyAddSubItem(kiwigram_quick_replies, R.drawable.menu_reply, "Быстрые ответы");
             }
             headerItem.lazilyAddSubItem(kiwigram_chat_stats, R.drawable.msg_stats, "Статистика чата");
+            headerItem.lazilyAddSubItem(kiwigram_chat_note, R.drawable.msg_edit,
+                    org.telegram.messenger.KiwigramSmartTools.hasChatNote(dialog_id) ? "Личная заметка •" : "Личная заметка");
             if (!isTopic && !ChatObject.isMonoForum(currentChat)) {
                 clearHistoryItem = headerItem.lazilyAddSubItem(clear_history, R.drawable.msg_clear,
                     LocaleController.getString(UserObject.isBotForum(currentUser) ? R.string.ClearAllHistory : R.string.ClearHistory));
@@ -7117,6 +7122,13 @@ public class ChatActivity extends BaseFragment implements
                 textSelectionHelper.onParentScrolled();
                 emojiAnimationsOverlay.onScrolled(dy);
                 ReactionsEffectOverlay.onScrolled(dy);
+                if (dy != 0 && org.telegram.ui.ActionBar.KiwigramThemeConfig.shouldUseMaterialYouChatWallpaper()
+                        && org.telegram.ui.ActionBar.KiwigramThemeConfig.getChatWallpaperStyle() == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_WP_STYLE_M3_SHAPES) {
+                    org.telegram.ui.ActionBar.KiwigramThemeConfig.getMaterialYouWallpaperDrawable().onChatScrolled(dy);
+                    if (contentView != null) {
+                        contentView.invalidate();
+                    }
+                }
                 checkTranslation(false);
 
                 if (savedMessagesTagHint != null) {
@@ -47968,6 +47980,39 @@ public class ChatActivity extends BaseFragment implements
                     chatActivityEnterView.setFieldText(insert);
                 }
             }
+        });
+        b.setNegativeButton("Отмена", null);
+        showDialog(b.create());
+    }
+
+    private void showKiwigramChatNoteDialog() {
+        android.content.Context ctx = getParentActivity();
+        if (ctx == null) return;
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(12), dp(20), dp(8));
+
+        android.widget.EditText et = new android.widget.EditText(ctx);
+        et.setText(org.telegram.messenger.KiwigramSmartTools.getChatNote(dialog_id));
+        et.setHint("Приватная заметка (хранится только на устройстве)...");
+        et.setMinLines(3);
+        et.setMaxLines(7);
+        et.setGravity(Gravity.TOP | Gravity.LEFT);
+        et.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        et.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        et.setHintTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText));
+        box.addView(et, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        AlertDialog.Builder b = new AlertDialog.Builder(ctx, themeDelegate);
+        b.setTitle("Личная заметка");
+        b.setView(box);
+        b.setPositiveButton("Сохранить", (d, w) -> {
+            org.telegram.messenger.KiwigramSmartTools.setChatNote(dialog_id, et.getText().toString());
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Заметка сохранена").show();
+        });
+        b.setNeutralButton("Удалить", (d, w) -> {
+            org.telegram.messenger.KiwigramSmartTools.setChatNote(dialog_id, "");
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.ic_delete, "Заметка удалена").show();
         });
         b.setNegativeButton("Отмена", null);
         showDialog(b.create());

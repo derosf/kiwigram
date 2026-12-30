@@ -224,6 +224,15 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     }
 
     @Override
+    public void setPressed(boolean pressed) {
+        boolean changed = isPressed() != pressed;
+        super.setPressed(pressed);
+        if (changed) {
+            org.telegram.ui.Components.KiwigramSpringHelper.applyPressSpring(this, pressed, 0.980f);
+        }
+    }
+
+    @Override
     public void setEnabled(boolean enabled) {
         setEnabled(enabled, true);
     }

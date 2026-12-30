@@ -642,6 +642,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     private AnimatorSet currentAnimation;
     private DecelerateInterpolator decelerateInterpolator = new DecelerateInterpolator(1.5f);
     private final CubicBezierInterpolator pixelExpressiveInterpolator = new CubicBezierInterpolator(0.20f, 0.90f, 0.20f, 1.0f);
+    private final CubicBezierInterpolator m3EmphasizedDecelerate = new CubicBezierInterpolator(0.05f, 0.70f, 0.10f, 1.0f);
     private OvershootInterpolator overshootInterpolator = new OvershootInterpolator(1.02f);
     private AccelerateDecelerateInterpolator accelerateDecelerateInterpolator = new AccelerateDecelerateInterpolator();
 
@@ -1727,28 +1728,31 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         float distToMove;
         boolean overrideTransition = currentFragment.shouldOverrideSlideTransition(false, backAnimation);
 
+        boolean smoothM3 = KiwigramThemeConfig.isSmoothTransitions();
         if (!backAnimation) {
             distToMove = Math.abs(containerView.getMeasuredWidth() - x);
-            int duration = Math.max((int) (200.0f / containerView.getMeasuredWidth() * distToMove), newBackTransitions() ? 380 : 50);
+            int minDur = newBackTransitions() ? 380 : (smoothM3 ? 280 : 50);
+            int duration = Math.max((int) ((smoothM3 ? 280.0f : 200.0f) / Math.max(1, containerView.getMeasuredWidth()) * distToMove), minDur);
             if (!overrideTransition) {
                 animatorSet.playTogether(
                     ObjectAnimator.ofFloat(containerView, View.TRANSLATION_X, (containerView.getMeasuredWidth() + (predictiveBackInProgress ? dp(56) : 0))).setDuration(duration),
                     ObjectAnimator.ofFloat(this, "innerTranslationX", (float) containerView.getMeasuredWidth()).setDuration(duration)
                 );
-                if (newBackTransitions()) {
-                    animatorSet.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+                if (newBackTransitions() || smoothM3) {
+                    animatorSet.setInterpolator(smoothM3 ? m3EmphasizedDecelerate : CubicBezierInterpolator.EASE_OUT_QUINT);
                 }
             }
         } else {
             distToMove = x;
-            int duration = Math.max((int) (320.0f / containerView.getMeasuredWidth() * distToMove), newBackTransitions() ? 320 : 120);
+            int minDur = newBackTransitions() ? 320 : (smoothM3 ? 260 : 120);
+            int duration = Math.max((int) (320.0f / Math.max(1, containerView.getMeasuredWidth()) * distToMove), minDur);
             if (!overrideTransition) {
                 animatorSet.playTogether(
                     ObjectAnimator.ofFloat(containerView, View.TRANSLATION_X, 0).setDuration(duration),
                     ObjectAnimator.ofFloat(this, "innerTranslationX", 0.0f).setDuration(duration)
                 );
-                if (newBackTransitions()) {
-                    animatorSet.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+                if (newBackTransitions() || smoothM3) {
+                    animatorSet.setInterpolator(smoothM3 ? m3EmphasizedDecelerate : CubicBezierInterpolator.EASE_OUT_QUINT);
                 }
             }
         }
@@ -1957,7 +1961,8 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     dt = 24;
                 }
                 lastFrameTime = newTime;
-                float duration = preview && open ? 240.0f : 300.0f;
+                boolean smoothM3 = KiwigramThemeConfig.isSmoothTransitions();
+                float duration = preview && open ? 240.0f : (smoothM3 ? 340.0f : 240.0f);
                 animationProgress += dt / duration;
                 if (animationProgress > 1.0f) {
                     animationProgress = 1.0f;
@@ -2000,7 +2005,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         interpolated = CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(animationProgress);
                     }
                 } else {
-                    interpolated = pixelExpressiveInterpolator.getInterpolation(animationProgress);
+                    interpolated = (smoothM3 ? m3EmphasizedDecelerate : pixelExpressiveInterpolator).getInterpolation(animationProgress);
                 }
                 if (open) {
                     float clampedInterpolated = MathUtils.clamp(interpolated, 0, 1);
@@ -2018,8 +2023,20 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         Theme.moveUpDrawable.setAlpha((int) (255 * clampedInterpolated));
                         containerView.invalidate();
                         invalidate();
+                    } else if (smoothM3) {
+                        // Ultra-silky Material 3 Expressive depth + Shared-Axis X transition
+                        float inAlpha = MathUtils.clamp(interpolated * 1.45f, 0f, 1f);
+                        float inScale = 0.968f + 0.032f * clampedInterpolated;
+                        containerView.setAlpha(inAlpha);
+                        containerView.setTranslationX(dp(64) * (1.0f - interpolated));
+                        containerView.setScaleX(inScale);
+                        containerView.setScaleY(inScale);
+                        float backScale = 1.0f - 0.024f * clampedInterpolated;
+                        containerViewBack.setTranslationX(-dp(28) * clampedInterpolated);
+                        containerViewBack.setScaleX(backScale);
+                        containerViewBack.setScaleY(backScale);
+                        containerViewBack.setAlpha(1.0f - 0.16f * clampedInterpolated);
                     } else {
-                        // Ultra-smooth GPU Shared-Axis X transition (silky 300ms slide + subtle parallax + fade)
                         containerView.setAlpha(MathUtils.clamp(animationProgress * 1.9f, 0f, 1f));
                         containerView.setTranslationX(dp(72) * (1.0f - interpolated));
                         containerView.setScaleX(1.0f);
@@ -2040,8 +2057,20 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         }
                         containerView.invalidate();
                         invalidate();
+                    } else if (smoothM3) {
+                        // Ultra-silky Reverse Material 3 Expressive depth + Shared-Axis X transition
+                        float clampedInterp = MathUtils.clamp(interpolated, 0f, 1f);
+                        float outScale = 1.0f - 0.032f * clampedInterp;
+                        containerViewBack.setAlpha(MathUtils.clamp(1f - clampedInterp * 1.25f, 0f, 1f));
+                        containerViewBack.setTranslationX(dp(64) * interpolated);
+                        containerViewBack.setScaleX(outScale);
+                        containerViewBack.setScaleY(outScale);
+                        float inScale = 0.976f + 0.024f * clampedInterp;
+                        containerView.setTranslationX(-dp(28) * clampedReverseInterpolated);
+                        containerView.setScaleX(inScale);
+                        containerView.setScaleY(inScale);
+                        containerView.setAlpha(0.84f + 0.16f * clampedInterp);
                     } else {
-                        // Ultra-smooth Reverse GPU Shared-Axis X transition
                         containerViewBack.setAlpha(MathUtils.clamp(1f - interpolated * 1.15f, 0f, 1f));
                         containerViewBack.setTranslationX(dp(72) * interpolated);
                         containerViewBack.setScaleX(1.0f);

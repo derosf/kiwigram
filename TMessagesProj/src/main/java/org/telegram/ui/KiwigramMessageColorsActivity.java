@@ -525,6 +525,7 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
             int curStyle = KiwigramThemeConfig.getChatWallpaperStyle();
             int[] styles = new int[]{
                     KiwigramThemeConfig.CHAT_WP_STYLE_GRADIENT,
+                    KiwigramThemeConfig.CHAT_WP_STYLE_M3_SHAPES,
                     KiwigramThemeConfig.CHAT_WP_STYLE_SOLID,
                     KiwigramThemeConfig.CHAT_WP_STYLE_ORBS,
                     KiwigramThemeConfig.CHAT_WP_STYLE_WAVES,

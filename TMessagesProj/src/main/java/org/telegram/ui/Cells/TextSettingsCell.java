@@ -296,6 +296,15 @@ public class TextSettingsCell extends FrameLayout {
         }
     }
 
+    @Override
+    public void setPressed(boolean pressed) {
+        boolean changed = isPressed() != pressed;
+        super.setPressed(pressed);
+        if (changed) {
+            org.telegram.ui.Components.KiwigramSpringHelper.applyPressSpring(this, pressed, 0.980f);
+        }
+    }
+
     public void setEnabled(boolean value, ArrayList<Animator> animators) {
         setEnabled(value);
         if (animators != null) {

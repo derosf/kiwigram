@@ -102,14 +102,13 @@ public class RadialProgressView extends View implements Theme.Colorable {
         flowerRimPaint.setColor(0x28FFFFFF);
     }
 
-    private static Bitmap getKiwigramLogoBitmap(Context context) {
+    public static Bitmap getKiwigramLogoBitmap(Context context) {
         if (!kiwigramLogoLoaded) {
             kiwigramLogoLoaded = true;
             try {
                 Context ctx = context != null ? context.getApplicationContext() : ApplicationLoader.applicationContext;
                 if (ctx != null) {
-                    int s = AndroidUtilities.dp(64);
-                    if (s < 96) s = 96;
+                    int s = Math.max(320, AndroidUtilities.dp(156));
                     Bitmap bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
                     Canvas c = new Canvas(bmp);
                     Drawable d = ContextCompat.getDrawable(ctx, R.mipmap.ic_launcher);
@@ -301,7 +300,12 @@ public class RadialProgressView extends View implements Theme.Colorable {
             return false;
         }
 
-        final float rad = size * 0.56f;
+        final float minDim = Math.min(getMeasuredWidth(), getMeasuredHeight());
+        final float maxFit = minDim > 0 ? (minDim * 0.48f) : (size * 0.72f);
+        float targetRad = (minDim > size * 1.35f)
+                ? Math.max(size * 0.78f, AndroidUtilities.dp(42))
+                : size * 0.68f;
+        final float rad = Math.min(maxFit, targetRad);
         final int alpha = useSelfAlpha ? progressPaint.getAlpha() : 255;
         if (alpha <= 0) {
             return true;

@@ -2062,8 +2062,18 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                     }
                 });
             }
-            for (TL_account.updateColor req : colorRequests) {
-                sendColorRequest(req);
+            final boolean isLocalPremiumOnly = !me.premium && org.telegram.ui.ActionBar.KiwigramThemeConfig.isLocalPremium();
+            if (isLocalPremiumOnly) {
+                if (applyingName) {
+                    org.telegram.ui.ActionBar.KiwigramThemeConfig.saveLocalPremiumNameColor(me.id, namePage.selectedColor, namePage.selectedEmoji);
+                }
+                if (applyingProfile) {
+                    org.telegram.ui.ActionBar.KiwigramThemeConfig.saveLocalPremiumProfileColor(me.id, profilePage.selectedColor, profilePage.selectedEmoji);
+                }
+            } else {
+                for (TL_account.updateColor req : colorRequests) {
+                    sendColorRequest(req);
+                }
             }
             getMessagesController().putUser(me, false);
             getUserConfig().saveConfig(true);

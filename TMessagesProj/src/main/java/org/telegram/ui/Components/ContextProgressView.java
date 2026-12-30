@@ -102,7 +102,8 @@ public class ContextProgressView extends View implements Theme.Colorable {
 
         float cx = getMeasuredWidth() / 2f;
         float cy = getMeasuredHeight() / 2f;
-        if (!RadialProgressView.drawKiwigramFlower(canvas, cx, cy, AndroidUtilities.dp(11), 255)) {
+        float flowerRad = Math.min(Math.min(cx, cy) * 0.82f, AndroidUtilities.dp(17));
+        if (!RadialProgressView.drawKiwigramFlower(canvas, cx, cy, Math.max(AndroidUtilities.dp(12), flowerRad), 255)) {
             int x = getMeasuredWidth() / 2 - AndroidUtilities.dp(9);
             int y = getMeasuredHeight() / 2 - AndroidUtilities.dp(9);
             cicleRect.set(x, y, x + AndroidUtilities.dp(18), y + AndroidUtilities.dp(18));

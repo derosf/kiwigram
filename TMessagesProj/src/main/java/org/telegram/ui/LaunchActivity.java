@@ -402,6 +402,15 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            try {
+                getSplashScreen().setOnExitAnimationListener(splashScreenView -> {
+                    try {
+                        splashScreenView.remove();
+                    } catch (Throwable ignored) {}
+                });
+            } catch (Throwable ignored) {}
+        }
         isActive = true;
         activeInstanceCount++;
         if (BuildVars.DEBUG_VERSION) {
@@ -513,6 +522,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         frameLayout.addView(new org.telegram.ui.Components.KiwigramSnowfallOverlay(this), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         frameLayout.addView(new org.telegram.ui.Components.KiwigramRoamingKiwisOverlay(this), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         frameLayout.addView(new org.telegram.ui.Components.KiwigramMotionCuesOverlay(this), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        if (!org.telegram.ui.Components.KiwigramLaunchSplashView.hasShownThisProcess()) {
+            frameLayout.addView(new org.telegram.ui.Components.KiwigramLaunchSplashView(this), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        }
+        org.telegram.messenger.KiwigramUpdater.checkForUpdatesAsync(false, null);
         frameLayout.addView(fireworksOverlay = new FireworksOverlay(this) {
             {
                 setVisibility(GONE);

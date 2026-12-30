@@ -93,12 +93,21 @@ public class HeaderCell extends FrameLayout {
         } else {
             textView = new TextView(getContext());
             textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-            textView.setTypeface(AndroidUtilities.bold());
+            org.telegram.messenger.KiwigramFeaturesConfig.applyGlobalUiFont(textView, true);
+            textView.setIncludeFontPadding(true);
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                textView.setFallbackLineSpacing(true);
+            }
+            android.graphics.Paint.FontMetrics fm = textView.getPaint().getFontMetrics();
+            int extraBot = fm != null ? (int) Math.ceil(Math.max(0f, fm.bottom - fm.descent)) + AndroidUtilities.dp(3) : AndroidUtilities.dp(3);
+            textView.setPadding(0, 0, 0, extraBot);
             textView.setEllipsize(TextUtils.TruncateAt.END);
             textView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
-            textView.setMinHeight(AndroidUtilities.dp(height - topMargin));
+            textView.setMinHeight(AndroidUtilities.dp(height - topMargin) + extraBot);
             ThemeBind.textColor(textView, textColorKey, resourcesProvider);
             textView.setTag(textColorKey);
+            setClipChildren(false);
+            setClipToPadding(false);
             addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, padding, topMargin, padding, text2 ? 0 : bottomMargin));
         }
 

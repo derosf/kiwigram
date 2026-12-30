@@ -53,7 +53,7 @@ public class KiwigramSettingsActivity extends BaseFragment {
         FrameLayout frameLayout = new FrameLayout(context);
         org.telegram.ui.ActionBar.ThemeBind.backgroundColor(frameLayout, Theme.key_windowBackgroundGray);
 
-        headerCard = KiwigramAboutActivity.createBrandHeaderCard(context);
+        headerCard = KiwigramAboutActivity.createBrandHeaderCard(context, this);
 
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, null);
         listView.setSections();
@@ -75,6 +75,7 @@ public class KiwigramSettingsActivity extends BaseFragment {
         super.onThemeColorsChanged();
         if (headerCard != null) {
             KiwigramAboutActivity.updateBrandHeaderCard(headerCard);
+            org.telegram.messenger.KiwigramUpdater.checkForUpdatesAsync(false, () -> KiwigramAboutActivity.updateBrandHeaderCard(headerCard));
         }
         if (fragmentView != null) {
             fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
@@ -91,6 +92,7 @@ public class KiwigramSettingsActivity extends BaseFragment {
         super.onResume();
         if (headerCard != null) {
             KiwigramAboutActivity.updateBrandHeaderCard(headerCard);
+            org.telegram.messenger.KiwigramUpdater.checkForUpdatesAsync(false, () -> KiwigramAboutActivity.updateBrandHeaderCard(headerCard));
         }
         if (fragmentView != null) {
             fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
@@ -105,7 +107,7 @@ public class KiwigramSettingsActivity extends BaseFragment {
             items.add(UItem.asSpace(dp(72)));
         }
         if (headerCard != null) {
-            items.add(UItem.asCustomShadow(headerCard, 102));
+            items.add(UItem.asCustomShadow(headerCard, LayoutHelper.WRAP_CONTENT));
         }
 
         items.add(UItem.asHeader("Основные разделы"));

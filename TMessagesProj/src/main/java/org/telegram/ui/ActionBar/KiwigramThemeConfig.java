@@ -2845,6 +2845,151 @@ public class KiwigramThemeConfig {
         notifyThemeChanged();
     }
 
+    // ==================== LOCAL PREMIUM PROFILE / NAME COLORS ====================
+
+    private static final String KEY_LP_PROFILE_COLOR_PREFIX = "lp_prof_col_";
+    private static final String KEY_LP_PROFILE_EMOJI_PREFIX = "lp_prof_emo_";
+    private static final String KEY_LP_NAME_COLOR_PREFIX = "lp_name_col_";
+    private static final String KEY_LP_NAME_EMOJI_PREFIX = "lp_name_emo_";
+
+    // Per-userId cached array: [0]=hasProfile(0/1), [1]=profileColor, [2]=profileEmoji, [3]=hasName(0/1), [4]=nameColor, [5]=nameEmoji
+    private static volatile boolean lpMapLoaded = false;
+    private static final java.util.concurrent.ConcurrentHashMap<Long, long[]> lpUserOverrides = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static synchronized void ensureLocalPremiumMapLoaded() {
+        if (lpMapLoaded) return;
+        lpMapLoaded = true;
+        SharedPreferences prefs = getPrefs();
+        if (prefs == null) return;
+        try {
+            java.util.Map<String, ?> all = prefs.getAll();
+            if (all == null || all.isEmpty()) return;
+            for (String k : all.keySet()) {
+                if (k == null) continue;
+                if (k.startsWith(KEY_LP_PROFILE_COLOR_PREFIX) || k.startsWith(KEY_LP_PROFILE_EMOJI_PREFIX)) {
+                    String idStr = k.startsWith(KEY_LP_PROFILE_COLOR_PREFIX)
+                            ? k.substring(KEY_LP_PROFILE_COLOR_PREFIX.length())
+                            : k.substring(KEY_LP_PROFILE_EMOJI_PREFIX.length());
+                    try {
+                        long uid = Long.parseLong(idStr);
+                        long[] entry = lpUserOverrides.get(uid);
+                        if (entry == null) {
+                            entry = new long[]{0L, -1L, 0L, 0L, -1L, 0L};
+                            lpUserOverrides.put(uid, entry);
+                        }
+                        entry[0] = 1L;
+                        entry[1] = prefs.getInt(KEY_LP_PROFILE_COLOR_PREFIX + uid, -1);
+                        entry[2] = prefs.getLong(KEY_LP_PROFILE_EMOJI_PREFIX + uid, 0L);
+                    } catch (Throwable ignored) {}
+                } else if (k.startsWith(KEY_LP_NAME_COLOR_PREFIX) || k.startsWith(KEY_LP_NAME_EMOJI_PREFIX)) {
+                    String idStr = k.startsWith(KEY_LP_NAME_COLOR_PREFIX)
+                            ? k.substring(KEY_LP_NAME_COLOR_PREFIX.length())
+                            : k.substring(KEY_LP_NAME_EMOJI_PREFIX.length());
+                    try {
+                        long uid = Long.parseLong(idStr);
+                        long[] entry = lpUserOverrides.get(uid);
+                        if (entry == null) {
+                            entry = new long[]{0L, -1L, 0L, 0L, -1L, 0L};
+                            lpUserOverrides.put(uid, entry);
+                        }
+                        entry[3] = 1L;
+                        entry[4] = prefs.getInt(KEY_LP_NAME_COLOR_PREFIX + uid, -1);
+                        entry[5] = prefs.getLong(KEY_LP_NAME_EMOJI_PREFIX + uid, 0L);
+                    } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    public static void saveLocalPremiumProfileColor(long userId, int colorId, long emojiId) {
+        if (userId == 0L) return;
+        ensureLocalPremiumMapLoaded();
+        SharedPreferences prefs = getPrefs();
+        String pcKey = KEY_LP_PROFILE_COLOR_PREFIX + userId;
+        String peKey = KEY_LP_PROFILE_EMOJI_PREFIX + userId;
+        if (colorId < 0 && emojiId == 0L) {
+            if (prefs != null) {
+                prefs.edit().remove(pcKey).remove(peKey).apply();
+            }
+            long[] entry = lpUserOverrides.get(userId);
+            if (entry != null) {
+                entry[0] = 0L;
+                entry[1] = -1L;
+                entry[2] = 0L;
+                if (entry[3] == 0L) lpUserOverrides.remove(userId);
+            }
+        } else {
+            if (prefs != null) {
+                prefs.edit().putInt(pcKey, colorId).putLong(peKey, emojiId).apply();
+            }
+            long[] entry = lpUserOverrides.get(userId);
+            if (entry == null) {
+                entry = new long[]{0L, -1L, 0L, 0L, -1L, 0L};
+                lpUserOverrides.put(userId, entry);
+            }
+            entry[0] = 1L;
+            entry[1] = colorId;
+            entry[2] = emojiId;
+        }
+    }
+
+    public static void saveLocalPremiumNameColor(long userId, int colorId, long emojiId) {
+        if (userId == 0L) return;
+        ensureLocalPremiumMapLoaded();
+        SharedPreferences prefs = getPrefs();
+        String ncKey = KEY_LP_NAME_COLOR_PREFIX + userId;
+        String neKey = KEY_LP_NAME_EMOJI_PREFIX + userId;
+        if (prefs != null) {
+            prefs.edit().putInt(ncKey, colorId).putLong(neKey, emojiId).apply();
+        }
+        long[] entry = lpUserOverrides.get(userId);
+        if (entry == null) {
+            entry = new long[]{0L, -1L, 0L, 0L, -1L, 0L};
+            lpUserOverrides.put(userId, entry);
+        }
+        entry[3] = 1L;
+        entry[4] = colorId;
+        entry[5] = emojiId;
+    }
+
+    public static boolean hasLocalPremiumProfileOverride(long userId) {
+        if (!isLocalPremium() || userId == 0L) return false;
+        ensureLocalPremiumMapLoaded();
+        long[] entry = lpUserOverrides.get(userId);
+        return entry != null && entry[0] == 1L;
+    }
+
+    public static int getLocalPremiumProfileColor(long userId) {
+        ensureLocalPremiumMapLoaded();
+        long[] entry = lpUserOverrides.get(userId);
+        return entry != null ? (int) entry[1] : -1;
+    }
+
+    public static long getLocalPremiumProfileEmoji(long userId) {
+        ensureLocalPremiumMapLoaded();
+        long[] entry = lpUserOverrides.get(userId);
+        return entry != null ? entry[2] : 0L;
+    }
+
+    public static boolean hasLocalPremiumNameOverride(long userId) {
+        if (!isLocalPremium() || userId == 0L) return false;
+        ensureLocalPremiumMapLoaded();
+        long[] entry = lpUserOverrides.get(userId);
+        return entry != null && entry[3] == 1L;
+    }
+
+    public static int getLocalPremiumNameColor(long userId) {
+        ensureLocalPremiumMapLoaded();
+        long[] entry = lpUserOverrides.get(userId);
+        return entry != null ? (int) entry[4] : -1;
+    }
+
+    public static long getLocalPremiumNameEmoji(long userId) {
+        ensureLocalPremiumMapLoaded();
+        long[] entry = lpUserOverrides.get(userId);
+        return entry != null ? entry[5] : 0L;
+    }
+
     // ==================== PROFILE BANNER ====================
 
     private static final String[] BANNER_PRESET_NAMES = new String[]{

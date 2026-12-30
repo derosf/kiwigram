@@ -638,6 +638,19 @@ public class KiwigramBadges {
         Context ctx = fragment.getParentActivity();
         Theme.ResourcesProvider rp = fragment.getResourceProvider();
 
+        TLRPC.User me = UserConfig.getInstance(fragment.getCurrentAccount()).getCurrentUser();
+        BadgeType myType = getBadgeType(me);
+        if (myType != BadgeType.NONE) {
+            String title = "Поддержка проекта";
+            String body = "Спасибо за поддержку проекта для дальнейшего развития";
+            LinearLayout root = buildBadgeDialogContent(ctx, rp, myType, title, body);
+            AlertDialog.Builder builder = new AlertDialog.Builder(ctx, rp);
+            builder.setView(root);
+            builder.setPositiveButton("Закрыть", null);
+            fragment.showDialog(builder.create());
+            return;
+        }
+
         String title = "Поддержать проект";
         String body = "Пожертвовать 25 звёзд на аккаунт @derosf, чтобы поддержать разработку Kiwigram и получить фирменный значок рядом с ником.";
 

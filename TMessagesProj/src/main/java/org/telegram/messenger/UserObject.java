@@ -211,17 +211,27 @@ public class UserObject {
 
     public static int getColorId(TLRPC.User user) {
         if (user == null) return 0;
+        if (!user.premium && org.telegram.ui.ActionBar.KiwigramThemeConfig.hasLocalPremiumNameOverride(user.id)) {
+            int c = org.telegram.ui.ActionBar.KiwigramThemeConfig.getLocalPremiumNameColor(user.id);
+            if (c >= 0) return c;
+        }
         if (user.color instanceof TLRPC.TL_peerColor && (user.color.flags & 1) != 0) return user.color.color;
         return (int) (user.id % 7);
     }
 
     public static long getEmojiId(TLRPC.User user) {
+        if (user != null && !user.premium && org.telegram.ui.ActionBar.KiwigramThemeConfig.hasLocalPremiumNameOverride(user.id)) {
+            return org.telegram.ui.ActionBar.KiwigramThemeConfig.getLocalPremiumNameEmoji(user.id);
+        }
         if (user != null && user.color instanceof TLRPC.TL_peerColor && (user.color.flags & 2) != 0) return user.color.background_emoji_id;
         return 0;
     }
 
     public static int getProfileColorId(TLRPC.User user) {
         if (user == null) return 0;
+        if (!user.premium && org.telegram.ui.ActionBar.KiwigramThemeConfig.hasLocalPremiumProfileOverride(user.id)) {
+            return org.telegram.ui.ActionBar.KiwigramThemeConfig.getLocalPremiumProfileColor(user.id);
+        }
         if (user.profile_color instanceof TLRPC.TL_peerColor && (user.profile_color.flags & 1) != 0) return user.profile_color.color;
         return -1;
     }
@@ -230,11 +240,17 @@ public class UserObject {
         if (user != null && user.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
             return ((TLRPC.TL_emojiStatusCollectible) user.emoji_status).pattern_document_id;
         }
+        if (user != null && !user.premium && org.telegram.ui.ActionBar.KiwigramThemeConfig.hasLocalPremiumProfileOverride(user.id)) {
+            return org.telegram.ui.ActionBar.KiwigramThemeConfig.getLocalPremiumProfileEmoji(user.id);
+        }
         if (user != null && user.profile_color != null && (user.profile_color.flags & 2) != 0) return user.profile_color.background_emoji_id;
         return 0;
     }
 
     public static long getOnlyProfileEmojiId(TLRPC.User user) {
+        if (user != null && !user.premium && org.telegram.ui.ActionBar.KiwigramThemeConfig.hasLocalPremiumProfileOverride(user.id)) {
+            return org.telegram.ui.ActionBar.KiwigramThemeConfig.getLocalPremiumProfileEmoji(user.id);
+        }
         if (user != null && user.profile_color instanceof TLRPC.TL_peerColor && (user.profile_color.flags & 2) != 0) return user.profile_color.background_emoji_id;
         return 0;
     }

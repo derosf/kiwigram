@@ -124,8 +124,22 @@ public class KiwigramRoamingKiwisOverlay extends View
         }
     }
 
+    @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (visibility == VISIBLE) {
+            syncState();
+        } else {
+            unregisterSensor();
+            lastFrameMs = 0;
+        }
+    }
+
     private void syncState() {
-        boolean shouldRun = KiwigramJumpingKiwis.isActive() && KiwigramJumpingKiwis.isRoamEverywhere();
+        boolean shouldRun = KiwigramJumpingKiwis.isActive()
+                && KiwigramJumpingKiwis.isRoamEverywhere()
+                && !org.telegram.messenger.KiwigramPerformanceManager.shouldPauseHeavyEffects()
+                && getWindowVisibility() == VISIBLE;
         active = shouldRun;
         setVisibility(shouldRun ? VISIBLE : GONE);
         if (shouldRun) {

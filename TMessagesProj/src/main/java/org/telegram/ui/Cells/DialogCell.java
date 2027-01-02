@@ -4667,12 +4667,13 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             }
 
             if (drawReorder || reorderIconProgress != 0) {
-                if (!LocaleController.isRTL) {
+                if (!LocaleController.isRTL && !isSelected) {
                     final Paint reorderGradientPaint = getPaintReorderGradient();
                     reorderGradientPaint.setAlpha((int) (reorderIconProgress * 255));
+                    final int gradRight = Math.max(pinLeft, getMeasuredWidth() - dp(12));
                     canvas.save();
                     canvas.translate(pinLeft - dp(24), pinTop);
-                    canvas.drawRect(0, 0, getMeasuredWidth() - (pinLeft - dp(24)), dp(24), reorderGradientPaint);
+                    canvas.drawRect(0, 0, gradRight - (pinLeft - dp(24)), dp(24), reorderGradientPaint);
                     canvas.restore();
                 }
 

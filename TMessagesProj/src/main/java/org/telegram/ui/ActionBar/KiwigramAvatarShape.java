@@ -41,6 +41,40 @@ public final class KiwigramAvatarShape {
         }
     }
 
+    private static final float UNIT_SIZE = 1000f;
+    private static final RectF UNIT_RECT = new RectF(0f, 0f, UNIT_SIZE, UNIT_SIZE);
+    private static final Path[] cachedUnitFillPaths = new Path[COUNT];
+    private static final Matrix buildMatrix = new Matrix();
+
+    public static void prewarmShapes() {
+        getUnitFillPath(COOKIE);
+        getUnitFillPath(STAR);
+    }
+
+    private static Path getUnitFillPath(int shape) {
+        Path p = cachedUnitFillPaths[shape];
+        if (p != null) {
+            return p;
+        }
+        synchronized (cachedUnitFillPaths) {
+            p = cachedUnitFillPaths[shape];
+            if (p != null) {
+                return p;
+            }
+            p = new Path();
+            float c = UNIT_SIZE / 2f;
+            if (shape == COOKIE) {
+                buildCookie(p, c, c, c, 9, 0.075f);
+                p.close();
+            } else if (shape == STAR) {
+                buildRoundedStar(p, c, c, c, 5, 0.74f, 0.55f);
+                p.close();
+            }
+            cachedUnitFillPaths[shape] = p;
+            return p;
+        }
+    }
+
     public static void buildPath(Path path, RectF r, int shape) {
         path.rewind();
         float cx = r.centerX();
@@ -50,19 +84,21 @@ public final class KiwigramAvatarShape {
             case SQUIRCLE: {
                 float corner = rad * 0.56f;
                 path.addRoundRect(r, corner, corner, Path.Direction.CW);
+                path.close();
                 break;
             }
             case COOKIE:
-                buildCookie(path, cx, cy, rad, 9, 0.075f);
+            case STAR: {
+                Path unit = getUnitFillPath(shape);
+                buildMatrix.setRectToRect(UNIT_RECT, r, Matrix.ScaleToFit.FILL);
+                unit.transform(buildMatrix, path);
                 break;
-            case STAR:
-                buildRoundedStar(path, cx, cy, rad, 5, 0.74f, 0.55f);
-                break;
+            }
             default:
                 path.addCircle(cx, cy, rad, Path.Direction.CW);
+                path.close();
                 break;
         }
-        path.close();
     }
 
     /** Scalloped circle: r(t) = R * (1 - a + a * cos(n t)), normalised so the outer lobes touch the bounds. */
@@ -186,10 +222,32 @@ public final class KiwigramAvatarShape {
         ring.unitPath.transform(ringMatrix, dst);
     }
 
+    private static final RectF ringOutsetRect = new RectF();
+
+    /**
+     * Extra outward padding (in dp) for story rings around non-circular shapes so the ring
+     * never crowds peaks/valleys of Cookie or Star silhouettes.
+     */
+    public static float getRingOutsetDp(int shape) {
+        switch (shape) {
+            case SQUIRCLE: return 0.45f;
+            case COOKIE: return 0.9f;
+            case STAR: return 1.25f;
+            default: return 0f;
+        }
+    }
+
     /** Closed outline of the shape inside rect, for drawing a full story ring. */
     public static void getRingPath(Path out, RectF rect, int shape) {
         out.rewind();
-        fitToRect(out, getRing(shape), rect);
+        float outset = org.telegram.messenger.AndroidUtilities.dpf2(getRingOutsetDp(shape));
+        if (outset != 0f) {
+            ringOutsetRect.set(rect);
+            ringOutsetRect.inset(-outset, -outset);
+            fitToRect(out, getRing(shape), ringOutsetRect);
+        } else {
+            fitToRect(out, getRing(shape), rect);
+        }
     }
 
     /**
@@ -207,7 +265,14 @@ public final class KiwigramAvatarShape {
         }
         Ring ring = getRing(shape);
         ringTmp.rewind();
-        fitToRect(ringTmp, ring, rect);
+        float outset = org.telegram.messenger.AndroidUtilities.dpf2(getRingOutsetDp(shape));
+        if (outset != 0f) {
+            ringOutsetRect.set(rect);
+            ringOutsetRect.inset(-outset, -outset);
+            fitToRect(ringTmp, ring, ringOutsetRect);
+        } else {
+            fitToRect(ringTmp, ring, rect);
+        }
         ringMeasure.setPath(ringTmp, false);
         float length = ringMeasure.getLength();
 

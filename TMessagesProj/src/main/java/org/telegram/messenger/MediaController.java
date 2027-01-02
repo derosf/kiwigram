@@ -3389,6 +3389,17 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         }
     }
 
+    public void applyKiwigramAudioFx() {
+        if (audioPlayer == null) {
+            return;
+        }
+        if (playingMessageObject != null && playingMessageObject.isMusic()) {
+            KiwigramAudioFxEngine.applyToMusicPlayer(audioPlayer, currentMusicPlaybackSpeed);
+        } else {
+            KiwigramAudioFxEngine.bypassForVoice();
+        }
+    }
+
     public void setPlaybackSpeed(boolean music, float speed) {
         if (music) {
             if (currentMusicPlaybackSpeed >= 6 && speed == 1f && playingMessageObject != null) {
@@ -3938,6 +3949,9 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                             lastProgress = seekTo;
                             seekToProgressPending = 0;
                         }
+                        if (audioPlayer != null && playbackState == ExoPlayer.STATE_READY) {
+                            applyKiwigramAudioFx();
+                        }
                         if (audioPlayer != null && CastSync.isActive()) {
                             audioPlayer.setMute(true);
                         }
@@ -4055,6 +4069,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 }
                 audioPlayer.setStreamType(useFrontSpeaker ? AudioManager.STREAM_VOICE_CALL : AudioManager.STREAM_MUSIC);
                 audioPlayer.play();
+                applyKiwigramAudioFx();
                 if (!messageObject.isVoice()) {
                     if (audioVolumeAnimator != null) {
                         audioVolumeAnimator.removeAllListeners();

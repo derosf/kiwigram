@@ -1488,6 +1488,23 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
         } catch (Exception ignore) {}
     }
 
+    public void setPlaybackSpeedAndPitch(float speed, float pitch) {
+        try {
+            if (player != null) {
+                player.setPlaybackParameters(new PlaybackParameters(speed, pitch));
+            }
+        } catch (Exception ignore) {}
+    }
+
+    public int getAudioSessionId() {
+        try {
+            if (player != null) {
+                return player.getAudioSessionId();
+            }
+        } catch (Throwable ignore) {}
+        return 0;
+    }
+
     public float getPlaybackSpeed() {
         if (player == null) return 1.0f;
         final PlaybackParameters params = player.getPlaybackParameters();

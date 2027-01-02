@@ -135,6 +135,11 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
     private GradientDrawable m3MiniBgDrawable;
     private android.animation.ValueAnimator m3MiniPaletteAnim;
     private int m3MiniCurrentAccent = 0;
+    private float miniSquigglyAmp = 0f;
+    private float miniSquigglyPhase = 0f;
+    private long miniSquigglyLastMs = 0L;
+    private android.graphics.Path miniSquigglyPath;
+    private Paint miniSquigglyPaint;
     private int m3MiniTargetAccent = 0;
     private int m3MiniLastCoverId = 0;
     private boolean m3MiniActive = false;
@@ -2732,15 +2737,68 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                 final float bottom = getMeasuredHeight();
                 final boolean useM3Bar = m3MiniActive && m3MiniCurrentAccent != 0;
                 final float top = bottom - dpf2(useM3Bar ? 2.4f : 2.0f);
+                final int activeColor = useM3Bar ? m3MiniCurrentAccent : getThemedColor(Theme.key_telegram_color);
 
                 if (useM3Bar) {
                     progressPaint.setColor(ColorUtils.setAlphaComponent(m3MiniCurrentAccent, 56));
                     canvas.drawRoundRect(left, top, right, bottom, dpf2(1.2f), dpf2(1.2f), progressPaint);
-                    progressPaint.setColor(m3MiniCurrentAccent);
-                } else {
-                    progressPaint.setColor(getThemedColor(Theme.key_telegram_color));
                 }
-                canvas.drawRoundRect(left, top, p, bottom, dpf2(1.2f), dpf2(1.2f), progressPaint);
+                boolean useSquiggly = org.telegram.ui.ActionBar.KiwigramThemeConfig.isSquigglyProgressBar() && (p - left) > dpf2(12);
+                boolean isPlayingAudio = !MediaController.getInstance().isMessagePaused();
+                if (useSquiggly && (isPlayingAudio || miniSquigglyAmp > 0.01f)) {
+                    long nowSq = android.os.SystemClock.uptimeMillis();
+                    float dtSq = miniSquigglyLastMs == 0L ? 0.016f : Math.min(0.05f, Math.max(0.001f, (nowSq - miniSquigglyLastMs) / 1000f));
+                    miniSquigglyLastMs = nowSq;
+                    float targetAmp = isPlayingAudio ? 1f : 0f;
+                    if (miniSquigglyAmp < targetAmp) miniSquigglyAmp = Math.min(targetAmp, miniSquigglyAmp + dtSq * 4.5f);
+                    else if (miniSquigglyAmp > targetAmp) miniSquigglyAmp = Math.max(targetAmp, miniSquigglyAmp - dtSq * 4.5f);
+                    if (miniSquigglyAmp > 0.01f) {
+                        miniSquigglyPhase = (miniSquigglyPhase + dtSq * 5.2f) % ((float) (Math.PI * 2.0));
+                        if (miniSquigglyPath == null) miniSquigglyPath = new android.graphics.Path();
+                        if (miniSquigglyPaint == null) {
+                            miniSquigglyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                            miniSquigglyPaint.setStyle(Paint.Style.STROKE);
+                            miniSquigglyPaint.setStrokeCap(Paint.Cap.ROUND);
+                            miniSquigglyPaint.setStrokeJoin(Paint.Join.ROUND);
+                        }
+                        miniSquigglyPaint.setColor(activeColor);
+                        miniSquigglyPaint.setStrokeWidth(dpf2(2.3f));
+                        float cy = bottom - dpf2(2.6f);
+                        float waveLen = dpf2(24f);
+                        float maxAmp = dpf2(1.45f) * miniSquigglyAmp;
+                        float fadeLen = Math.min(dpf2(10f), (p - left) * 0.3f);
+                        float step = Math.max(2f, dpf2(2.0f));
+                        float twoPiOverLen = (float) (Math.PI * 2.0 / waveLen);
+                        miniSquigglyPath.rewind();
+                        boolean first = true;
+                        for (float x = left; ; x += step) {
+                            boolean last = x >= p;
+                            if (last) x = p;
+                            float distEdge = Math.min(x - left, p - x);
+                            float t = fadeLen > 0.01f ? Math.min(1f, distEdge / fadeLen) : 1f;
+                            float env = t * t * (3f - 2f * t);
+                            float y = cy + (float) Math.sin((x - left) * twoPiOverLen - miniSquigglyPhase) * maxAmp * env;
+                            if (first) {
+                                miniSquigglyPath.moveTo(x, y);
+                                first = false;
+                            } else {
+                                miniSquigglyPath.lineTo(x, y);
+                            }
+                            if (last) break;
+                        }
+                        canvas.drawPath(miniSquigglyPath, miniSquigglyPaint);
+                        postInvalidateOnAnimation();
+                    } else {
+                        miniSquigglyLastMs = 0L;
+                        progressPaint.setColor(activeColor);
+                        canvas.drawRoundRect(left, top, p, bottom, dpf2(1.2f), dpf2(1.2f), progressPaint);
+                    }
+                } else {
+                    miniSquigglyAmp = 0f;
+                    miniSquigglyLastMs = 0L;
+                    progressPaint.setColor(activeColor);
+                    canvas.drawRoundRect(left, top, p, bottom, dpf2(1.2f), dpf2(1.2f), progressPaint);
+                }
             }
         }
         wasDraw = true;

@@ -75,7 +75,8 @@ public final class KiwigramMotionBlur {
      * Reports how far the view moved during the last frame, in pixels.
      */
     public static void onMove(View view, float dx, float dy) {
-        if (!enabled || strength == 0 || !isSupported() || view == null) {
+        if (!enabled || strength == 0 || !isSupported() || view == null
+                || org.telegram.messenger.KiwigramPerformanceManager.shouldPauseHeavyEffects()) {
             return;
         }
         if (view.getWidth() == 0 || view.getHeight() == 0) {
@@ -118,7 +119,7 @@ public final class KiwigramMotionBlur {
         }
     }
 
-    private static void clearAll() {
+    public static void clearAll() {
         if (!isSupported()) {
             return;
         }

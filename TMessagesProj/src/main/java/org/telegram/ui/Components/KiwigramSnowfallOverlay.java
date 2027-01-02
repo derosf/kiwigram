@@ -202,7 +202,9 @@ public class KiwigramSnowfallOverlay extends View implements NotificationCenter.
         int nextMode = KiwigramFeaturesConfig.getWeatherEffect();
         boolean changed = nextMode != currentMode;
         currentMode = nextMode;
-        boolean shouldRun = currentMode != KiwigramFeaturesConfig.WEATHER_OFF;
+        boolean shouldRun = currentMode != KiwigramFeaturesConfig.WEATHER_OFF
+                && !org.telegram.messenger.KiwigramPerformanceManager.shouldPauseHeavyEffects()
+                && getWindowVisibility() == VISIBLE;
         if (changed && shouldRun) {
             initParticles();
         }
@@ -211,6 +213,12 @@ public class KiwigramSnowfallOverlay extends View implements NotificationCenter.
             lastFrameMs = SystemClock.uptimeMillis();
             postInvalidateOnAnimation();
         }
+    }
+
+    @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        syncVisibility();
     }
 
     @Override
@@ -225,6 +233,17 @@ public class KiwigramSnowfallOverlay extends View implements NotificationCenter.
         super.onDetachedFromWindow();
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.didSetNewTheme);
         currentMode = KiwigramFeaturesConfig.WEATHER_OFF;
+        recycleSprite(softSnowDarkBmp); softSnowDarkBmp = null;
+        recycleSprite(softSnowLightBmp); softSnowLightBmp = null;
+        recycleSprite(softStarWhiteBmp); softStarWhiteBmp = null;
+        recycleSprite(softStarWarmBmp); softStarWarmBmp = null;
+        recycleSprite(softStarBlueBmp); softStarBlueBmp = null;
+    }
+
+    private static void recycleSprite(Bitmap b) {
+        if (b != null && !b.isRecycled()) {
+            b.recycle();
+        }
     }
 
     @Override

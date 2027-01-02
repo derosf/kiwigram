@@ -678,8 +678,11 @@ public class StoriesUtilities {
     /** Draws an arc of the story ring, following the current avatar shape. */
     private static void drawRingArc(Canvas canvas, RectF rect, float startAngle, float sweepAngle, Paint paint) {
         if (KiwigramAvatarShape.isCustom()) {
+            Paint.Join prevJoin = paint.getStrokeJoin();
+            paint.setStrokeJoin(Paint.Join.ROUND);
             KiwigramAvatarShape.getRingSegment(kiwigramRingPath, rect, KiwigramAvatarShape.current, startAngle, sweepAngle);
             canvas.drawPath(kiwigramRingPath, paint);
+            paint.setStrokeJoin(prevJoin);
         } else {
             canvas.drawArc(rect, startAngle, sweepAngle, false, paint);
         }
@@ -692,9 +695,17 @@ public class StoriesUtilities {
             canvas.drawRoundRect(forumRect, dp(18), dp(18), paint);
             return;
         }
-        if (params.progressToArc == 0 && KiwigramAvatarShape.isCustom()) {
-            KiwigramAvatarShape.getRingPath(kiwigramRingPath, rectTmp, KiwigramAvatarShape.current);
-            canvas.drawPath(kiwigramRingPath, paint);
+        if (KiwigramAvatarShape.isCustom()) {
+            Paint.Join prevJoin = paint.getStrokeJoin();
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            if (params.progressToArc == 0) {
+                KiwigramAvatarShape.getRingPath(kiwigramRingPath, rectTmp, KiwigramAvatarShape.current);
+                canvas.drawPath(kiwigramRingPath, paint);
+            } else {
+                KiwigramAvatarShape.getRingSegment(kiwigramRingPath, rectTmp, KiwigramAvatarShape.current, 360 + params.progressToArc / 2f, 360 - params.progressToArc);
+                canvas.drawPath(kiwigramRingPath, paint);
+            }
+            paint.setStrokeJoin(prevJoin);
             return;
         }
         if (params.progressToArc == 0) {
@@ -748,7 +759,7 @@ public class StoriesUtilities {
             } else if (params.isFirst) {
                 drawArcExcludeArc(canvas, rectTmp, paint, startAngle, endAngle, -params.progressToArc / 2, params.progressToArc / 2);
             } else {
-                canvas.drawArc(rectTmp, startAngle, endAngle - startAngle, false, paint);
+                drawRingArc(canvas, rectTmp, startAngle, endAngle - startAngle, paint);
             }
         } else {
             if (params.isLast) {
@@ -1085,19 +1096,19 @@ public class StoriesUtilities {
         if (startAngle < excludeStartAngle && endAngle < excludeStartAngle + len) {
             float endAngle2 = Math.min(endAngle, excludeStartAngle);
             drawn = true;
-            canvas.drawArc(rect, startAngle, endAngle2 - startAngle, false, paint);
+            drawRingArc(canvas, rect, startAngle, endAngle2 - startAngle, paint);
         }
 
         startAngle = Math.max(startAngle, excludeAndAngle);
         endAngle = Math.min(endAngle, 360 + excludeStartAngle);
         if (endAngle < startAngle) {
             if (!drawn && !(originalStart > excludeStartAngle && originalEnd < excludeAndAngle)) {
-                canvas.drawArc(rect, originalStart, originalEnd - originalStart, false, paint);
+                drawRingArc(canvas, rect, originalStart, originalEnd - originalStart, paint);
             }
             return;
         }
 
-        canvas.drawArc(rect, startAngle, endAngle - startAngle, false, paint);
+        drawRingArc(canvas, rect, startAngle, endAngle - startAngle, paint);
     }
 
     public static boolean isExpired(int currentAccount, TL_stories.StoryItem storyItem) {

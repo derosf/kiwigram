@@ -52,6 +52,8 @@ public class KiwigramProfileBannerSettingsActivity extends BaseFragment {
     private TextView previewCaption;
     private LinearLayout presetsContainer;
     private TextCheckCell blendCell;
+    private TextCheckCell tintBannerCell;
+    private TextCheckCell avatarBlurCell;
     private TextCheckCell publishCell;
     private TextCheckCell showOthersCell;
 
@@ -162,6 +164,24 @@ public class KiwigramProfileBannerSettingsActivity extends BaseFragment {
             refreshPreview();
         });
         optionsCard.addView(blendCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        tintBannerCell = new TextCheckCell(context);
+        tintBannerCell.setTextAndCheck("Окрашивать профиль под баннер", KiwigramThemeConfig.isProfileTintFromBanner(), true);
+        tintBannerCell.setOnClickListener(v -> {
+            boolean next = !KiwigramThemeConfig.isProfileTintFromBanner();
+            KiwigramThemeConfig.setProfileTintFromBanner(next);
+            tintBannerCell.setChecked(next);
+        });
+        optionsCard.addView(tintBannerCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        avatarBlurCell = new TextCheckCell(context);
+        avatarBlurCell.setTextAndCheck("Размытая аватарка в шапке (без баннера)", KiwigramThemeConfig.isProfileAvatarBlurCover(), true);
+        avatarBlurCell.setOnClickListener(v -> {
+            boolean next = !KiwigramThemeConfig.isProfileAvatarBlurCover();
+            KiwigramThemeConfig.setProfileAvatarBlurCover(next);
+            avatarBlurCell.setChecked(next);
+        });
+        optionsCard.addView(avatarBlurCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         publishCell = new TextCheckCell(context);
         publishCell.setTextAndCheck("Другие видят мой баннер", KiwigramBannerSync.isPublish(), true);

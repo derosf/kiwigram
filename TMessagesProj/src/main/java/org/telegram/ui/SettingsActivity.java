@@ -781,9 +781,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             return;
         }
 
-        if (org.telegram.messenger.KiwigramFeaturesConfig.isOneHandedMode()) {
-            items.add(UItem.asSpace(dp(72)));
-        }
         items.add(UItem.asCustomShadow(topView, 200 - 12));
 
         accountNumbers.clear();

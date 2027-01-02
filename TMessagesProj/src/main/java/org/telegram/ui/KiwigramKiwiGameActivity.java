@@ -82,6 +82,7 @@ public class KiwigramKiwiGameActivity extends BaseFragment {
         float angVel;
         float squash = 1f;
         float facing = 1f;
+        long lastHitMs = 0L;
     }
 
     private static final class PopText {
@@ -89,10 +90,16 @@ public class KiwigramKiwiGameActivity extends BaseFragment {
         String text;
     }
 
+    private static final class TapRing {
+        float x, y, radius, alpha = 1f;
+        boolean hit;
+    }
+
     private static final class KiwiArenaView extends View {
 
         private final ArrayList<KiwiBall> balls = new ArrayList<>();
         private final ArrayList<PopText> pops = new ArrayList<>();
+        private final ArrayList<TapRing> rings = new ArrayList<>();
         private final Random random = new Random();
 
         private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -103,6 +110,7 @@ public class KiwigramKiwiGameActivity extends BaseFragment {
         private final Paint popPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint btnPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint floorGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         private final RectF dst = new RectF();
         private final RectF hudRect = new RectF();
@@ -125,11 +133,14 @@ public class KiwigramKiwiGameActivity extends BaseFragment {
             popPaint.setTypeface(AndroidUtilities.bold());
             popPaint.setTextAlign(Paint.Align.CENTER);
             popPaint.setTextSize(dp(20));
+            ringPaint.setStyle(Paint.Style.STROKE);
+            ringPaint.setStrokeWidth(dp(2.5f));
         }
 
         private void resetGame() {
             balls.clear();
             pops.clear();
+            rings.clear();
             score = 0;
             gameOver = false;
             started = true;
@@ -154,25 +165,39 @@ public class KiwigramKiwiGameActivity extends BaseFragment {
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
-            if (event.getAction() != MotionEvent.ACTION_DOWN) {
+            final int action = event.getActionMasked();
+            if (action != MotionEvent.ACTION_DOWN && action != MotionEvent.ACTION_POINTER_DOWN) {
                 return true;
             }
-            float tx = event.getX();
-            float ty = event.getY();
+            if (started && !gameOver && getParent() != null) {
+                getParent().requestDisallowInterceptTouchEvent(true);
+            }
+            final int pointerIndex = event.getActionIndex();
+            final float tx = event.getX(pointerIndex);
+            final float ty = event.getY(pointerIndex);
 
             if (!started || gameOver) {
-                if (!started || btnRect.contains(tx, ty) || ty > getHeight() * 0.45f) {
+                if (action == MotionEvent.ACTION_DOWN && (!started || btnRect.contains(tx, ty) || ty > getHeight() * 0.45f)) {
                     performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                     resetGame();
                 }
                 return true;
             }
 
-            // Generous hit radius so juggling feels super responsive & fun
-            float hitRadius = dp(64);
+            handleTapAt(tx, ty);
+            return true;
+        }
+
+        private void handleTapAt(float tx, float ty) {
+            final long now = SystemClock.uptimeMillis();
+            // Generous hit radius so multi-finger juggling feels super responsive & fun
+            float hitRadius = dp(66);
             KiwiBall closest = null;
             float bestDistSq = hitRadius * hitRadius;
             for (KiwiBall b : balls) {
+                if (now - b.lastHitMs < 75L) {
+                    continue;
+                }
                 float dx = tx - b.x;
                 float dy = ty - b.y;
                 float dSq = dx * dx + dy * dy;
@@ -182,7 +207,17 @@ public class KiwigramKiwiGameActivity extends BaseFragment {
                 }
             }
 
+            TapRing ring = new TapRing();
+            ring.x = tx;
+            ring.y = ty;
+            ring.radius = dp(10);
+            ring.hit = closest != null;
+            if (rings.size() < 24) {
+                rings.add(ring);
+            }
+
             if (closest != null) {
+                closest.lastHitMs = now;
                 performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                 score++;
                 if (score > bestScore) {
@@ -204,13 +239,12 @@ public class KiwigramKiwiGameActivity extends BaseFragment {
                 pop.text = (score % 10 == 0) ? ("🔥 " + score + "!") : "+1";
                 pops.add(pop);
 
-                // Escalate fun: add another kiwi every 8 points (up to 4!)
-                int desiredBalls = Math.min(4, 1 + score / 8);
+                // Escalate fun: add another kiwi every 8 points (up to 5 for multi-finger chaos!)
+                int desiredBalls = Math.min(5, 1 + score / 8);
                 if (balls.size() < desiredBalls) {
-                    spawnBall(0.25f + random.nextFloat() * 0.5f);
+                    spawnBall(0.20f + random.nextFloat() * 0.60f);
                 }
             }
-            return true;
         }
 
         @Override
@@ -299,6 +333,21 @@ public class KiwigramKiwiGameActivity extends BaseFragment {
                     }
                 }
 
+                // Draw multi-touch tap ripples
+                Iterator<TapRing> ringIt = rings.iterator();
+                while (ringIt.hasNext()) {
+                    TapRing r = ringIt.next();
+                    r.radius += dp(r.hit ? 170 : 120) * dt;
+                    r.alpha -= dt * (r.hit ? 2.6f : 3.2f);
+                    if (r.alpha <= 0f) {
+                        ringIt.remove();
+                    } else {
+                        int baseColor = r.hit ? accent : textSec;
+                        ringPaint.setColor(ColorUtils.setAlphaComponent(baseColor, (int) (r.alpha * (r.hit ? 180 : 90))));
+                        canvas.drawCircle(r.x, r.y, r.radius, ringPaint);
+                    }
+                }
+
                 // Draw floating +1 pops
                 Iterator<PopText> it = pops.iterator();
                 while (it.hasNext()) {
@@ -344,7 +393,7 @@ public class KiwigramKiwiGameActivity extends BaseFragment {
                 subTextPaint.setTextSize(dp(14.5f));
                 String desc = gameOver
                         ? ("Счёт: " + score + "  •  Рекорд: " + bestScore)
-                        : "Тапай по киви, чтобы подбивать их вверх!";
+                        : "Тапай по киви хоть всеми пальцами!";
                 canvas.drawText(desc, w * 0.5f, cy - dp(12), subTextPaint);
 
                 btnPaint.setColor(accent);

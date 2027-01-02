@@ -163,6 +163,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
     ImageView emojiStatusView;
     AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable statusDrawable;
     boolean drawCircleForce;
+    private final android.graphics.Path kiwigramStoryPath = new android.graphics.Path();
     ArrayList<Runnable> afterNextLayout = new ArrayList<>();
     private float collapsedProgress1 = -1;
     private float collapsedProgress2;
@@ -1744,7 +1745,14 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
                 backgroundPaint.setColor(getThemedColor(Theme.key_actionBarDefaultArchived));
             }
             if (progressToCollapsed != 0) {
-                canvas.drawCircle(cx, cy, radius + dpf2(1.5f), backgroundPaint);
+                if (org.telegram.ui.ActionBar.KiwigramAvatarShape.isCustom()) {
+                    float pad = radius + dpf2(1.5f);
+                    AndroidUtilities.rectTmp.set(cx - pad, cy - pad, cx + pad, cy + pad);
+                    org.telegram.ui.ActionBar.KiwigramAvatarShape.getRingPath(kiwigramStoryPath, AndroidUtilities.rectTmp, org.telegram.ui.ActionBar.KiwigramAvatarShape.current);
+                    canvas.drawPath(kiwigramStoryPath, backgroundPaint);
+                } else {
+                    canvas.drawCircle(cx, cy, radius + dpf2(1.5f), backgroundPaint);
+                }
             }
 
             canvas.save();
@@ -1848,7 +1856,17 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
                         final Paint paint = StoriesUtilities.getErrorPaint(avatarImage);
                         paint.setStrokeWidth(dp(2));
                         paint.setAlpha((int) (0xFF * failT));
-                        canvas.drawCircle(x + finalSize / 2, y + finalSize / 2, (finalSize / 2 + dp(4)) * params.getScale(), paint);
+                        float rr = (finalSize / 2 + dp(4)) * params.getScale();
+                        if (org.telegram.ui.ActionBar.KiwigramAvatarShape.isCustom()) {
+                            Paint.Join prevJoin = paint.getStrokeJoin();
+                            paint.setStrokeJoin(Paint.Join.ROUND);
+                            AndroidUtilities.rectTmp.set(x + finalSize / 2 - rr, y + finalSize / 2 - rr, x + finalSize / 2 + rr, y + finalSize / 2 + rr);
+                            org.telegram.ui.ActionBar.KiwigramAvatarShape.getRingPath(kiwigramStoryPath, AndroidUtilities.rectTmp, org.telegram.ui.ActionBar.KiwigramAvatarShape.current);
+                            canvas.drawPath(kiwigramStoryPath, paint);
+                            paint.setStrokeJoin(prevJoin);
+                        } else {
+                            canvas.drawCircle(x + finalSize / 2, y + finalSize / 2, rr, paint);
+                        }
                     }
                 }
                 progressWasDrawn = false;

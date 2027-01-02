@@ -108,6 +108,10 @@ public class KiwigramThemeConfig {
     public static final int CHAT_WP_STYLE_WAVES = 3;
     public static final int CHAT_WP_STYLE_ORIGINAL = 4;
     public static final int CHAT_WP_STYLE_M3_SHAPES = 5;
+    public static final int CHAT_WP_STYLE_TOPO = 6;
+    public static final int CHAT_WP_STYLE_MESH_GRAIN = 7;
+    public static final int CHAT_WP_STYLE_DOT_GRID = 8;
+    public static final int CHAT_WP_STYLE_SILK = 9;
 
     public static final String[] GOOGLE_CHAT_PRESET_NAMES = new String[]{
             "Небо", "Киви", "Лаванда", "Сакура", "Закат",
@@ -137,6 +141,15 @@ public class KiwigramThemeConfig {
     private static final String KEY_MOTION_CUES = "kiwigram_motion_cues";
     private static final String KEY_M3_MASTER = "m3_master_enabled";
     private static final String KEY_M3_PLAYER = "m3_player_enabled";
+    private static final String KEY_PURE_AMOLED = "pure_amoled_black";
+    private static final String KEY_FLOATING_CHAT_INPUT = "floating_chat_input";
+    private static final String KEY_KIWI_SEND_LOGO = "kiwi_send_button_logo";
+    private static final String KEY_HIDE_INPUT_GIFT = "hide_input_gift_btn";
+    private static final String KEY_HIDE_INPUT_BOT = "hide_input_bot_btn";
+    private static final String KEY_STICKER_SIZE = "sticker_size_percent";
+    private static final String KEY_HIDE_STICKER_TIME = "hide_sticker_time";
+    private static final String KEY_PROFILE_AVATAR_BLUR = "profile_avatar_blur_cover";
+    private static final String KEY_PROFILE_TINT_BANNER = "profile_tint_from_banner";
 
     private static int monetTintStrength = 100; // 0..200 percent
     private static int monetPaletteStyle = PALETTE_TONAL;
@@ -156,6 +169,15 @@ public class KiwigramThemeConfig {
     private static boolean m3SpringAnimations = true;
     private static boolean m3SmoothTransitions = true;
     private static boolean motionCuesEnabled = false;
+    private static boolean pureAmoledBlack = false;
+    private static boolean floatingChatInput = true;
+    private static boolean kiwiSendButtonLogo = true;
+    private static boolean hideInputGiftButton = false;
+    private static boolean hideInputBotButton = false;
+    private static int stickerSizePercent = 100;
+    private static boolean hideStickerTime = false;
+    private static boolean profileAvatarBlurCover = true;
+    private static boolean profileTintFromBanner = true;
 
     public static final int DEFAULT_ACCENT = 0xFF4F8A24;
 
@@ -324,7 +346,7 @@ public class KiwigramThemeConfig {
         hasCustomHeaderColor = prefs.contains(KEY_CUSTOM_HEADER_COLOR);
         customHeaderColor = prefs.getInt(KEY_CUSTOM_HEADER_COLOR, 0xFF1A202C);
         materialYouMessages = prefs.getBoolean(KEY_MATERIAL_YOU_MESSAGES, true);
-        chatWallpaperStyle = Math.max(CHAT_WP_STYLE_GRADIENT, Math.min(CHAT_WP_STYLE_M3_SHAPES, prefs.getInt(KEY_CHAT_WALLPAPER_STYLE, CHAT_WP_STYLE_GRADIENT)));
+        chatWallpaperStyle = Math.max(CHAT_WP_STYLE_GRADIENT, Math.min(CHAT_WP_STYLE_SILK, prefs.getInt(KEY_CHAT_WALLPAPER_STYLE, CHAT_WP_STYLE_GRADIENT)));
         chatWallpaperPreset = Math.max(-1, Math.min(GOOGLE_CHAT_PRESET_COLORS.length - 1, prefs.getInt(KEY_CHAT_WALLPAPER_PRESET, -1)));
         avatarShape = KiwigramAvatarShape.sanitize(prefs.getInt(KEY_AVATAR_SHAPE + "_" + getCurrentAccountTag(), KiwigramAvatarShape.CIRCLE));
         KiwigramAvatarShape.current = avatarShape;
@@ -348,6 +370,15 @@ public class KiwigramThemeConfig {
         profileBannerPreset = Math.max(0, Math.min(5, prefs.getInt(KEY_PROFILE_BANNER_PRESET, 0)));
         profileBannerBlendWithBg = prefs.getBoolean(KEY_PROFILE_BANNER_BLEND, true);
         profileBannerShowOnOthers = prefs.getBoolean(KEY_PROFILE_BANNER_OTHERS, true);
+        pureAmoledBlack = prefs.getBoolean(KEY_PURE_AMOLED, false);
+        floatingChatInput = prefs.getBoolean(KEY_FLOATING_CHAT_INPUT, true);
+        kiwiSendButtonLogo = prefs.getBoolean(KEY_KIWI_SEND_LOGO, true);
+        hideInputGiftButton = prefs.getBoolean(KEY_HIDE_INPUT_GIFT, false);
+        hideInputBotButton = prefs.getBoolean(KEY_HIDE_INPUT_BOT, false);
+        stickerSizePercent = Math.max(50, Math.min(100, prefs.getInt(KEY_STICKER_SIZE, 100)));
+        hideStickerTime = prefs.getBoolean(KEY_HIDE_STICKER_TIME, false);
+        profileAvatarBlurCover = prefs.getBoolean(KEY_PROFILE_AVATAR_BLUR, true);
+        profileTintFromBanner = prefs.getBoolean(KEY_PROFILE_TINT_BANNER, true);
 
         monetTintStrength = 100;
         monetPaletteStyle = Math.max(PALETTE_TONAL, Math.min(PALETTE_MONOCHROME, prefs.getInt(KEY_MONET_PALETTE_STYLE, PALETTE_TONAL)));
@@ -397,11 +428,121 @@ public class KiwigramThemeConfig {
     }
 
     public static boolean isAmoledDark() {
-        return false;
+        ensureLoaded();
+        return pureAmoledBlack;
     }
 
     public static void setAmoledDark(boolean enabled) {
-        // Removed: Kiwigram always uses Material 3 tonal dark surfaces
+        ensureLoaded();
+        pureAmoledBlack = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) prefs.edit().putBoolean(KEY_PURE_AMOLED, enabled).apply();
+        updateHasAny();
+        notifyThemeChanged();
+    }
+
+    public static boolean isFloatingChatInput() {
+        ensureLoaded();
+        return floatingChatInput;
+    }
+
+    public static void setFloatingChatInput(boolean enabled) {
+        ensureLoaded();
+        floatingChatInput = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) prefs.edit().putBoolean(KEY_FLOATING_CHAT_INPUT, enabled).apply();
+        notifyThemeChanged();
+    }
+
+    public static boolean isKiwiSendButtonLogo() {
+        ensureLoaded();
+        return kiwiSendButtonLogo;
+    }
+
+    public static void setKiwiSendButtonLogo(boolean enabled) {
+        ensureLoaded();
+        kiwiSendButtonLogo = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) prefs.edit().putBoolean(KEY_KIWI_SEND_LOGO, enabled).apply();
+        notifyThemeChanged();
+    }
+
+    public static boolean isHideInputGiftButton() {
+        ensureLoaded();
+        return hideInputGiftButton;
+    }
+
+    public static void setHideInputGiftButton(boolean enabled) {
+        ensureLoaded();
+        hideInputGiftButton = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) prefs.edit().putBoolean(KEY_HIDE_INPUT_GIFT, enabled).apply();
+        notifyThemeChanged();
+    }
+
+    public static boolean isHideInputBotButton() {
+        ensureLoaded();
+        return hideInputBotButton;
+    }
+
+    public static void setHideInputBotButton(boolean enabled) {
+        ensureLoaded();
+        hideInputBotButton = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) prefs.edit().putBoolean(KEY_HIDE_INPUT_BOT, enabled).apply();
+        notifyThemeChanged();
+    }
+
+    public static int getStickerSizePercent() {
+        ensureLoaded();
+        return stickerSizePercent;
+    }
+
+    public static void setStickerSizePercent(int percent) {
+        ensureLoaded();
+        stickerSizePercent = Math.max(50, Math.min(100, percent));
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) prefs.edit().putInt(KEY_STICKER_SIZE, stickerSizePercent).apply();
+        notifyThemeChanged();
+    }
+
+    public static boolean isHideStickerTime() {
+        ensureLoaded();
+        return hideStickerTime;
+    }
+
+    public static void setHideStickerTime(boolean enabled) {
+        ensureLoaded();
+        hideStickerTime = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) prefs.edit().putBoolean(KEY_HIDE_STICKER_TIME, enabled).apply();
+        notifyThemeChanged();
+    }
+
+    public static boolean isProfileAvatarBlurCover() {
+        ensureLoaded();
+        return profileAvatarBlurCover;
+    }
+
+    public static void setProfileAvatarBlurCover(boolean enabled) {
+        ensureLoaded();
+        profileAvatarBlurCover = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) prefs.edit().putBoolean(KEY_PROFILE_AVATAR_BLUR, enabled).apply();
+        notifyThemeChanged();
+    }
+
+    public static boolean isProfileTintFromBanner() {
+        ensureLoaded();
+        return profileTintFromBanner;
+    }
+
+    public static void setProfileTintFromBanner(boolean enabled) {
+        ensureLoaded();
+        profileTintFromBanner = enabled;
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) prefs.edit().putBoolean(KEY_PROFILE_TINT_BANNER, enabled).apply();
+        notifyThemeChanged();
     }
 
     public static boolean isWallpaperColorsSupported() {
@@ -911,7 +1052,7 @@ public class KiwigramThemeConfig {
 
     public static void setChatWallpaperStyle(int style) {
         ensureLoaded();
-        chatWallpaperStyle = Math.max(CHAT_WP_STYLE_GRADIENT, Math.min(CHAT_WP_STYLE_M3_SHAPES, style));
+        chatWallpaperStyle = Math.max(CHAT_WP_STYLE_GRADIENT, Math.min(CHAT_WP_STYLE_SILK, style));
         SharedPreferences prefs = getPrefs();
         if (prefs != null) prefs.edit().putInt(KEY_CHAT_WALLPAPER_STYLE, chatWallpaperStyle).apply();
         notifyThemeChanged();
@@ -923,6 +1064,10 @@ public class KiwigramThemeConfig {
             case CHAT_WP_STYLE_ORBS: return "Сферы";
             case CHAT_WP_STYLE_WAVES: return "Волны";
             case CHAT_WP_STYLE_M3_SHAPES: return "Фигуры M3";
+            case CHAT_WP_STYLE_TOPO: return "Топография";
+            case CHAT_WP_STYLE_MESH_GRAIN: return "Mesh-зерно";
+            case CHAT_WP_STYLE_DOT_GRID: return "Сетка точек";
+            case CHAT_WP_STYLE_SILK: return "Шёлк";
             case CHAT_WP_STYLE_ORIGINAL: return "Оригинал ТГ";
             case CHAT_WP_STYLE_GRADIENT:
             default: return "Градиент";
@@ -2451,6 +2596,28 @@ public class KiwigramThemeConfig {
                 }
             }
         } else if (!customAtThemeSurfaces && isDark) {
+            if (pureAmoledBlack && !hasCustomBgColor) {
+                if (key == Theme.key_windowBackgroundGray
+                        || key == Theme.key_dialogBackgroundGray
+                        || key == Theme.key_actionBarDefault
+                        || key == Theme.key_actionBarDefaultArchived
+                        || key == Theme.key_chat_wallpaper
+                        || key == Theme.key_chat_messagePanelBackground
+                        || key == Theme.key_glass_targetMainTopPanel) {
+                    return 0xFF000000;
+                }
+                if (key == Theme.key_windowBackgroundWhite
+                        || key == Theme.key_dialogBackground
+                        || key == Theme.key_actionBarDefaultSubmenuBackground) {
+                    return 0xFF0C0E0D;
+                }
+                if (key == Theme.key_glass_targetMainTabs) {
+                    return 0xFF0A0C0B;
+                }
+                if (key == Theme.key_chats_pinnedOverlay) {
+                    return 0xFF080A09;
+                }
+            }
             if (key == Theme.key_windowBackgroundGray
                     || key == Theme.key_dialogBackgroundGray
                     || key == Theme.key_actionBarDefault

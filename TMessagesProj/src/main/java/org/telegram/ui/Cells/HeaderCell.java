@@ -11,6 +11,7 @@ package org.telegram.ui.Cells;
 import android.animation.Animator;
 import android.animation.ObjectAnimator;
 import android.content.Context;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -45,6 +46,8 @@ public class HeaderCell extends FrameLayout {
     private int height = 40;
     private final Theme.ResourcesProvider resourcesProvider;
     private final boolean animated;
+    private Drawable kiwigramSavedBackground;
+    private boolean kiwigramSuppressingBg;
 
     public HeaderCell(Context context) {
         this(context, Theme.key_windowBackgroundWhiteBlueHeader, 20, 7, false, null);
@@ -240,5 +243,43 @@ public class HeaderCell extends FrameLayout {
 
     private int getThemedColor(int key) {
         return Theme.getColor(key, resourcesProvider);
+    }
+
+    private boolean shouldSuppressBackgroundInPixelSections() {
+        return !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()
+                && getParent() instanceof org.telegram.ui.Components.RecyclerListView
+                && ((org.telegram.ui.Components.RecyclerListView) getParent()).hasSections();
+    }
+
+    private void updatePixelSectionBackground() {
+        boolean suppress = shouldSuppressBackgroundInPixelSections();
+        Drawable target = suppress ? null : kiwigramSavedBackground;
+        if (getBackground() != target) {
+            kiwigramSuppressingBg = true;
+            super.setBackground(target);
+            kiwigramSuppressingBg = false;
+        }
+    }
+
+    @Override
+    public void setBackground(Drawable background) {
+        if (kiwigramSuppressingBg) {
+            super.setBackground(background);
+            return;
+        }
+        kiwigramSavedBackground = background;
+        if (shouldSuppressBackgroundInPixelSections()) {
+            kiwigramSuppressingBg = true;
+            super.setBackground(null);
+            kiwigramSuppressingBg = false;
+        } else {
+            super.setBackground(background);
+        }
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        updatePixelSectionBackground();
     }
 }

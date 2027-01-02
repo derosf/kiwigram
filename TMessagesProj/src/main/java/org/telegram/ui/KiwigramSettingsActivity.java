@@ -32,6 +32,7 @@ public class KiwigramSettingsActivity extends BaseFragment {
     private static final int ID_PRIVACY = 3;
     private static final int ID_ABOUT = 4;
     private static final int ID_DEV_TOOLS = 5;
+    private static final int ID_ARCADE = 6;
 
     private UniversalRecyclerView listView;
     private FrameLayout headerCard;
@@ -103,9 +104,6 @@ public class KiwigramSettingsActivity extends BaseFragment {
     }
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        if (KiwigramFeaturesConfig.isOneHandedMode()) {
-            items.add(UItem.asSpace(dp(72)));
-        }
         if (headerCard != null) {
             items.add(UItem.asCustomShadow(headerCard, LayoutHelper.WRAP_CONTENT));
         }
@@ -114,6 +112,7 @@ public class KiwigramSettingsActivity extends BaseFragment {
         items.add(UItem.asButton(ID_APPEARANCE, org.telegram.messenger.R.drawable.ms_kiwi_palette, "Внешний вид"));
         items.add(UItem.asButton(ID_FEATURES, org.telegram.messenger.R.drawable.ms_kiwi_tune, "Функции"));
         items.add(UItem.asButton(ID_PRIVACY, org.telegram.messenger.R.drawable.ms_settings_privacy, "Приватность и защита"));
+        items.add(UItem.asButton(ID_ARCADE, org.telegram.messenger.R.drawable.ms_kiwi_games, "Игровой уголок"));
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("О приложении"));
@@ -135,6 +134,9 @@ public class KiwigramSettingsActivity extends BaseFragment {
                 break;
             case ID_PRIVACY:
                 presentFragment(new KiwigramPrivacyActivity());
+                break;
+            case ID_ARCADE:
+                presentFragment(new KiwigramArcadeHubActivity());
                 break;
             case ID_ABOUT:
                 presentFragment(new KiwigramAboutActivity());

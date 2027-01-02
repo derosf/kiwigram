@@ -156,6 +156,12 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
         availableIcons.add(LauncherIconController.LauncherIcon.DEFAULT);
         availableIcons.add(LauncherIconController.LauncherIcon.AQUA);
         availableIcons.add(LauncherIconController.LauncherIcon.NOX);
+        availableIcons.add(LauncherIconController.LauncherIcon.KIWI_GREEN);
+        availableIcons.add(LauncherIconController.LauncherIcon.KIWI_BLUE);
+        availableIcons.add(LauncherIconController.LauncherIcon.KIWI_RED);
+        availableIcons.add(LauncherIconController.LauncherIcon.KIWI_PURPLE);
+        availableIcons.add(LauncherIconController.LauncherIcon.KIWI_GOLD);
+        availableIcons.add(LauncherIconController.LauncherIcon.KIWI_MONET);
         getAdapter().notifyDataSetChanged();
         invalidateItemDecorations();
 
@@ -303,6 +309,18 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
                     titleView.setText("Синий неон");
                 } else if (icon == LauncherIconController.LauncherIcon.NOX) {
                     titleView.setText("Тёмный");
+                } else if (icon == LauncherIconController.LauncherIcon.KIWI_GREEN) {
+                    titleView.setText("Неон Киви");
+                } else if (icon == LauncherIconController.LauncherIcon.KIWI_BLUE) {
+                    titleView.setText("Сапфир");
+                } else if (icon == LauncherIconController.LauncherIcon.KIWI_RED) {
+                    titleView.setText("Рубин");
+                } else if (icon == LauncherIconController.LauncherIcon.KIWI_PURPLE) {
+                    titleView.setText("Аметист");
+                } else if (icon == LauncherIconController.LauncherIcon.KIWI_GOLD) {
+                    titleView.setText("Янтарь");
+                } else if (icon == LauncherIconController.LauncherIcon.KIWI_MONET) {
+                    titleView.setText("Material You");
                 } else {
                     titleView.setText(LocaleController.getString(icon.title));
                 }

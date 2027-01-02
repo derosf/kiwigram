@@ -5169,6 +5169,13 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         giftButton = new ImageView(getContext()) {
             @Override
+            public void setVisibility(int visibility) {
+                if (visibility == VISIBLE && org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideInputGiftButton()) {
+                    visibility = GONE;
+                }
+                super.setVisibility(visibility);
+            }
+            @Override
             protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
                 super.onLayout(changed, left, top, right, bottom);
                 post(ChatActivityEnterView.this::checkBirthdayHint);
@@ -5315,6 +5322,13 @@ public class ChatActivityEnterView extends FrameLayout implements
             return;
         }
         botButton = new ImageView(getContext()) {
+            @Override
+            public void setVisibility(int visibility) {
+                if (visibility == VISIBLE && org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideInputBotButton()) {
+                    visibility = GONE;
+                }
+                super.setVisibility(visibility);
+            }
             @Override
             public void setAlpha(float alpha) {
                 super.setAlpha(alpha);
@@ -7264,7 +7278,8 @@ public class ChatActivityEnterView extends FrameLayout implements
     public boolean shouldDrawRecordedAudioPanelInParent;
     public boolean isStories;
 
-    Paint backgroundPaint = new Paint();
+    Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint kiwigramFloatingBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float composeShadowAlpha = 1f;
     @Override
     protected void onDraw(Canvas canvas) {
@@ -7281,6 +7296,29 @@ public class ChatActivityEnterView extends FrameLayout implements
             top += (1f - getTopViewEnterProgress()) * topView.getLayoutParams().height;
         }
         int bottom = top + Theme.chat_composeShadowDrawable.getIntrinsicHeight();
+
+        if (!isStories && org.telegram.ui.ActionBar.KiwigramThemeConfig.isFloatingChatInput()) {
+            float insetX = dp(8);
+            float topY = bottom + dp(3);
+            float botY = getHeight() - dp(4);
+            if (botY > topY + dp(20)) {
+                float rad = Math.min(dp(24), (botY - topY) * 0.5f);
+                boolean dark = Theme.isCurrentThemeDark();
+                int fill = getThemedColor(Theme.key_chat_messagePanelBackground);
+                if (dark && org.telegram.ui.ActionBar.KiwigramThemeConfig.isAmoledDark()) {
+                    fill = 0xFF111413;
+                }
+                backgroundPaint.setColor(fill);
+                AndroidUtilities.rectTmp.set(insetX, topY, getWidth() - insetX, botY);
+                canvas.drawRoundRect(AndroidUtilities.rectTmp, rad, rad, backgroundPaint);
+
+                kiwigramFloatingBorderPaint.setStyle(Paint.Style.STROKE);
+                kiwigramFloatingBorderPaint.setStrokeWidth(dp(1));
+                kiwigramFloatingBorderPaint.setColor(dark ? 0x22FFFFFF : 0x18000000);
+                canvas.drawRoundRect(AndroidUtilities.rectTmp, rad, rad, kiwigramFloatingBorderPaint);
+                return;
+            }
+        }
 
         if (withComposeShadowDrawable) {
             Theme.chat_composeShadowDrawable.setAlpha((int) (composeShadowAlpha * 0xFF));
@@ -20163,6 +20201,56 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
 
         private Drawable ephemeralOutlineDrawable;
+        private Drawable kiwigramSendKiwiDrawable;
+        private final Path kiwigramSendClipPath = new Path();
+
+        private boolean useKiwigramSendLogo(boolean inactive) {
+            return !inactive
+                    && !isInScheduleMode()
+                    && resId == R.drawable.send_plane_24
+                    && org.telegram.ui.ActionBar.KiwigramThemeConfig.isKiwiSendButtonLogo();
+        }
+
+        private void drawKiwigramSendLogo(Canvas canvas, float cx, float cy, float clipRadius, int tintColor, int alpha) {
+            if (kiwigramSendKiwiDrawable == null) {
+                try {
+                    kiwigramSendKiwiDrawable = getContext().getResources().getDrawable(R.drawable.kiwigram_send_kiwi).mutate();
+                } catch (Throwable ignored) {
+                    return;
+                }
+            }
+            if (kiwigramSendKiwiDrawable == null || alpha <= 0) return;
+            final float safeR = Math.max(dp(11), clipRadius);
+            final float half = Math.min(dp(12.5f), safeR * 0.72f);
+            kiwigramSendClipPath.rewind();
+            kiwigramSendClipPath.addCircle(cx, cy, safeR, Path.Direction.CW);
+            canvas.save();
+            canvas.clipPath(kiwigramSendClipPath);
+            kiwigramSendKiwiDrawable.setColorFilter(new PorterDuffColorFilter(tintColor, PorterDuff.Mode.SRC_IN));
+            kiwigramSendKiwiDrawable.setAlpha(alpha);
+            kiwigramSendKiwiDrawable.setBounds(
+                    Math.round(cx - half), Math.round(cy - half),
+                    Math.round(cx + half), Math.round(cy + half)
+            );
+            kiwigramSendKiwiDrawable.draw(canvas);
+            canvas.restore();
+        }
+
+        private int resolveKiwigramSendTint(boolean overAccentCircle) {
+            final int accent = getFillColor();
+            if (!overAccentCircle) {
+                return accent;
+            }
+            final int bg = backgroundPaint.getColor();
+            if (Color.alpha(bg) >= 160) {
+                float[] hsv = new float[3];
+                Color.colorToHSV(bg, hsv);
+                if (hsv[1] >= 0.22f) {
+                    return org.telegram.ui.ActionBar.KiwigramThemeConfig.getOnAccentColor(bg);
+                }
+            }
+            return accent;
+        }
 
         @Override
         protected void onDraw(@NonNull Canvas canvas) {
@@ -20219,9 +20307,23 @@ public class ChatActivityEnterView extends FrameLayout implements
                     canvas.translate(0, aiFx.planeDy());
                     canvas.rotate(aiFx.planeRot(), x + drawable.getIntrinsicWidth() / 2f, y + drawable.getIntrinsicHeight() / 2f);
                 }
-                drawable.setBounds(x, y, x + drawable.getIntrinsicWidth(), y + drawable.getIntrinsicHeight());
-                drawable.setAlpha((int) (0xFF * (1.0f - priceProgress) * lerp(1f, 0.6f, iconDimT.set(iconDimmed))));
-                drawable.draw(canvas);
+                if (useKiwigramSendLogo(inactive)) {
+                    final float lcx = isNewDesignSendButton
+                            ? (backgroundRect.right - backgroundRect.height() / 2f)
+                            : (x + drawable.getIntrinsicWidth() / 2f);
+                    final float lcy = isNewDesignSendButton
+                            ? backgroundRect.centerY()
+                            : (y + drawable.getIntrinsicHeight() / 2f);
+                    final float clipR = isNewDesignSendButton
+                            ? (backgroundRect.height() / 2f - dp(1))
+                            : dp(18);
+                    final int logoAlpha = (int) (0xFF * (1.0f - priceProgress) * lerp(1f, 0.6f, iconDimT.set(iconDimmed)));
+                    drawKiwigramSendLogo(canvas, lcx, lcy, clipR, resolveKiwigramSendTint(isNewDesignSendButton), logoAlpha);
+                } else {
+                    drawable.setBounds(x, y, x + drawable.getIntrinsicWidth(), y + drawable.getIntrinsicHeight());
+                    drawable.setAlpha((int) (0xFF * (1.0f - priceProgress) * lerp(1f, 0.6f, iconDimT.set(iconDimmed))));
+                    drawable.draw(canvas);
+                }
                 canvas.restore();
             }
             if (aiFxOn && openProgress < 1) aiFx.drawOver(canvas, backgroundRect, drawableColor, backgroundPaint.getColor()); // [AI-ALWAYS]
@@ -20332,7 +20434,14 @@ public class ChatActivityEnterView extends FrameLayout implements
                     restIconT = drawableInverse.getBounds().top;
                     restValid = true;
                 }
-                drawableInverse.draw(canvas);
+                if (useKiwigramSendLogo(inactive)) {
+                    final float lcx = circleWidth > 0 ? (right - w / 2.0f) : (x + drawable.getIntrinsicWidth() / 2f);
+                    final float lcy = circleWidth > 0 ? cy : (y + drawable.getIntrinsicHeight() / 2f);
+                    final int invAlpha = (int) (0xFF * (1f - loadingShown) * (1f - priceProgress));
+                    drawKiwigramSendLogo(canvas, lcx, lcy, Math.min(w, h) / 2f - dp(1), resolveKiwigramSendTint(true), invAlpha);
+                } else {
+                    drawableInverse.draw(canvas);
+                }
                 if (aiFxOn && loadingShown <= 0f && priceProgress <= 0f && w > 0) { // [AI-SEND-PREVIEW] the open (preview) circle sparkles too
                     aiOpenRect.set(right - w, cy - h / 2.0f, right, cy + h / 2.0f);
                     aiFx.drawOver(canvas, aiOpenRect, drawableColor, backgroundPaint.getColor());

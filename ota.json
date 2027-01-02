@@ -1,7 +1,7 @@
 {
-  "version": "1.7",
+  "version": "1.8",
   "versionCode": 107,
-  "apkUrl": "",
-  "changelog": "Kiwigram 1.7 — Material 3 Expressive плеер, мини-плеер в цвет обложки, плавные переходы, антиукачивание и новые пасхалки.",
+  "apkUrl": "https://github.com/derosf/kiwigram/releases/download/v1.8/Kiwigram-1.8.apk",
+  "changelog": "Kiwigram 1.8\nЧто изменилось/добавилось?\n-Улучшен MD3 плеер\n-Поддержка 120гц\n-Более удобное распределение настроек\n-Новые иконки\n-Новые мини-игры с киви\nИ многое другое....",
   "mandatory": false
 }

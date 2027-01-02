@@ -7122,11 +7122,15 @@ public class ChatActivity extends BaseFragment implements
                 textSelectionHelper.onParentScrolled();
                 emojiAnimationsOverlay.onScrolled(dy);
                 ReactionsEffectOverlay.onScrolled(dy);
-                if (dy != 0 && org.telegram.ui.ActionBar.KiwigramThemeConfig.shouldUseMaterialYouChatWallpaper()
-                        && org.telegram.ui.ActionBar.KiwigramThemeConfig.getChatWallpaperStyle() == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_WP_STYLE_M3_SHAPES) {
-                    org.telegram.ui.ActionBar.KiwigramThemeConfig.getMaterialYouWallpaperDrawable().onChatScrolled(dy);
-                    if (contentView != null) {
-                        contentView.invalidate();
+                if (dy != 0 && org.telegram.ui.ActionBar.KiwigramThemeConfig.shouldUseMaterialYouChatWallpaper()) {
+                    int wpStyle = org.telegram.ui.ActionBar.KiwigramThemeConfig.getChatWallpaperStyle();
+                    if (wpStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_WP_STYLE_M3_SHAPES
+                            || wpStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_WP_STYLE_TOPO
+                            || wpStyle == org.telegram.ui.ActionBar.KiwigramThemeConfig.CHAT_WP_STYLE_SILK) {
+                        org.telegram.ui.ActionBar.KiwigramThemeConfig.getMaterialYouWallpaperDrawable().onChatScrolled(dy);
+                        if (contentView != null) {
+                            contentView.invalidate();
+                        }
                     }
                 }
                 checkTranslation(false);

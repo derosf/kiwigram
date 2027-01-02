@@ -39,7 +39,13 @@ public class LauncherIconController {
         AQUA("AquaIcon", R.drawable.icon_4_background_sa, R.mipmap.icon_4_foreground_sa, R.string.AppIconAqua),
         PREMIUM("PremiumIcon", R.drawable.icon_3_background_sa, R.mipmap.icon_3_foreground_sa, R.string.AppIconPremium, true),
         TURBO("TurboIcon", R.drawable.icon_5_background_sa, R.mipmap.icon_5_foreground_sa, R.string.AppIconTurbo, true),
-        NOX("NoxIcon", R.drawable.icon_2_background_kiwi, R.mipmap.icon_2_foreground_sa, R.string.AppIconNox, false);
+        NOX("NoxIcon", R.drawable.icon_2_background_kiwi, R.mipmap.icon_2_foreground_sa, R.string.AppIconNox, false),
+        KIWI_GREEN("KiwiGreenIcon", R.drawable.icon_7_background_kiwi, R.mipmap.icon_7_foreground_sa, R.string.AppIconDefault, false),
+        KIWI_BLUE("KiwiBlueIcon", R.drawable.icon_8_background_kiwi, R.mipmap.icon_8_foreground_sa, R.string.AppIconAqua, false),
+        KIWI_RED("KiwiRedIcon", R.drawable.icon_9_background_kiwi, R.mipmap.icon_9_foreground_sa, R.string.AppIconTurbo, false),
+        KIWI_PURPLE("KiwiPurpleIcon", R.drawable.icon_10_background_kiwi, R.mipmap.icon_10_foreground_sa, R.string.AppIconPremium, false),
+        KIWI_GOLD("KiwiGoldIcon", R.drawable.icon_11_background_kiwi, R.mipmap.icon_11_foreground_sa, R.string.AppIconVintage, false),
+        KIWI_MONET("KiwiMonetIcon", R.drawable.icon_12_background_monet, R.drawable.icon_12_foreground_monet, R.string.AppIconDefault, false);
 
         public final String key;
         public final int background;

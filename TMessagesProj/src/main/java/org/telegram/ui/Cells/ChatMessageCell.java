@@ -9034,6 +9034,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     } else {
                         maxHeight = maxWidth = (int) (Math.min(getParentWidth(), AndroidUtilities.displaySize.y) * 0.5f);
                     }
+                    final int kiwigramStickerPct = org.telegram.ui.ActionBar.KiwigramThemeConfig.getStickerSizePercent();
+                    if (kiwigramStickerPct < 100) {
+                        float scale = kiwigramStickerPct / 100f;
+                        maxWidth = Math.max(dp(48), Math.round(maxWidth * scale));
+                        maxHeight = Math.max(dp(48), maxHeight * scale);
+                    }
                     String filter;
                     if (messageObject.isAnimatedEmoji() || messageObject.isDice()) {
                         float zoom = MessagesController.getInstance(currentAccount).config.animatedEmojisZoom.get();
@@ -21871,6 +21877,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private void drawTimeInternal(Canvas canvas, float alpha, boolean fromParent, float timeX, StaticLayout timeLayout, float timeWidth, boolean drawSelectionBackground) {
+        if (org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideStickerTime()
+                && currentMessageObject != null
+                && (currentMessageObject.isAnyKindOfSticker() || currentMessageObject.type == MessageObject.TYPE_EMOJIS)) {
+            return;
+        }
         if ((!drawTime || groupPhotoInvisible) && shouldDrawTimeOnMedia() || timeLayout == null || (currentMessageObject.deleted && currentPosition != null) || currentMessageObject.type == MessageObject.TYPE_PHONE_CALL) {
             return;
         }

@@ -1749,6 +1749,74 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         private final Paint kiwigramScrimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Matrix kiwigramBannerMatrix = new Matrix();
         private int lastBannerScrimH = -1;
+        private android.graphics.Bitmap kiwigramBlurredAvatarSrc;
+        private android.graphics.Bitmap kiwigramBlurredAvatarBmp;
+        private Object kiwigramTintSourceKey;
+        private int kiwigramLastTintColor = 0;
+
+        private android.graphics.Bitmap getOrCreateKiwigramBlurredAvatar() {
+            if (avatarImage == null || avatarImage.getImageReceiver() == null) return null;
+            android.graphics.Bitmap src = avatarImage.getImageReceiver().getBitmap();
+            if (src == null || src.isRecycled() || src.getWidth() <= 0 || src.getHeight() <= 0) return null;
+            if (src == kiwigramBlurredAvatarSrc && kiwigramBlurredAvatarBmp != null && !kiwigramBlurredAvatarBmp.isRecycled()) {
+                return kiwigramBlurredAvatarBmp;
+            }
+            try {
+                final int sz = 72;
+                android.graphics.Bitmap small = android.graphics.Bitmap.createBitmap(sz, sz, android.graphics.Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(small);
+                Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+                c.drawBitmap(src, new android.graphics.Rect(0, 0, src.getWidth(), src.getHeight()), new android.graphics.Rect(0, 0, sz, sz), p);
+                Utilities.stackBlurBitmap(small, 6);
+                kiwigramBlurredAvatarSrc = src;
+                kiwigramBlurredAvatarBmp = small;
+                return small;
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
+
+        private void applyKiwigramDynamicHeaderTint(Object sourceKey, android.graphics.Bitmap bmp, int[] presetColors) {
+            if (!org.telegram.ui.ActionBar.KiwigramThemeConfig.isProfileTintFromBanner()) {
+                return;
+            }
+            if (sourceKey != null && sourceKey.equals(kiwigramTintSourceKey) && kiwigramLastTintColor != 0) {
+                return;
+            }
+            int dom = 0;
+            if (bmp != null && !bmp.isRecycled()) {
+                Integer extracted = org.telegram.ui.ActionBar.KiwigramColorExtractor.extractDominantVibrantColor(bmp);
+                if (extracted != null) {
+                    dom = extracted;
+                }
+            } else if (presetColors != null && presetColors.length >= 2) {
+                dom = ColorUtils.blendARGB(presetColors[0], presetColors[1], 0.35f);
+            }
+            if (dom == 0) return;
+            kiwigramTintSourceKey = sourceKey;
+            kiwigramLastTintColor = dom;
+
+            boolean dark = Theme.isCurrentThemeDark();
+            int c1 = dark ? org.telegram.ui.ActionBar.KiwigramThemeConfig.darkenColor(dom, 0.52f)
+                    : ColorUtils.blendARGB(dom, 0xFF101820, 0.20f);
+            int c2 = dark ? org.telegram.ui.ActionBar.KiwigramThemeConfig.darkenColor(dom, 0.34f)
+                    : org.telegram.ui.ActionBar.KiwigramThemeConfig.darkenColor(dom, 0.78f);
+            hasColorById = true;
+            color1 = c1;
+            color2 = c2;
+            actionBarBackgroundColor = ColorUtils.blendARGB(c1, c2, 0.25f);
+            btnColor = Theme.multAlpha(dom, dark ? 0.38f : 0.32f);
+            if (actionsView != null) {
+                actionsView.setActionsColor(btnColor, true);
+            }
+            if (musicView != null) {
+                musicView.setButtonColor(btnColor, true);
+            }
+            if (buttonsGlass != null) {
+                buttonsGlass.setButtonColor(btnColor, true);
+            }
+            updateContentLight(false);
+        }
 
         private void drawKiwigramProfileBanner(Canvas canvas, int width, int height, android.graphics.Bitmap bmp, int[] presetColors) {
             if (width <= 0 || height <= 0) return;
@@ -1873,19 +1941,24 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         canvas.drawRect(0, 0, getMeasuredWidth(), y1, backgroundPaint);
                     }
                 }
-                // Kiwigram custom profile banner: own profile OR other Kiwigram users' synced banner from bio tag
+                // Kiwigram custom profile banner: own profile OR other Kiwigram users' synced banner OR blurred avatar cover
+                boolean kiwigramBannerDrawn = false;
                 if (userId != 0 && userId == getUserConfig().getClientUserId()
                         && org.telegram.ui.ActionBar.KiwigramThemeConfig.hasCustomProfileBanner()) {
                     int bMode = org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerMode();
                     if (bMode == org.telegram.ui.ActionBar.KiwigramThemeConfig.PROFILE_BANNER_CUSTOM) {
                         android.graphics.Bitmap bmp = org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerBitmap();
                         if (bmp != null && !bmp.isRecycled()) {
+                            applyKiwigramDynamicHeaderTint(bmp, bmp, null);
                             drawKiwigramProfileBanner(canvas, getMeasuredWidth(), y1, bmp, null);
+                            kiwigramBannerDrawn = true;
                         }
                     } else if (bMode == org.telegram.ui.ActionBar.KiwigramThemeConfig.PROFILE_BANNER_PRESET) {
-                        int[] cols = org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerPresetColors(
-                                org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerPreset());
+                        int presetIdx = org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerPreset();
+                        int[] cols = org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerPresetColors(presetIdx);
+                        applyKiwigramDynamicHeaderTint("own_preset_" + presetIdx, null, cols);
                         drawKiwigramProfileBanner(canvas, getMeasuredWidth(), y1, null, cols);
+                        kiwigramBannerDrawn = true;
                     }
                 } else if (userId != 0 && userId != getUserConfig().getClientUserId()
                         && userInfo != null && org.telegram.ui.ActionBar.KiwigramBannerSync.isShowOthers()) {
@@ -1896,12 +1969,25 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             android.graphics.Bitmap rBmp = org.telegram.ui.ActionBar.KiwigramBannerSync.getRemoteBannerBitmap(
                                     remote, this::invalidate);
                             if (rBmp != null && !rBmp.isRecycled()) {
+                                applyKiwigramDynamicHeaderTint(rBmp, rBmp, null);
                                 drawKiwigramProfileBanner(canvas, getMeasuredWidth(), y1, rBmp, null);
+                                kiwigramBannerDrawn = true;
                             }
                         } else {
                             int[] cols = org.telegram.ui.ActionBar.KiwigramThemeConfig.getProfileBannerPresetColors(remote.presetIndex);
+                            applyKiwigramDynamicHeaderTint("remote_preset_" + remote.presetIndex, null, cols);
                             drawKiwigramProfileBanner(canvas, getMeasuredWidth(), y1, null, cols);
+                            kiwigramBannerDrawn = true;
                         }
+                    }
+                }
+                if (!kiwigramBannerDrawn && org.telegram.ui.ActionBar.KiwigramThemeConfig.isProfileAvatarBlurCover()) {
+                    android.graphics.Bitmap blurAv = getOrCreateKiwigramBlurredAvatar();
+                    if (blurAv != null && !blurAv.isRecycled()) {
+                        if (!hasColorById) {
+                            applyKiwigramDynamicHeaderTint(kiwigramBlurredAvatarSrc, blurAv, null);
+                        }
+                        drawKiwigramProfileBanner(canvas, getMeasuredWidth(), y1, blurAv, null);
                     }
                 }
                 if (hasEmoji && !capturing) {

@@ -7254,6 +7254,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     @Override
     protected void onResume() {
         super.onResume();
+        org.telegram.messenger.KiwigramPerformanceManager.applyRefreshRate(this);
+        org.telegram.messenger.KiwigramPerformanceManager.refreshPowerStateNow();
+        org.telegram.messenger.KiwigramPerformanceManager.warmUpInBackground();
         WidgetMedia.onAppPaused(false);
         isResumed = true;
         PipCoordinator.getInstance().onActivityResume(this);
@@ -8667,6 +8670,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     @Override
     public void onLowMemory() {
         super.onLowMemory();
+        org.telegram.messenger.KiwigramPerformanceManager.onMemoryTrim();
         if (actionBarLayout != null) {
             actionBarLayout.onLowMemory();
             if (AndroidUtilities.isTablet()) {

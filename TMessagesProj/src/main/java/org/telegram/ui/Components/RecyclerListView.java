@@ -4141,6 +4141,63 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     public Drawable getClipBackground(View child, boolean forceRound) {
         if (child.getParent() != this || !hasSections() || !isVisualSectionItem(child)) return null;
 
+        if (sectionRadius > 0 && !org.telegram.ui.ActionBar.KiwigramThemeConfig.isClassicSettingsLayout()
+                && (sectionsItemDecoration != null || bitmapSectionsItemDecoration != null)
+                && isExpressiveSectionView(child)) {
+            boolean prev, next;
+            int position = getChildAdapterPosition(child);
+            if (position == RecyclerView.NO_POSITION) {
+                prev = next = false;
+            } else {
+                final View prevChild = findViewByPosition(position - 1);
+                final View nextChild = findViewByPosition(position + 1);
+                prev = prevChild != null ? isExpressiveSectionView(prevChild) : hasAbove(child, indexOfChild(child));
+                next = nextChild != null ? isExpressiveSectionView(nextChild) : hasBelow(child, indexOfChild(child));
+            }
+            final boolean hideDivs = org.telegram.ui.ActionBar.KiwigramThemeConfig.isHideDividers();
+            final float outerR = dp(org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp());
+            final float innerR = hideDivs ? 0f : dp(Math.min(6, org.telegram.messenger.KiwigramFeaturesConfig.getGlobalCornerRadiusDp() / 3));
+            final float halfGap = hideDivs ? 0f : dp(1.4f);
+
+            final float left = Math.max(child.getX(), getPaddingLeft() + sectionPadding);
+            final float right = Math.min(child.getX() + child.getWidth(), getWidth() - getPaddingRight() - sectionPadding);
+            final float topY = Math.max(applyPaddingToSections ? getPaddingTop() : 0, top(child) + (!prev ? 0f : halfGap));
+            final float botY = Math.min(getHeight() - (applyPaddingToSections ? getPaddingBottom() : 0), bottom(child) - (!next ? 0f : halfGap));
+            if (right > left && botY > topY) {
+                final RectF segRect = new RectF(left, topY, right, botY);
+                final float topR = (!prev || forceRound) ? outerR : innerR;
+                final float botR = (!next || forceRound) ? outerR : innerR;
+                final Path segPath = new Path();
+                if (topR > 0f || botR > 0f) {
+                    segPath.addRoundRect(segRect, new float[]{topR, topR, topR, topR, botR, botR, botR, botR}, Path.Direction.CW);
+                } else {
+                    segPath.addRect(segRect, Path.Direction.CW);
+                }
+                return new Drawable() {
+                    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    @Override
+                    public void draw(@NonNull Canvas canvas) {
+                        canvas.save();
+                        canvas.translate(-child.getX(), -child.getY());
+                        canvas.clipPath(segPath);
+                        paint.setColor(ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider), paint.getAlpha()));
+                        canvas.drawRect(segRect, paint);
+                        canvas.restore();
+                    }
+                    @Override
+                    public void setAlpha(int alpha) {
+                        paint.setAlpha(alpha);
+                    }
+                    @Override
+                    public void setColorFilter(@Nullable ColorFilter colorFilter) {}
+                    @Override
+                    public int getOpacity() {
+                        return PixelFormat.TRANSLUCENT;
+                    }
+                };
+            }
+        }
+
         boolean prev, next;
         int position = getChildAdapterPosition(child);
         if (position == RecyclerView.NO_POSITION) {

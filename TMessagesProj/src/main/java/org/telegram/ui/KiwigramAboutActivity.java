@@ -43,7 +43,7 @@ import java.util.Random;
  */
 public class KiwigramAboutActivity extends BaseFragment {
 
-    public static final String KIWIGRAM_VERSION = "1.7";
+    public static final String KIWIGRAM_VERSION = "1.8";
 
     private static final String[] MOTIVATIONAL_QUOTES = new String[]{
             "«Маленькие шаги каждый день приводят к большим победам.»",
@@ -314,6 +314,24 @@ public class KiwigramAboutActivity extends BaseFragment {
         if (LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.VINTAGE)) {
             return org.telegram.messenger.R.mipmap.icon_6_launcher_round;
         }
+        if (LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.KIWI_GREEN)) {
+            return org.telegram.messenger.R.mipmap.icon_7_launcher_round;
+        }
+        if (LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.KIWI_BLUE)) {
+            return org.telegram.messenger.R.mipmap.icon_8_launcher_round;
+        }
+        if (LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.KIWI_RED)) {
+            return org.telegram.messenger.R.mipmap.icon_9_launcher_round;
+        }
+        if (LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.KIWI_PURPLE)) {
+            return org.telegram.messenger.R.mipmap.icon_10_launcher_round;
+        }
+        if (LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.KIWI_GOLD)) {
+            return org.telegram.messenger.R.mipmap.icon_11_launcher_round;
+        }
+        if (LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.KIWI_MONET)) {
+            return org.telegram.messenger.R.mipmap.icon_12_launcher_round;
+        }
         return org.telegram.messenger.R.mipmap.ic_launcher_round;
     }
 
@@ -447,7 +465,7 @@ public class KiwigramAboutActivity extends BaseFragment {
      * Auto-adjusts TextView top/bottom padding & font padding from the live FontMetrics
      * so descenders (р, у, д, ц, щ, g, y, p) never clip under any custom or system font.
      */
-    private static void fitTextViewToFont(TextView tv, boolean bold, int hPadPx, int baseVPadPx) {
+    public static void fitTextViewToFont(TextView tv, boolean bold, int hPadPx, int baseVPadPx) {
         if (tv == null) return;
         org.telegram.messenger.KiwigramFeaturesConfig.applyGlobalUiFont(tv, bold);
         tv.setIncludeFontPadding(true);
@@ -548,7 +566,7 @@ public class KiwigramAboutActivity extends BaseFragment {
                     .setView(box)
                     .setPositiveButton("🥝", null);
             if (fragment != null) {
-                builder.setNeutralButton("🎮 Мини-игра", (d, w) -> fragment.presentFragment(new KiwigramKiwiGameActivity()));
+                builder.setNeutralButton("🎮 Игровой уголок", (d, w) -> fragment.presentFragment(new KiwigramArcadeHubActivity()));
             }
             builder.show();
         } catch (Throwable ignored) {}

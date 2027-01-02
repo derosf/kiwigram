@@ -51,8 +51,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class KiwigramUpdater {
 
-    public static final String CURRENT_VERSION = KiwigramAboutActivity.KIWIGRAM_VERSION; // "1.7"
-    public static final int CURRENT_VERSION_CODE = 107;
+    public static final String CURRENT_VERSION = KiwigramAboutActivity.KIWIGRAM_VERSION; // "1.8"
+    public static final int CURRENT_VERSION_CODE = 108;
 
     private static final String OTA_MANIFEST_URL = "https://raw.githubusercontent.com/derosf/kiwigram/main/ota.json";
     private static final String GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/derosf/kiwigram/releases/latest";

@@ -443,6 +443,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     private static boolean isTopLevelPixelIcon(int resId) {
         return resId == org.telegram.messenger.R.drawable.ms_kiwi_palette
                 || resId == org.telegram.messenger.R.drawable.ms_kiwi_tune
+                || resId == org.telegram.messenger.R.drawable.ms_kiwi_games
                 || resId == org.telegram.messenger.R.drawable.ms_settings_privacy
                 || resId == org.telegram.messenger.R.drawable.ms_settings_features;
     }

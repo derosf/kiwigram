@@ -87,10 +87,6 @@ public class KiwigramPrivacyActivity extends BaseFragment {
     }
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        if (KiwigramFeaturesConfig.isOneHandedMode()) {
-            items.add(UItem.asSpace(dp(72)));
-        }
-
         items.add(UItem.asHeader("Призрачный режим"));
         items.add(UItem.asCheck(ID_GHOST_MASTER, "Включить призрачный режим").setChecked(KiwigramFeaturesConfig.isGhostMode()));
         if (KiwigramFeaturesConfig.isGhostMode()) {

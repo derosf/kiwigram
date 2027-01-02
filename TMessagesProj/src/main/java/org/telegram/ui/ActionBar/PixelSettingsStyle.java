@@ -137,6 +137,7 @@ public final class PixelSettingsStyle {
         if (resId == R.drawable.ms_kiwi_tune) return IDX_BLUE;
         if (resId == R.drawable.ms_kiwi_autoreply) return IDX_GREEN;
         if (resId == R.drawable.ms_kiwi_deleted) return IDX_RED;
+        if (resId == R.drawable.ms_kiwi_games) return IDX_ORANGE;
         return -1;
     }
 }

@@ -151,10 +151,43 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
     private FrameLayout bottomView;
     private boolean m3FullScreenEnabled;
     private boolean m3QueueShown = false;
+    private boolean m3LyricsShown = false;
+    private boolean m3VinylMode = false;
     private FrameLayout m3TopBar;
     private ImageView m3CollapseBtn;
     private TextView m3HeaderTitle;
     private ImageView m3QueueBtn;
+    private KiwigramLyricsView m3LyricsView;
+    private LinearLayout m3ExtrasBar;
+    private TextView m3LyricsPill;
+    private TextView m3FxPill;
+    private TextView m3VinylPill;
+    private View m3VinylOverlay;
+    private float m3VinylAngle = 0f;
+    private long m3VinylLastTickMs = 0L;
+    private final Paint m3VinylDiscPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint m3VinylGroovePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Runnable m3VinylSpinRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!m3VinylMode || !isM3FullScreenActive() || m3LyricsShown || coverContainer == null) {
+                m3VinylLastTickMs = 0L;
+                return;
+            }
+            if (MediaController.getInstance().isMessagePaused()) {
+                m3VinylLastTickMs = 0L;
+                return;
+            }
+            long now = SystemClock.uptimeMillis();
+            if (m3VinylLastTickMs > 0L) {
+                long dt = Math.min(64L, now - m3VinylLastTickMs);
+                m3VinylAngle = (m3VinylAngle + dt * 0.022f) % 360f;
+                coverContainer.setVinylRotation(m3VinylAngle);
+            }
+            m3VinylLastTickMs = now;
+            AndroidUtilities.runOnUIThread(this, 16);
+        }
+    };
     private android.graphics.drawable.GradientDrawable m3TopBtnBg1;
     private android.graphics.drawable.GradientDrawable m3TopBtnBg2;
     private android.graphics.drawable.GradientDrawable m3ArtPlaceholderBg;
@@ -169,10 +202,162 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         return m3FullScreenEnabled && !m3QueueShown && !searching && !keyboardVisible;
     }
 
+    private void setM3LyricsShown(boolean show) {
+        if (m3LyricsShown == show) return;
+        m3LyricsShown = show;
+        if (m3LyricsView != null) {
+            if (show) {
+                m3LyricsView.setVisibility(View.VISIBLE);
+                m3LyricsView.setAlpha(0f);
+                m3LyricsView.animate().alpha(1f).setDuration(220).start();
+                MessageObject msg = MediaController.getInstance().getPlayingMessageObject();
+                if (msg != null && msg.isMusic()) {
+                    m3LyricsView.loadForTrack(msg.getMusicAuthor(), msg.getMusicTitle(), (int) msg.getDuration(), false);
+                    long posMs = Math.max(0L, MediaController.getInstance().getProgressMs(msg));
+                    if (posMs == 0L && msg.audioProgressSec > 0) posMs = msg.audioProgressSec * 1000L;
+                    m3LyricsView.updatePositionMs(posMs);
+                }
+            } else {
+                m3LyricsView.animate().alpha(0f).setDuration(180).withEndAction(() -> {
+                    if (!m3LyricsShown && m3LyricsView != null) {
+                        m3LyricsView.setVisibility(View.GONE);
+                    }
+                }).start();
+            }
+        }
+        if (coverContainer != null) {
+            if (show) {
+                coverContainer.animate().alpha(0f).setDuration(180).withEndAction(() -> {
+                    if (m3LyricsShown && coverContainer != null) {
+                        coverContainer.setVisibility(View.INVISIBLE);
+                    }
+                    if (playerLayout != null) playerLayout.invalidate();
+                }).start();
+            } else {
+                coverContainer.setVisibility(View.VISIBLE);
+                coverContainer.setAlpha(0f);
+                coverContainer.animate().alpha(1f).setDuration(220).setUpdateListener(a -> {
+                    if (playerLayout != null) playerLayout.invalidate();
+                }).start();
+            }
+        }
+        updateM3VinylSpinState();
+        updateM3ExtrasStyle();
+        if (playerLayout != null) playerLayout.invalidate();
+    }
+
+    private void updateM3VinylSpinState() {
+        AndroidUtilities.cancelRunOnUIThread(m3VinylSpinRunnable);
+        m3VinylLastTickMs = 0L;
+        boolean active = m3VinylMode && isM3FullScreenActive();
+        if (coverContainer != null) {
+            int cw = coverContainer.getMeasuredWidth();
+            int radius = active ? (cw > 0 ? cw / 2 : dp(160)) : dp(isM3FullScreenActive() ? 26 : 14);
+            coverContainer.setVinylClipMode(active);
+            coverContainer.setRoundRadius(radius);
+            if (!active) {
+                coverContainer.setVinylRotation(0f);
+            } else {
+                coverContainer.setVinylRotation(m3VinylAngle);
+            }
+        }
+        if (m3VinylOverlay != null) {
+            m3VinylOverlay.setVisibility(active ? View.VISIBLE : View.GONE);
+            if (active) {
+                m3VinylOverlay.bringToFront();
+            }
+            m3VinylOverlay.invalidate();
+        }
+        if (active && !m3LyricsShown && !MediaController.getInstance().isMessagePaused()) {
+            AndroidUtilities.runOnUIThread(m3VinylSpinRunnable);
+        }
+        if (playerLayout != null) playerLayout.invalidate();
+    }
+
+    private void updateM3ExtrasStyle() {
+        if (m3ExtrasBar == null) return;
+        boolean fs = isM3FullScreenActive();
+        m3ExtrasBar.setVisibility(fs ? View.VISIBLE : View.GONE);
+        if (!fs) return;
+        boolean isDark = Theme.isCurrentThemeDark();
+        int seed = m3CurrentAccent != 0 ? m3CurrentAccent : (getThemedColor(Theme.key_player_progress) | 0xFF000000);
+        float[] hsv = new float[3];
+        Color.colorToHSV(seed, hsv);
+        if (isDark) {
+            hsv[1] = Math.max(0.38f, Math.min(0.84f, hsv[1] * 1.05f));
+            hsv[2] = Math.max(0.88f, hsv[2]);
+        } else {
+            hsv[1] = Math.max(0.46f, Math.min(0.92f, hsv[1] * 1.05f));
+            hsv[2] = Math.min(0.58f, Math.max(0.38f, hsv[2]));
+        }
+        int accent = Color.HSVToColor(0xFF, hsv);
+        int onAccent = org.telegram.ui.ActionBar.KiwigramThemeConfig.getOnAccentColor(accent);
+        int containerBg = isDark
+                ? ColorUtils.blendARGB(0xFF222C26, seed, 0.38f)
+                : ColorUtils.blendARGB(0xFFE4ECF7, seed, 0.24f);
+        int onContainer = isDark
+                ? ColorUtils.blendARGB(0xFFF2F6F4, accent, 0.16f)
+                : ColorUtils.blendARGB(0xFF18201B, seed, 0.28f);
+
+        styleM3ExtraPill(m3LyricsPill, "Текст", m3LyricsShown, accent, onAccent, containerBg, onContainer);
+
+        boolean fxOn = org.telegram.messenger.KiwigramAudioFxEngine.isAnyEffectActive();
+        int vibe = org.telegram.messenger.KiwigramAudioFxEngine.getVibeMode();
+        String fxLabel;
+        if (vibe == org.telegram.messenger.KiwigramAudioFxEngine.VIBE_SLOWED_REVERB) fxLabel = "Slowed";
+        else if (vibe == org.telegram.messenger.KiwigramAudioFxEngine.VIBE_SOFT_SLOWED) fxLabel = "Slowed";
+        else if (vibe == org.telegram.messenger.KiwigramAudioFxEngine.VIBE_SPED_UP) fxLabel = "Sped Up";
+        else if (vibe == org.telegram.messenger.KiwigramAudioFxEngine.VIBE_SPED_UP_REVERB) fxLabel = "Sped Up";
+        else if (vibe == org.telegram.messenger.KiwigramAudioFxEngine.VIBE_NIGHTCORE) fxLabel = "Nightcore";
+        else if (vibe == org.telegram.messenger.KiwigramAudioFxEngine.VIBE_CONCERT) fxLabel = "Зал";
+        else if (fxOn) fxLabel = "Эффекты •";
+        else fxLabel = "Эффекты";
+        styleM3ExtraPill(m3FxPill, fxLabel, fxOn, accent, onAccent, containerBg, onContainer);
+
+        styleM3ExtraPill(m3VinylPill, "Винил", m3VinylMode, accent, onAccent, containerBg, onContainer);
+
+        if (m3LyricsView != null) {
+            int titleColor = isDark ? 0xFFF4F7F5 : 0xFF121614;
+            m3LyricsView.updateThemeColors(accent, titleColor, containerBg);
+        }
+    }
+
+    private TextView createM3ExtraPill(Context context, String label) {
+        TextView tv = new TextView(context);
+        tv.setText(label);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
+        tv.setSingleLine(true);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
+        tv.setGravity(Gravity.CENTER);
+        tv.setPadding(dp(10), 0, dp(10), 0);
+        ScaleStateListAnimator.apply(tv, 0.05f, 1.4f);
+        return tv;
+    }
+
+    private static void styleM3ExtraPill(TextView tv, String label, boolean active,
+                                         int accent, int onAccent, int containerBg, int onContainer) {
+        if (tv == null) return;
+        tv.setText(label);
+        android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+        gd.setCornerRadius(dp(19));
+        gd.setColor(active ? accent : containerBg);
+        tv.setBackground(gd);
+        tv.setTextColor(active ? onAccent : onContainer);
+        tv.setTypeface(active ? AndroidUtilities.bold() : null);
+    }
+
     private void setM3QueueShown(boolean showQueue) {
         if (m3QueueShown == showQueue) return;
         m3QueueShown = showQueue;
         boolean fs = isM3FullScreenActive();
+        if (!fs && m3LyricsShown) {
+            m3LyricsShown = false;
+            if (m3LyricsView != null) m3LyricsView.setVisibility(View.GONE);
+            if (coverContainer != null) {
+                coverContainer.setVisibility(View.VISIBLE);
+                coverContainer.setAlpha(1f);
+            }
+        }
         if (listView != null) {
             listView.setVisibility(fs ? View.GONE : (playlist != null && playlist.size() > 1 ? View.VISIBLE : View.GONE));
         }
@@ -181,6 +366,8 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             coverContainer.setScaleX(1f);
             coverContainer.setScaleY(1f);
         }
+        updateM3VinylSpinState();
+        updateM3ExtrasStyle();
         updateM3TitleTextSize();
         if (fs) {
             setCustomPaddingRight(0, false);
@@ -393,6 +580,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
     public AudioPlayerAlert(final Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context, true, resourcesProvider);
         m3FullScreenEnabled = org.telegram.ui.ActionBar.KiwigramThemeConfig.isMaterialYouPlayer();
+        m3VinylMode = org.telegram.messenger.KiwigramAudioFxEngine.isVinylMode();
         if (m3FullScreenEnabled) {
             isFullscreen = false;
             fullWidth = true;
@@ -720,14 +908,26 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 int topBarH = dp(56);
                 int topY = AndroidUtilities.statusBarHeight + dp(10);
                 int navBottom = Math.max(getBottomInset(), Math.max(AndroidUtilities.navigationBarHeight, dp(16)));
-                int bottomSafe = navBottom + dp(20) + (hasSaveBtn ? dp(56) : 0);
-                int controlsBlockH = dp(82) + dp(28) + dp(46) + dp(26) + dp(38) + dp(28);
-                int heroAvailH = Math.max(dp(150), h - topY - topBarH - bottomSafe - controlsBlockH - dp(24));
-                int artSize = Math.max(dp(150), Math.min((int) (w * 0.80f), Math.min(heroAvailH, dp(336))));
+                int bottomSafe = navBottom + dp(16) + (hasSaveBtn ? dp(54) : 0) + dp(46);
+                int controlsBlockH = dp(82) + dp(28) + dp(46) + dp(26) + dp(38) + dp(24);
+                int heroAvailH = Math.max(dp(140), h - topY - topBarH - bottomSafe - controlsBlockH - dp(20));
+                int artSize = Math.max(dp(140), Math.min((int) (w * 0.78f), Math.min(heroAvailH, dp(324))));
 
                 if (coverContainer != null) {
                     coverContainer.measure(MeasureSpec.makeMeasureSpec(artSize, MeasureSpec.EXACTLY),
                             MeasureSpec.makeMeasureSpec(artSize, MeasureSpec.EXACTLY));
+                    if (m3VinylMode) {
+                        coverContainer.setRoundRadius(artSize / 2);
+                    }
+                }
+                if (m3LyricsView != null) {
+                    int lyricsH = Math.max(dp(160), h - topY - topBarH - bottomSafe - controlsBlockH + dp(10));
+                    m3LyricsView.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                            MeasureSpec.makeMeasureSpec(lyricsH, MeasureSpec.EXACTLY));
+                }
+                if (m3ExtrasBar != null) {
+                    m3ExtrasBar.measure(MeasureSpec.makeMeasureSpec(Math.max(dp(200), w - dp(32)), MeasureSpec.EXACTLY),
+                            MeasureSpec.makeMeasureSpec(dp(38), MeasureSpec.EXACTLY));
                 }
                 if (m3TopBar != null) {
                     m3TopBar.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
@@ -788,7 +988,15 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                     if (unsaveFromProfileButton != null) {
                         unsaveFromProfileButton.layout(dp(28), btnTop, w - dp(28), cursorY);
                     }
-                    cursorY = btnTop - dp(12);
+                    cursorY = btnTop - dp(10);
+                }
+
+                // M3 Extras Pill Row (Lyrics / Audio FX / Vinyl)
+                if (m3ExtrasBar != null && m3ExtrasBar.getVisibility() == VISIBLE) {
+                    int eh = m3ExtrasBar.getMeasuredHeight();
+                    int eTop = cursorY - eh;
+                    m3ExtrasBar.layout(dp(16), eTop, w - dp(16), cursorY);
+                    cursorY = eTop - dp(10);
                 }
 
                 // Controls row (Repeat / Prev / Play 68dp / Next / Options)
@@ -846,13 +1054,17 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 }
 
                 // Giant Centered Hero Album Cover
+                int heroTop = topBarBottom + dp(8);
                 if (coverContainer != null) {
                     int cw = coverContainer.getMeasuredWidth();
                     int ch = coverContainer.getMeasuredHeight();
                     int cx = (w - cw) / 2;
-                    int heroTop = topBarBottom + dp(10);
                     int cy = heroTop + Math.max(0, (cursorY - heroTop - ch) / 2);
                     coverContainer.layout(cx, cy, cx + cw, cy + ch);
+                }
+                if (m3LyricsView != null) {
+                    int lyricsBottom = Math.max(heroTop + dp(120), cursorY + dp(10));
+                    m3LyricsView.layout(0, heroTop, w, lyricsBottom);
                 }
             }
 
@@ -924,7 +1136,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                         float cAlpha = coverContainer.getAlpha();
                         float rot = coverContainer.getRotation();
                         boolean dark = Theme.isCurrentThemeDark();
-                        float baseRad = dp(26) * Math.min(sx, sy);
+                        float baseRad = m3VinylMode ? Math.max(hw, hh) : (dp(26) * Math.min(sx, sy));
                         final float[] spreads = new float[]{dp(10), dp(6), dp(3), dp(1), -dp(1)};
                         final float[] yFactors = new float[]{1.0f, 0.85f, 0.70f, 0.55f, 0.40f};
                         final int[] alphas = dark
@@ -1152,7 +1364,96 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         m3ArtPlaceholderIcon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         m3ArtPlaceholderIcon.setImageResource(R.drawable.music_empty);
         coverContainer.addView(m3ArtPlaceholderIcon, 0, LayoutHelper.createFrame(72, 72, Gravity.CENTER));
+
+        m3VinylOverlay = new View(context) {
+            @Override
+            protected void onDraw(Canvas canvas) {
+                int w = getWidth();
+                int h = getHeight();
+                if (w <= 0 || h <= 0) return;
+                float cx = w * 0.5f;
+                float cy = h * 0.5f;
+                float r = Math.min(w, h) * 0.5f;
+
+                // Outer vinyl rim
+                m3VinylDiscPaint.setStyle(Paint.Style.STROKE);
+                m3VinylDiscPaint.setStrokeWidth(r * 0.22f);
+                m3VinylDiscPaint.setColor(0xE8121316);
+                canvas.drawCircle(cx, cy, r * 0.89f, m3VinylDiscPaint);
+
+                // Subtle concentric record grooves
+                m3VinylGroovePaint.setStyle(Paint.Style.STROKE);
+                m3VinylGroovePaint.setStrokeWidth(dp(0.8f));
+                m3VinylGroovePaint.setColor(0x28FFFFFF);
+                canvas.drawCircle(cx, cy, r * 0.94f, m3VinylGroovePaint);
+                canvas.drawCircle(cx, cy, r * 0.87f, m3VinylGroovePaint);
+                canvas.drawCircle(cx, cy, r * 0.81f, m3VinylGroovePaint);
+                m3VinylGroovePaint.setColor(0x40FFFFFF);
+                canvas.drawCircle(cx, cy, r * 0.77f, m3VinylGroovePaint);
+
+                // Center spindle ring + hole
+                m3VinylDiscPaint.setStyle(Paint.Style.FILL);
+                m3VinylDiscPaint.setColor(0xCC111316);
+                canvas.drawCircle(cx, cy, r * 0.145f, m3VinylDiscPaint);
+                m3VinylDiscPaint.setColor(0xFF0A0C0E);
+                canvas.drawCircle(cx, cy, r * 0.085f, m3VinylDiscPaint);
+                m3VinylGroovePaint.setColor(0x55FFFFFF);
+                canvas.drawCircle(cx, cy, r * 0.145f, m3VinylGroovePaint);
+            }
+        };
+        m3VinylOverlay.setVisibility(m3VinylMode && m3FullScreenEnabled ? View.VISIBLE : View.GONE);
+        coverContainer.addView(m3VinylOverlay, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        coverContainer.setOverlayView(m3VinylOverlay);
+        coverContainer.setVinylClipMode(m3VinylMode && m3FullScreenEnabled);
         playerLayout.addView(coverContainer, LayoutHelper.createFrame(52, 52, Gravity.TOP | Gravity.RIGHT, 0, 16, 18, 0));
+
+        // Synced Lyrics Overlay (replaces album cover smoothly when active)
+        m3LyricsView = new KiwigramLyricsView(context);
+        m3LyricsView.setVisibility(View.GONE);
+        m3LyricsView.setSeekCallback(timeMs -> {
+            MessageObject cur = MediaController.getInstance().getPlayingMessageObject();
+            if (cur != null && cur.isMusic()) {
+                long durMs = MediaController.getInstance().getDuration();
+                if (durMs <= 0L) durMs = (long) (cur.getDuration() * 1000L);
+                if (durMs > 0L) {
+                    float progress = Utilities.clamp(timeMs / (float) durMs, 0.99f, 0f);
+                    MediaController.getInstance().seekToProgress(cur, progress);
+                    updateProgress(cur, true);
+                }
+            }
+        });
+        playerLayout.addView(m3LyricsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        // Sleek 3-pill M3 Extras Row: Текст | Эффекты | Винил
+        m3ExtrasBar = new LinearLayout(context);
+        m3ExtrasBar.setOrientation(LinearLayout.HORIZONTAL);
+        m3ExtrasBar.setGravity(Gravity.CENTER);
+        m3ExtrasBar.setVisibility(m3FullScreenEnabled ? View.VISIBLE : View.GONE);
+
+        m3LyricsPill = createM3ExtraPill(context, "Текст");
+        m3LyricsPill.setOnClickListener(v -> setM3LyricsShown(!m3LyricsShown));
+        m3ExtrasBar.addView(m3LyricsPill, LayoutHelper.createLinear(0, 36, 1f, 0, 0, 8, 0));
+
+        m3FxPill = createM3ExtraPill(context, "Эффекты");
+        m3FxPill.setOnClickListener(v -> {
+            try {
+                new KiwigramAudioFxSheet(getContext(), m3CurrentAccent, resourcesProvider, this::updateM3ExtrasStyle).show();
+            } catch (Throwable ignored) {}
+        });
+        m3ExtrasBar.addView(m3FxPill, LayoutHelper.createLinear(0, 36, 1f, 0, 0, 8, 0));
+
+        m3VinylPill = createM3ExtraPill(context, "Винил");
+        m3VinylPill.setOnClickListener(v -> {
+            m3VinylMode = !m3VinylMode;
+            org.telegram.messenger.KiwigramAudioFxEngine.setVinylMode(m3VinylMode);
+            if (m3VinylMode && m3LyricsShown) {
+                setM3LyricsShown(false);
+            }
+            updateM3VinylSpinState();
+            updateM3ExtrasStyle();
+        });
+        m3ExtrasBar.addView(m3VinylPill, LayoutHelper.createLinear(0, 36, 1f));
+        playerLayout.addView(m3ExtrasBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 38, Gravity.BOTTOM | Gravity.LEFT));
 
         titleTextView = new ClippingTextViewSwitcher(context) {
             @Override
@@ -2660,6 +2961,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
 
     @Override
     public void dismiss() {
+        AndroidUtilities.cancelRunOnUIThread(m3VinylSpinRunnable);
         if (m3PaletteAnimator != null) {
             m3PaletteAnimator.cancel();
             m3PaletteAnimator = null;
@@ -2697,6 +2999,10 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         }
         if (blurredView.getTag() != null) {
             showAlbumCover(false, true);
+            return;
+        }
+        if (m3FullScreenEnabled && m3LyricsShown) {
+            setM3LyricsShown(false);
             return;
         }
         if (m3FullScreenEnabled && m3QueueShown) {
@@ -2822,6 +3128,11 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 timeTextView.setText(AndroidUtilities.formatShortDuration(newTime));
             }
             seekBarView.updateTimestamps(messageObject, null);
+            if (m3LyricsShown && m3LyricsView != null) {
+                long posMs = MediaController.getInstance().getProgressMs(messageObject);
+                if (posMs <= 0L && newTime > 0) posMs = newTime * 1000L;
+                m3LyricsView.updatePositionMs(posMs);
+            }
         }
     }
 
@@ -2914,6 +3225,10 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 animatePlayButtonMorph(true);
                 animateCoverPlayState(true, true);
                 playButton.setContentDescription(LocaleController.getString(R.string.AccActionPause));
+            }
+            updateM3VinylSpinState();
+            if (m3LyricsShown && m3LyricsView != null && !sameMessageObject) {
+                m3LyricsView.loadForTrack(messageObject.getMusicAuthor(), messageObject.getMusicTitle(), (int) messageObject.getDuration(), false);
             }
             if (m3HeaderTitle != null) {
                 if (playlist != null && playlist.size() > 1) {
@@ -3879,9 +4194,27 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
 
         private int activeIndex;
         private AnimatorSet animatorSet;
+        private boolean vinylClipMode;
+        private int clipRadiusPx = dp(14);
+        private View overlayView;
 
         public CoverContainer(@NonNull Context context) {
             super(context);
+            setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, android.graphics.Outline outline) {
+                    int w = view.getWidth();
+                    int h = view.getHeight();
+                    if (w <= 0 || h <= 0) return;
+                    if (vinylClipMode) {
+                        outline.setOval(0, 0, w, h);
+                    } else {
+                        float r = Math.min(clipRadiusPx, Math.min(w, h) * 0.5f);
+                        outline.setRoundRect(0, 0, w, h, r);
+                    }
+                }
+            });
+            setClipToOutline(true);
             for (int i = 0; i < 2; i++) {
                 imageViews[i] = new BackupImageView(context);
                 final int index = i;
@@ -3898,14 +4231,40 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             }
         }
 
+        public void setOverlayView(View overlay) {
+            overlayView = overlay;
+            if (overlayView != null) {
+                overlayView.bringToFront();
+            }
+        }
+
+        public void setVinylClipMode(boolean vinyl) {
+            if (vinylClipMode != vinyl) {
+                vinylClipMode = vinyl;
+                invalidateOutline();
+                invalidate();
+            }
+        }
+
         public void setRoundRadius(int radiusPx) {
+            clipRadiusPx = radiusPx;
             for (BackupImageView iv : imageViews) {
                 if (iv != null) {
-                    iv.setRoundRadius(radiusPx);
+                    iv.setRoundRadius(vinylClipMode ? 0 : radiusPx);
+                    iv.invalidate();
                 }
             }
             if (getBackground() instanceof android.graphics.drawable.GradientDrawable) {
                 ((android.graphics.drawable.GradientDrawable) getBackground()).setCornerRadius(radiusPx);
+            }
+            invalidateOutline();
+        }
+
+        public void setVinylRotation(float degrees) {
+            for (BackupImageView iv : imageViews) {
+                if (iv != null) {
+                    iv.setRotation(degrees);
+                }
             }
         }
 
@@ -3931,6 +4290,9 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             } else {
                 prevImageView.setVisibility(GONE);
                 prevImageView.setImageDrawable(null);
+            }
+            if (overlayView != null) {
+                overlayView.bringToFront();
             }
 
             final ValueAnimator expandAnimator = ValueAnimator.ofFloat(0.8f, 1f);
@@ -4602,6 +4964,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         if (m3ArtPlaceholderIcon != null) {
             m3ArtPlaceholderIcon.setColorFilter(accent, PorterDuff.Mode.SRC_IN);
         }
+        updateM3ExtrasStyle();
         updateM3TitleTextSize();
         if (containerView != null) {
             containerView.invalidate();

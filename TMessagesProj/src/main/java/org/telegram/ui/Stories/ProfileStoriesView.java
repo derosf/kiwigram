@@ -611,6 +611,12 @@ public class ProfileStoriesView extends View implements NotificationCenter.Notif
                 if (isForum) {
                     float r = rect2.height() * 0.32f;
                     canvas.drawRoundRect(rect2, r, r, paint);
+                } else if (org.telegram.ui.ActionBar.KiwigramAvatarShape.isCustom()) {
+                    Paint.Join prevJoin = paint.getStrokeJoin();
+                    paint.setStrokeJoin(Paint.Join.ROUND);
+                    org.telegram.ui.ActionBar.KiwigramAvatarShape.getRingPath(kiwigramRingPath, rect2, org.telegram.ui.ActionBar.KiwigramAvatarShape.current);
+                    canvas.drawPath(kiwigramRingPath, paint);
+                    paint.setStrokeJoin(prevJoin);
                 } else {
                     canvas.drawCircle(rect2.centerX(), rect2.centerY(), rect2.width() / 2f, paint);
                 }
@@ -898,6 +904,7 @@ public class ProfileStoriesView extends View implements NotificationCenter.Notif
     private final Matrix forumRoundRectMatrix = new Matrix();
     private final PathMeasure forumRoundRectPathMeasure = new PathMeasure();
     private final Path forumSegmentPath = new Path();
+    private final Path kiwigramRingPath = new Path();
 
     private void drawArc(Canvas canvas, RectF oval, float startAngle, float sweepAngle, boolean useCenter, Paint paint) {
         boolean isForum = ChatObject.isForum(UserConfig.selectedAccount, dialogId);
@@ -927,6 +934,16 @@ public class ProfileStoriesView extends View implements NotificationCenter.Notif
             forumRoundRectPathMeasure.getSegment(length * percentFrom, length * percentTo, forumSegmentPath, true);
             forumSegmentPath.rLineTo(0, 0);
             canvas.drawPath(forumSegmentPath, paint);
+        } else if (org.telegram.ui.ActionBar.KiwigramAvatarShape.isCustom()) {
+            Paint.Join prevJoin = paint.getStrokeJoin();
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            if (Math.abs(sweepAngle) >= 359.9f) {
+                org.telegram.ui.ActionBar.KiwigramAvatarShape.getRingPath(kiwigramRingPath, oval, org.telegram.ui.ActionBar.KiwigramAvatarShape.current);
+            } else {
+                org.telegram.ui.ActionBar.KiwigramAvatarShape.getRingSegment(kiwigramRingPath, oval, org.telegram.ui.ActionBar.KiwigramAvatarShape.current, startAngle, sweepAngle);
+            }
+            canvas.drawPath(kiwigramRingPath, paint);
+            paint.setStrokeJoin(prevJoin);
         } else {
             canvas.drawArc(oval, startAngle, sweepAngle, useCenter, paint);
         }

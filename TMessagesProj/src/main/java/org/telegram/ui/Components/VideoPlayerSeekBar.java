@@ -85,6 +85,13 @@ public class VideoPlayerSeekBar {
     private AnimatedFloat animateThumbLoopBackProgress;
     private float loopBackWasThumbX;
 
+    private float squigglyPhase = 0f;
+    private float squigglyAmplitude = 0f;
+    private long squigglyLastFrameMs = 0L;
+    private long squigglyLastMoveMs = 0L;
+    private Path squigglyPath;
+    private Paint squigglyPaint;
+
     public VideoPlayerSeekBar(View parent) {
         if (paint == null) {
             paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -164,6 +171,9 @@ public class VideoPlayerSeekBar {
         if (Math.abs(this.progress - 1f) < 0.04f && Math.abs(progress) < 0.04f) {
             animateThumbLoopBackProgress.set(1, true);
             loopBackWasThumbX = thumbX;
+        }
+        if (Math.abs(progress - this.progress) > 0.0001f && !pressed) {
+            squigglyLastMoveMs = SystemClock.uptimeMillis();
         }
         this.progress = progress;
         int newThumb = (int) Math.ceil((width - thumbWidth) * progress);
@@ -450,13 +460,81 @@ public class VideoPlayerSeekBar {
 
         // progress
         rect.right = horizontalPadding + AndroidUtilities.lerp(thumbWidth / 2f + (pressed ? draggingThumbX : currentThumbX), (parentView.getWidth() - horizontalPadding * 2f) * getProgress(), transitionProgress);
-        if (transitionProgress > 0f && rect.width() > 0) {
-            // progress stroke
-            strokePaint.setAlpha((int) (transitionProgress * 255 * 0.2f));
-            drawProgressBar(canvas, rect, strokePaint);
+        boolean allowSquiggly = !pressed
+                && transitionProgress < 0.65f
+                && (timestamps == null || timestamps.isEmpty())
+                && org.telegram.ui.ActionBar.KiwigramThemeConfig.isSquigglyProgressBar();
+        long nowSq = SystemClock.uptimeMillis();
+        boolean videoMoving = (nowSq - squigglyLastMoveMs) < 480L && rect.width() > AndroidUtilities.dp(10);
+        if (allowSquiggly && (videoMoving || squigglyAmplitude > 0.01f)) {
+            float dtSq = squigglyLastFrameMs == 0L ? 0.016f : Math.min(0.05f, Math.max(0.001f, (nowSq - squigglyLastFrameMs) / 1000f));
+            squigglyLastFrameMs = nowSq;
+            float targetAmp = videoMoving ? (1f - transitionProgress) : 0f;
+            if (squigglyAmplitude < targetAmp) {
+                squigglyAmplitude = Math.min(targetAmp, squigglyAmplitude + dtSq * 4.5f);
+            } else if (squigglyAmplitude > targetAmp) {
+                squigglyAmplitude = Math.max(targetAmp, squigglyAmplitude - dtSq * 4.5f);
+            }
+            if (squigglyAmplitude > 0.01f) {
+                squigglyPhase = (squigglyPhase + dtSq * 5.2f) % ((float) (Math.PI * 2.0));
+                if (parentView != null) {
+                    parentView.postInvalidateOnAnimation();
+                }
+            } else {
+                squigglyLastFrameMs = 0L;
+            }
+        } else {
+            squigglyAmplitude = 0f;
+            squigglyLastFrameMs = 0L;
         }
-        setPaintColor(ColorUtils.blendARGB(progressColor, smallLineColor, transitionProgress), 1f);
-        drawProgressBar(canvas, rect, paint);
+
+        int activeCol = ColorUtils.blendARGB(progressColor, smallLineColor, transitionProgress);
+        if (allowSquiggly && squigglyAmplitude > 0.01f && rect.width() > AndroidUtilities.dp(10)) {
+            if (squigglyPath == null) squigglyPath = new Path();
+            if (squigglyPaint == null) {
+                squigglyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                squigglyPaint.setStyle(Paint.Style.STROKE);
+                squigglyPaint.setStrokeCap(Paint.Cap.ROUND);
+                squigglyPaint.setStrokeJoin(Paint.Join.ROUND);
+            }
+            squigglyPaint.setColor(activeCol);
+            squigglyPaint.setStrokeWidth(Math.max(AndroidUtilities.dpf2(2.6f), (rect.bottom - rect.top) * 0.92f));
+            float activeStart = rect.left;
+            float activeEnd = rect.right;
+            float span = activeEnd - activeStart;
+            float waveLen = AndroidUtilities.dpf2(28f);
+            float maxAmp = AndroidUtilities.dpf2(2.3f) * squigglyAmplitude;
+            float fadeLen = Math.min(AndroidUtilities.dpf2(11f), span * 0.35f);
+            float step = Math.max(2f, AndroidUtilities.dpf2(2.0f));
+            float twoPiOverLen = (float) (Math.PI * 2.0 / waveLen);
+            float cy = rect.centerY();
+            squigglyPath.rewind();
+            boolean first = true;
+            for (float x = activeStart; ; x += step) {
+                boolean last = x >= activeEnd;
+                if (last) x = activeEnd;
+                float distEdge = Math.min(x - activeStart, activeEnd - x);
+                float t = fadeLen > 0.01f ? Math.min(1f, distEdge / fadeLen) : 1f;
+                float env = t * t * (3f - 2f * t);
+                float y = cy + (float) Math.sin((x - activeStart) * twoPiOverLen - squigglyPhase) * maxAmp * env;
+                if (first) {
+                    squigglyPath.moveTo(x, y);
+                    first = false;
+                } else {
+                    squigglyPath.lineTo(x, y);
+                }
+                if (last) break;
+            }
+            canvas.drawPath(squigglyPath, squigglyPaint);
+        } else {
+            if (transitionProgress > 0f && rect.width() > 0) {
+                // progress stroke
+                strokePaint.setAlpha((int) (transitionProgress * 255 * 0.2f));
+                drawProgressBar(canvas, rect, strokePaint);
+            }
+            setPaintColor(activeCol, 1f);
+            drawProgressBar(canvas, rect, paint);
+        }
 
         // circle
         setPaintColor(ColorUtils.blendARGB(circleColor, getProgress() == 0 ? Color.TRANSPARENT : smallLineColor, transitionProgress), 1f - transitionProgress);

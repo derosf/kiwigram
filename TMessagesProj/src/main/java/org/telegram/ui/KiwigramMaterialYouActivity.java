@@ -50,6 +50,7 @@ public class KiwigramMaterialYouActivity extends BaseFragment {
     private static final int ID_MY_MORPH = 8;
     private static final int ID_MY_SPRINGS = 9;
     private static final int ID_MY_TRANSITIONS = 10;
+    private static final int ID_AMOLED_BLACK = 11;
 
     private static final int REQ_PICK_PHOTO_PALETTE = 7620;
 
@@ -89,6 +90,7 @@ public class KiwigramMaterialYouActivity extends BaseFragment {
 
         items.add(UItem.asHeader("Основное"));
         items.add(UItem.asCheck(ID_MASTER, "Material You дизайн").setChecked(master));
+        items.add(UItem.asCheck(ID_AMOLED_BLACK, "AMOLED чёрный (Pure Black)").setChecked(KiwigramThemeConfig.isAmoledDark()));
         items.add(UItem.asShadow("Включите, чтобы настроить, в каких частях приложения работают Material You и анимации Material 3 Expressive."));
 
         if (master) {
@@ -101,7 +103,7 @@ public class KiwigramMaterialYouActivity extends BaseFragment {
             items.add(UItem.asCheck(ID_MY_MESSAGES, "Сообщения и обои чата").setChecked(KiwigramThemeConfig.isMaterialYouMessages()));
             items.add(UItem.asCheck(ID_MY_BOTTOM_BAR, "Нижняя панель").setChecked(KiwigramThemeConfig.isBottomBarMaterialYou()));
             items.add(UItem.asCheck(ID_MY_PLAYER, "Аудиоплеер (цвет от обложки)").setChecked(KiwigramThemeConfig.isMaterialYouPlayerRaw()));
-            items.add(UItem.asCheck(ID_MY_SQUIGGLY, "Волнистый прогресс аудио (Pixel)").setChecked(KiwigramThemeConfig.isSquigglyProgressBarRaw()));
+            items.add(UItem.asCheck(ID_MY_SQUIGGLY, "Волнистый прогресс медиа (везде)").setChecked(KiwigramThemeConfig.isSquigglyProgressBarRaw()));
             items.add(UItem.asCheck(ID_MY_MORPH, "Морфинг форм (загрузчик и FAB)").setChecked(KiwigramThemeConfig.isM3ExpressiveMorphRaw()));
             items.add(UItem.asCheck(ID_MY_SPRINGS, "Пружинные анимации (Material 3)").setChecked(KiwigramThemeConfig.isM3SpringAnimationsRaw()));
             items.add(UItem.asCheck(ID_MY_TRANSITIONS, "Плавные переходы экранов").setChecked(KiwigramThemeConfig.isSmoothTransitionsRaw()));
@@ -114,6 +116,10 @@ public class KiwigramMaterialYouActivity extends BaseFragment {
         switch (item.id) {
             case ID_MASTER:
                 KiwigramThemeConfig.setMaterialYouEnabled(!KiwigramThemeConfig.isMaterialYouEnabled());
+                refresh();
+                break;
+            case ID_AMOLED_BLACK:
+                KiwigramThemeConfig.setAmoledDark(!KiwigramThemeConfig.isAmoledDark());
                 refresh();
                 break;
             case ID_WALLPAPER_COLORS:

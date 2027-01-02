@@ -51,6 +51,12 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
     private static final int ID_BUBBLE_RADIUS = 12;
     private static final int ID_OUT_BUBBLE_GRADIENT = 13;
     private static final int ID_MATERIAL_YOU_MESSAGES = 14;
+    private static final int ID_FLOATING_INPUT = 15;
+    private static final int ID_KIWI_SEND_LOGO = 16;
+    private static final int ID_HIDE_INPUT_GIFT = 17;
+    private static final int ID_HIDE_INPUT_BOT = 18;
+    private static final int ID_STICKER_SIZE = 19;
+    private static final int ID_HIDE_STICKER_TIME = 20;
 
     private static final int REQ_IMPORT_IN_FONT = 7401;
     private static final int REQ_IMPORT_OUT_FONT = 7402;
@@ -130,6 +136,15 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
         }
         items.add(UItem.asButton(ID_BUBBLE_RADIUS, "Закругление углов", KiwigramThemeConfig.getMessageBubbleRadiusDp() + " dp"));
         items.add(UItem.asCheck(ID_HIDE_TAIL, "Скрыть хвостик сообщений").setChecked(KiwigramThemeConfig.isHideMessageTail()));
+        items.add(UItem.asShadow(null));
+
+        items.add(UItem.asHeader("Поле ввода и стикеры"));
+        items.add(UItem.asCheck(ID_FLOATING_INPUT, "Плавающее поле ввода (капсула)").setChecked(KiwigramThemeConfig.isFloatingChatInput()));
+        items.add(UItem.asCheck(ID_KIWI_SEND_LOGO, "Лого Kiwigram на кнопке отправки").setChecked(KiwigramThemeConfig.isKiwiSendButtonLogo()));
+        items.add(UItem.asCheck(ID_HIDE_INPUT_GIFT, "Скрыть кнопку подарка в строке ввода").setChecked(KiwigramThemeConfig.isHideInputGiftButton()));
+        items.add(UItem.asCheck(ID_HIDE_INPUT_BOT, "Скрыть кнопку меню ботов").setChecked(KiwigramThemeConfig.isHideInputBotButton()));
+        items.add(UItem.asButton(ID_STICKER_SIZE, "Размер стикеров", KiwigramThemeConfig.getStickerSizePercent() + "%"));
+        items.add(UItem.asCheck(ID_HIDE_STICKER_TIME, "Скрыть время на стикерах").setChecked(KiwigramThemeConfig.isHideStickerTime()));
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Цвета сообщений"));
@@ -251,6 +266,36 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
                 break;
             case ID_HIDE_TAIL:
                 KiwigramThemeConfig.setHideMessageTail(!KiwigramThemeConfig.isHideMessageTail());
+                refresh();
+                break;
+            case ID_FLOATING_INPUT:
+                KiwigramThemeConfig.setFloatingChatInput(!KiwigramThemeConfig.isFloatingChatInput());
+                refresh();
+                break;
+            case ID_KIWI_SEND_LOGO:
+                KiwigramThemeConfig.setKiwiSendButtonLogo(!KiwigramThemeConfig.isKiwiSendButtonLogo());
+                refresh();
+                break;
+            case ID_HIDE_INPUT_GIFT:
+                KiwigramThemeConfig.setHideInputGiftButton(!KiwigramThemeConfig.isHideInputGiftButton());
+                refresh();
+                break;
+            case ID_HIDE_INPUT_BOT:
+                KiwigramThemeConfig.setHideInputBotButton(!KiwigramThemeConfig.isHideInputBotButton());
+                refresh();
+                break;
+            case ID_STICKER_SIZE:
+                showSliderDialog(
+                        "Размер стикеров",
+                        50, 100, KiwigramThemeConfig.getStickerSizePercent(), 100, "%",
+                        val -> {
+                            KiwigramThemeConfig.setStickerSizePercent(val);
+                            refresh();
+                        }
+                );
+                break;
+            case ID_HIDE_STICKER_TIME:
+                KiwigramThemeConfig.setHideStickerTime(!KiwigramThemeConfig.isHideStickerTime());
                 refresh();
                 break;
             case ID_EXPORT_CONFIG:
@@ -525,6 +570,10 @@ public class KiwigramMessageColorsActivity extends BaseFragment {
             int curStyle = KiwigramThemeConfig.getChatWallpaperStyle();
             int[] styles = new int[]{
                     KiwigramThemeConfig.CHAT_WP_STYLE_GRADIENT,
+                    KiwigramThemeConfig.CHAT_WP_STYLE_TOPO,
+                    KiwigramThemeConfig.CHAT_WP_STYLE_MESH_GRAIN,
+                    KiwigramThemeConfig.CHAT_WP_STYLE_DOT_GRID,
+                    KiwigramThemeConfig.CHAT_WP_STYLE_SILK,
                     KiwigramThemeConfig.CHAT_WP_STYLE_M3_SHAPES,
                     KiwigramThemeConfig.CHAT_WP_STYLE_SOLID,
                     KiwigramThemeConfig.CHAT_WP_STYLE_ORBS,

@@ -58,7 +58,6 @@ public final class KiwigramFeaturesConfig {
     private static final String KEY_GLOBAL_CORNER_RADIUS = "global_corner_radius_dp";
     private static final String KEY_AVATAR_GLOW_RING = "avatar_glow_ring";
     private static final String KEY_SOUND_STYLE = "message_sound_style";
-    private static final String KEY_ONE_HANDED_MODE = "one_handed_mode";
 
     public static final int WEATHER_OFF = 0;
     public static final int WEATHER_SNOW = 1;
@@ -613,19 +612,6 @@ public final class KiwigramFeaturesConfig {
         }
     }
 
-    // ==================== #23 ONE-HANDED MODE ====================
-
-    public static boolean isOneHandedMode() {
-        SharedPreferences p = getPrefs();
-        return p != null && p.getBoolean(KEY_ONE_HANDED_MODE, false);
-    }
-
-    public static void setOneHandedMode(boolean v) {
-        SharedPreferences p = getPrefs();
-        if (p != null) p.edit().putBoolean(KEY_ONE_HANDED_MODE, v).apply();
-        notifyUi();
-    }
-
     public static void resetAppearanceExtras() {
         SharedPreferences p = getPrefs();
         if (p != null) {
@@ -639,7 +625,6 @@ public final class KiwigramFeaturesConfig {
                     .remove(KEY_GLOBAL_CORNER_RADIUS)
                     .remove(KEY_AVATAR_GLOW_RING)
                     .remove(KEY_SOUND_STYLE)
-                    .remove(KEY_ONE_HANDED_MODE)
                     .apply();
         }
         cachedGlobalCustomTypeface = null;
